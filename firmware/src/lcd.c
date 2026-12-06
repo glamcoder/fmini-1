@@ -102,6 +102,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
  * sequence: after SWRESET the datasheet's reset values stand for PORCTRL (B2h 0C 0C 00 33 33), GCTRL (B7h 35),
  * VCOMS (BBh 20), LCMCTRL (C0h 2C), VDVVRHEN (C2h 01 FF), VRHS (C3h 0B), VDVS (C4h 20), FRCTRL2 (C6h 0F, 60 Hz),
  * PWCTRL1 (D0h A4 A1) and the gamma curves (E0h / E1h); CASET / RASET are lcd_window's, DISPON lcd_init's. */
+#if BOARD_SMK37
 static const uint8_t LCD_SEQ[] = {
     0x01, 0,                     /* SWRESET */
     0x00, 1, 150,
@@ -112,6 +113,38 @@ static const uint8_t LCD_SEQ[] = {
     0x21, 0,                     /* INVON: IPS panel */
     0x13, 0,                     /* NORON */
 };
+#else
+/* FM-1: M-VAVE's own register values, in M-VAVE's order (2.6.8). The minimal sequence above leaves porch, gate,
+ * VCOM, supplies, frame rate and gamma at the power-on defaults: the newer FM-1s (UC25HQ80, JEDEC 0xB36014) then
+ * show washed-out colours, no reds, or a blank screen. The first FM-1s look the same with this sequence.
+ * Why and how: https://github.com/zvenson/dinghy/blob/main/docs/NEWER-FM1-SCREEN.md (found by Jake Handy).
+ * The display clock stays at 12 MHz (LCD_BAUD 4). */
+static const uint8_t LCD_SEQ[] = {
+    0x01, 0,                     /* SWRESET */
+    0x00, 1, 150,
+    0x28, 0,                     /* DISPOFF */
+    0x00, 1, 100,
+    0x11, 0,                     /* SLPOUT */
+    0x00, 1, 120,
+    0xB2, 5, 0x0C, 0x0C, 0x0C, 0x00, 0x33,   /* PORCTRL */
+    0xB7, 1, 0x56,               /* GCTRL */
+    0xBB, 1, 0x18,               /* VCOMS */
+    0xC0, 1, 0x2C,               /* LCMCTRL */
+    0xC2, 1, 0x01,               /* VDVVRHEN */
+    0xC3, 1, 0x1F,               /* VRHS */
+    0xC4, 1, 0x20,               /* VDVS */
+    0xC6, 1, 0x0F,               /* FRCTRL2 (60 Hz) */
+    0xD0, 2, 0xA6, 0xA1,         /* PWCTRL1 */
+    0xE0, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* PVGAMCTRL */
+    0xE1, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* NVGAMCTRL */
+    0x36, 1, 0x00,               /* MADCTL: top-left origin, RGB order */
+    0x3A, 1, 0x55,               /* COLMOD: RGB565 */
+    0xE7, 1, 0x00,               /* SPI2EN: one data line */
+    0x51, 1, 0xFF,               /* WRDISBV: full brightness */
+    0x21, 0,                     /* INVON: IPS panel */
+    0x13, 0,                     /* NORON */
+};
+#endif
 
 static void lcd_init(void)
 {
