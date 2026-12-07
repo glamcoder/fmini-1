@@ -20,6 +20,11 @@ thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICE
 - Second core: its start, mailbox and guards from [X0X](https://github.com/charlesvestal/fm1-x0x) by [charlesvestal](https://github.com/charlesvestal)
   with the dual-core findings of [Melodee](https://github.com/keremimo/melodee) by [keremimo](https://github.com/keremimo); its audio split,
   measurements and hardening after [Jangada](https://github.com/zednaked/jangada) by [zednaked](https://github.com/zednaked) (all GPL-3.0)
+- USB MIDI host (FMini-1, `firmware/src/usb_host.c`, `usb_host_desc.h`, the host part of `firmware/hal/fm1_usb.h`,
+  `tests/usb_host_test.c`): from [Melodee](https://github.com/keremimo/melodee) (GPL-3.0-only, at `73b54d4`) by
+  [keremimo](https://github.com/keremimo) (Kerem Kilic, Ellic Studio), with the enumeration, hub handling, input, descriptor
+  parser and SIE / bus tests of [recursivefieldinstruments](https://github.com/recursivefieldinstruments) (Adrien Tibi,
+  Recursive Field Instruments); adapted for FMini-1 ([USB_HOST.md](USB_HOST.md))
 - Browser emulator: after [X0X](https://github.com/charlesvestal/fm1-x0x) by [charlesvestal](https://github.com/charlesvestal) (GPL-3.0), a Felucca fork whose browser build showed the way
 - Package format and boot files: [JieLi AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) ([Apache-2.0](LICENSES/Apache-2.0.txt); three of its files are in every package, none in this tree)
 - Contributions: [keremimo](https://github.com/keremimo) (white-key scales, #2), [ChanceTheMaker](https://github.com/ChanceTheMaker)
