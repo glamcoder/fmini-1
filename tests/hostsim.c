@@ -48,6 +48,10 @@ __attribute__((constructor)) static void hostsim_fmini_presets(void) { fb_names_
 #include "../firmware/src/slicer.c"
 #include "../firmware/src/fx.c"
 static void fm1_delay_ms(uint32_t ms) { (void)ms; }
+#if !defined(FELUCCA_USB_HOST) && defined(HOSTSIM_USB_HOST) && FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#define FELUCCA_USB_HOST 1                    /* as src/felucca.c: the FM-1's USB HOST line (usb_host.c; the port is never
+                                               * switched here). Opt-in: the includer defines fm1_wdt_feed (ui_test.c) */
+#endif
 #include "../firmware/src/usb.c"
 #include "../firmware/src/midi_uart.c"                /* TRS MIDI IN: its parser (um_byte) feeds midi_in_q */
 #include "../firmware/src/song_chain.c"
