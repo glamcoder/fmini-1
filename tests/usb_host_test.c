@@ -1245,8 +1245,11 @@ static void test_device_quiet(void)
     sx_collect = 1;
 #endif
     assert(emit(0x643c9009u));                          /* owed to the computer */
+    midi_in_overflow = 0;
     host_on();
     assert(!usb.up && !usb.config && !usb.sx_on && mo_r == mo_w && !usb_midi_out_ready());
+    assert(midi_in_overflow);                           /* notes the computer held are released */
+    midi_in_overflow = 0;
 #if T_UAC
     assert(!uac.alt && !uac_out_alt);
 #endif
@@ -1264,7 +1267,7 @@ static void test_device_quiet(void)
     usb_retry(fm1_ms + 5000u);
     assert(!usb.up);
     usb.detached = 0;
-    puts("USB host: entering host mode quiets the device side (config, audio, SysEx, queued output): OK");
+    puts("USB host: entering host mode quiets the device side (config, audio, SysEx, queued output, held notes): OK");
 }
 
 int main(void)

@@ -489,6 +489,8 @@ static void uh_task(uint32_t now)
 {
     if (uh.want != uh.on) {
         uh_session_end();                               /* TIMER5 stops hosting before the device side is reset */
+        if (uh.want && usb.config)
+            midi_in_overflow = 1;                       /* a computer's held notes: their note-offs will not come */
         uh_device_quiet();
         uh.fault = 0;
         uh.tried = 0;
