@@ -864,7 +864,7 @@ int main(int argc, char **argv)
             static const uint8_t A1[6] = {1, 2, 3, 4, 5, 0xC6}, A2[6] = {7, 8, 9, 10, 11, 0xC7}, A3[6] = {9, 9, 9, 9, 9, 0x09};
             static const uint8_t UUID[16] = {0x00, 0xC7, 0xC4, 0x4E, 0xE3, 0x6C, 0x51, 0xA7, 0x33, 0x4B, 0xE8, 0xED, 0x5A, 0x0E, 0xB8, 0x03};
             const uint8_t *AS[3] = {A1, A2, A3};
-            const char *NS[3] = {"PIANO", "EP-40", ""};
+            const char *NS[3] = {"PIANO", "LUMI KEYS", ""};
             uint32_t d, n;
             char t[28];
             fa_gl = 4; fa_gl_row = FA_MS_BT;
@@ -929,12 +929,12 @@ int main(int argc, char **argv)
             fturn(EN_SELECT, 1);                                /* (wraps to the first) */
             fturn(EN_SELECT, 1);
             fturn(EN_ALGO, 1);                                  /* a pick: connecting, back on the page */
-            if (fa_gl != 9u || fk.connects != 1u || memcmp(fk.peer.addr, A2, 6) != 0) {   /* (the second line: EP-40) */
+            if (fa_gl != 9u || fk.connects != 1u || memcmp(fk.peer.addr, A2, 6) != 0) {   /* (the second line: LUMI KEYS) */
                 printf("BLUETOOTH: a pick connects\n"); return 1;
             }
             fa_bt_poll();
             if (ble_list || fk.scan) { printf("BLUETOOTH: the scan stops with the list\n"); return 1; }
-            ui.force = 1; fa_draw(); dump(dir, 96);             /* CONNECTING EP-40 */
+            ui.force = 1; fa_draw(); dump(dir, 96);             /* CONNECTING LUMI KEYS */
             fk.passkey = 123456;
             ui.force = 1; fa_draw(); dump(dir, 97);             /* TYPE THIS PIN ON IT */
             fk.passkey = BLE_NO_PASSKEY;
