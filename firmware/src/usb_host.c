@@ -55,6 +55,7 @@ static struct {
     uint8_t on;                                         /* the port is a host */
     volatile uint8_t run;                               /* TIMER5 owns the active MIDI endpoints */
     volatile uint8_t fault;                             /* TIMER5 -> main loop: reset the bus and look again */
+    volatile uint8_t pause;                             /* main loop -> TIMER5: leave the SIE alone (uh_out_only_check) */
     uint8_t seen, next_addr, dev, tried;
     uint8_t answered;                                   /* the device on the port answered its first request */
     uh_hub_t hub[UH_HUB_LEVELS];
@@ -456,6 +457,33 @@ static void uh_connect(void)
     }
 }
 
+/* A device with no IN endpoint behind a hub: TIMER5 only notices its unplug through a failed OUT transfer, so while
+ * nothing is sent it would stay CONNECTED (the hub keeps the root line up) and a new device would never be looked for.
+ * Read its hub port every 250 ms instead, between OUT packets: FADDR and INDEX are shared with TIMER5's endpoint, so
+ * TIMER5 pauses for the control transfer and both are restored after it. */
+static void uh_fail(void);
+static void uh_out_only_check(uint32_t now)
+{
+    uint8_t b[4], d = (uint8_t)(uh.dev - UH_FIRST_ADDR - 1u), l = d / UH_HUB_PORTS, p = (uint8_t)(d % UH_HUB_PORTS + 1u);
+    int ok;
+    uh.hub_poll_ms = now;
+    if (uh.dev <= UH_FIRST_ADDR || l >= UH_HUB_LEVELS || !uh.hub[l].addr)
+        return;
+    uh.pause = 1;
+    RING_PUBLISH();
+    if (uh.tx_count) {                                  /* a packet is on its way: its own result will tell */
+        uh.pause = 0;
+        return;
+    }
+    ok = uh_hub_status(l, p, b) && (b[0] & 3u) == 3u && !(b[2] & 1u);
+    sie_wr(S_FADDR, uh.dev);
+    sie_wr(S_INDEX, 1);
+    RING_PUBLISH();
+    uh.pause = 0;
+    if (!ok)
+        uh_fail();                                      /* the next pass ends the session (USB MIDI LOST) */
+}
+
 /* Main loop. The menu's USB HOST (uh.want) switches the port; as a host this finds and keeps a controller. */
 static void uh_task(uint32_t now)
 {
@@ -489,8 +517,11 @@ static void uh_task(uint32_t now)
         uh.msg = UH_MSG_LOST;
         return;
     }
-    if (uh.run)
+    if (uh.run) {
+        if (!uh.in_ep && uh.hub[0].addr && (uint32_t)(now - uh.hub_poll_ms) >= 250u)
+            uh_out_only_check(now);
         return;
+    }
     if ((int32_t)(now - uh.t_ms) < 20 || (int32_t)(now - uh.retry_ms) < 0)
         return;
     uh.t_ms = now;
@@ -584,6 +615,8 @@ static void uh_tx_poll(void)
 static __attribute__((noinline)) void uh_poll(void)
 {
     uint32_t csr, n, i;
+    if (uh.pause)                                       /* the main loop is reading a hub port (uh_out_only_check) */
+        return;
     if (!fm1_usb_line()) {
         /* EOP also drives SE0 briefly. Require 8 ms of idle samples, not one sample during a packet. */
         if (++uh.line_idle >= 16u) uh_fail();

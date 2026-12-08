@@ -704,6 +704,45 @@ static void test_hub_synth_unplug(void)
     puts("USB host: unplugged OUT-only synth leaves hub idle without retry resets; replug works: OK");
 }
 
+/* The same synth, unplugged while nothing is being sent: the main loop's port check finds it (no OUT failure to wait
+ * for), and the idle checks while it is plugged leave FADDR / INDEX on the synth so output still goes to it. */
+static void test_hub_synth_idle_unplug(void)
+{
+    static const uint8_t synth[] = {9,2,25,0,1,1,0,0x80,50, 9,4,1,0,1,1,3,0,0, 7,5,2,2,8,0,0};
+    uint32_t k;
+    connect(HUB);
+    memcpy(kbd_cfg, synth, sizeof synth);
+    dev[KBD].cfglen = sizeof synth;
+    host_on(); assert(enumerate() && !uh.in_ep && uh.out_mps);
+    for (k = 0; k < 100; k++) {                         /* 2 s plugged and idle: eight port checks, no change */
+        fm1_ms += 20; uh_task(fm1_ms); usb_poll();
+        assert(uh.run && !uh.fault && !uh.pause);
+    }
+    assert(common[0] == dev[KBD].addr);
+    assert(emit(0x643c9009u)); usb_poll();
+    assert(regs[1][17] & 1u);                           /* the note went out on EP1 */
+    regs[1][17] = 0; usb_poll();                        /* ACK */
+    assert(!uh.tx_count && mo_r == mo_w);
+    dev[HUB].port_dev[3] = 0;
+    dev[HUB].port_en[3] = 0;
+    dev[HUB].port_chg[3] |= 1;
+    dev[KBD].present = 0;
+    for (k = 0; k < 20 && uh.run; k++) {                /* within 400 ms, nothing sent */
+        fm1_ms += 20; uh_task(fm1_ms); usb_poll();
+    }
+    assert(!uh.run && uh.fault);
+    uh_task(fm1_ms); assert(!uh.fault && uh.msg == UH_MSG_LOST);
+    uh.msg = 0;
+    assert(!enumerate() && uh.msg == UH_MSG_NOMIDI);
+    uh.msg = 0;
+    dev[KBD].present = 1;
+    dev[HUB].port_dev[3] = KBD + 1;
+    dev[HUB].port_chg[3] |= 1;
+    assert(enumerate() && !uh.in_ep && uh.out_mps && uh.msg == UH_MSG_MIDI);
+    uh.want = 0; uh_task(fm1_ms); uh.msg = 0;
+    puts("USB host: OUT-only synth unplugged while idle is found by the port check; replug works: OK");
+}
+
 static void ack_tx(void)
 {
     const uint8_t *p = ep_tadr[1];
@@ -1240,6 +1279,7 @@ int main(void)
     test_idle_hub(1);
     test_failed_probe();
     test_hub_synth_unplug();
+    test_hub_synth_idle_unplug();
     test_host_output(0);
     test_host_output(1);
     test_endpoint_selection();
