@@ -234,7 +234,7 @@ static int ble_radio_start(void)
 }
 
 /* ---- the devices: the list, a pick, LAST and its search (after Optimist's ble_connect.c) */
-enum { BC_IDLE, BC_WAIT, BC_TRY, BC_SCAN, BC_PICK, BC_LINK, BC_HELD };
+enum { BC_IDLE, BC_WAIT, BC_TRY, BC_SCAN, BC_PICK, BC_LINK, BC_HELD, BC_PEND };   /* PEND: a pick waits for the link up to close */
 #define BC_FAST_MS 30000u                /* the search's fast part: 2 s initiating, 1 s gap */
 #define BC_TRY_FAST_MS 2000u
 #define BC_GAP_FAST_MS 1000u
@@ -476,6 +476,20 @@ static uint8_t bc_was;                   /* the stack's central state at the las
 static void bc_poll(void)
 {
     uint8_t st = ble_central_state();
+    if (bc.phase == BC_PEND) {           /* a pick while a link was up: once it has closed, connect */
+        bc_was = st;
+        if (st != BLE_CS_IDLE || ble_ll_connected()) {
+            if ((int32_t)(fm1_ms - bc.t_end) >= 0)
+                bc_fail("FAILED: BUSY", 0);
+            return;
+        }
+        if (bc_connect(bc.addr, bc.addr_rand)) {
+            bc.t_end = fm1_ms + BC_PICK_MS;
+            bc.phase = BC_PICK;
+        } else
+            bc_fail("FAILED: BUSY", 0);
+        return;
+    }
     if (st == BLE_CS_READY && bc_was != BLE_CS_READY)
         bc_ready();
     if (st == BLE_CS_IDLE && bc_was != BLE_CS_IDLE && (bc.phase == BC_TRY || bc.phase == BC_PICK || bc.phase == BC_LINK))
@@ -571,6 +585,14 @@ static void ble_pick(uint32_t i)         /* a nearby device (ble_found.e[i]): co
         bc_text(bc.name, sizeof bc.name, e->name, 0);
     else
         ble_addr_text(e->addr, bc.name);
+    bc.ready = 0;
+    if (ble_ll_connected() || ble_central_state() != BLE_CS_IDLE) {
+        ble_cpy(bc.addr, e->addr, 6);    /* (the link up closes first: bc_poll connects then) */
+        bc.addr_rand = e->addr_rand;
+        bc.t_end = fm1_ms + 5000u;       /* (a link that does not close in 5 s: BUSY) */
+        bc.phase = BC_PEND;
+        return;
+    }
     if (bc_connect(e->addr, e->addr_rand)) {
         bc.t_end = fm1_ms + BC_PICK_MS;
         bc.phase = BC_PICK;
@@ -626,7 +648,7 @@ static uint32_t ble_status(char *out, uint32_t room)
         return BLS_PAIRING;
     }
 #endif
-    if (bc.phase == BC_PICK || ((bc.phase == BC_TRY || bc.phase == BC_SCAN) && ble_central_state() != BLE_CS_IDLE)) {
+    if (bc.phase == BC_PICK || bc.phase == BC_PEND || ((bc.phase == BC_TRY || bc.phase == BC_SCAN) && ble_central_state() != BLE_CS_IDLE)) {
         bc_text(out, room, bc.name, 0);
         return BLS_CONNECTING;
     }

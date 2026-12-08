@@ -272,6 +272,29 @@ static void test_pick(void)
         ble_rec_load();
         CHECK(!memcmp(&keep, &ble_store, sizeof keep));
     }
+    {                                    /* another device picked while this one is up: its link closes first */
+        static const uint8_t P2[6] = {0x21, 0x22, 0x23, 0x24, 0x25, 0xC7};
+        uint32_t c0 = fk.connects;
+        int j;
+        scan_report(P2, 1, "EP-40");
+        tick(2);
+        j = found_index(P2);
+        CHECK(j >= 0);
+        fk.ready = 1;
+        ble_pick((uint32_t)j);
+        CHECK(fk.cancels >= 1 && fk.connects == c0 && bc.phase == BC_PEND);
+        fk.state = BLE_CS_READY;         /* (still closing) */
+        tick(3);
+        CHECK(fk.connects == c0 && ble_status(t, sizeof t) == BLS_CONNECTING && !strcmp(t, "EP-40"));
+        CHECK(!memcmp(ble_store.dev.addr, PEER, 6));   /* (not taken for the old link) */
+        fk.state = BLE_CS_IDLE;
+        fk.ready = 0;
+        tick(2);
+        CHECK(fk.connects == c0 + 1 && !memcmp(fk.peer.addr, P2, 6) && !fk.peer.bonded);
+        fk.state = BLE_CS_READY;
+        tick(2);
+        CHECK(ble_status(t, sizeof t) == BLS_READY && !strcmp(t, "EP-40") && !memcmp(ble_store.dev.addr, P2, 6));
+    }
     song.playing = 1;                    /* playing: a save waits */
     ble_forget();
     tick(2);

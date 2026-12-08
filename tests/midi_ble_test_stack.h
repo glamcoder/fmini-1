@@ -49,11 +49,10 @@ static int ble_central_connect(const struct ble_peer *p)
     fk.initiating = 1;
     return 1;
 }
-static void ble_central_cancel(void)
+static void ble_central_cancel(void)     /* initiating stops at once; a link up only starts to close (the test ends it) */
 {
     fk.cancels++;
     fk.initiating = 0;
-    fk.state = BLE_CS_IDLE;
 }
 static uint8_t ble_central_state(void) { return fk.state; }
 static uint8_t ble_central_fail(void) { return fk.fail; }
