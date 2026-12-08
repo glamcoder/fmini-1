@@ -456,10 +456,25 @@ static void bc_ended(void)               /* the attempt's link ended (or never c
     uint8_t f = ble_central_fail(), code = ble_central_code();
     static const char HEX[] = "0123456789ABCDEF";
     char c[4] = {HEX[code >> 4], HEX[code & 15u], 0, 0};
-    if (bc.ready) {                      /* a working link lost: look for LAST again */
+    if (bc.ready) {                      /* a working link lost: look for LAST again (security first: the device
+                                          * may have asked for a passkey once MIDI was up) */
         bc.ready = 0;
-        bc_search();
-        return;
+        if (f == BLE_CF_NEED_MITM) {     /* it needs an authenticated link: from now on with a passkey, not this bond */
+            if (!(ble_store.dev.sec & BLE_DEV_SEC_MITM)) {
+                ble_store_set_mitm(&ble_store);
+                ble_save_due = 1;
+            }
+            bc_search();
+            return;
+        }
+        if (f == BLE_CF_PAIRING || f == BLE_CF_AUTH) {
+            bc_fail("FAILED: PAIRING ", c);
+            return;
+        }
+        if (f != BLE_CF_KEY) {
+            bc_search();
+            return;
+        }
     }
 #if BLE_CEN_PAIR
     if (f == BLE_CF_NEED_MITM && !bc.escalated) {   /* it needs a passkey: once more, with MITM from the start */

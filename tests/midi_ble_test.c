@@ -464,6 +464,26 @@ static void test_search(void)
         tick(5);
         CHECK(fk.connects == c0 + 1 && !bc.resume && ble_status(t, sizeof t) == BLS_SEARCH);
     }
+    {                                    /* READY, then the device wants a passkey and the repair fails (NEED_MITM):
+                                          * the next tries pair with MITM, not with the unauthenticated bond */
+        for (i = 0; i < 20000u && !fk.initiating; i++)
+            tick(1);
+        fk.state = BLE_CS_READY;
+        fk.ready = 1;
+        fk.initiating = 0;
+        tick(2);
+        CHECK(ble_status(t, sizeof t) == BLS_READY);
+        c0 = fk.connects;
+        fk.state = BLE_CS_IDLE;
+        fk.ready = 0;
+        fk.fail = BLE_CF_NEED_MITM;
+        ble_app_state();
+        tick(5);
+        CHECK((ble_store.dev.sec & BLE_DEV_SEC_MITM) && fk.connects == c0 + 1);
+        CHECK((fk.peer.sec & BLE_PEER_MITM) && !fk.peer.bonded);
+        fk.fail = BLE_CF_LOST;
+        ble_store.dev.sec = 0;           /* (the rest of this test: an ordinary bond again) */
+    }
     for (i = 0; i < 3u; i++) {           /* it forgot our bond (KEY) on three links: the bond goes, FAILED: KEY */
         fk.state = BLE_CS_CONNECTING;
         tick(1);

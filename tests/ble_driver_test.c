@@ -112,7 +112,7 @@ static void ble_app_central_keys(const struct ble_keys *k) { (void)k; }
 #define MIDI_EVT 300u                   /* the app's note (after the Mac's discovery, and its pairing) */
 
 enum { C_WAITS, C_MAC, C_SILENT };      /* the central: answers our FEATURE_REQ / asks first (blell8) / never answers */
-enum { O_QUIRK = 1, O_LOSS = 2, O_OLDPOL = 4 };   /* run options */
+enum { O_QUIRK = 1, O_LOSS = 2, O_OLDPOL = 4, O_ERRRX = 8 };   /* run options (O_ERRRX: FMini-1, only errored receptions from event 100) */
 
 static struct {
     int kind, opt;                      /* C_*, O_* */
@@ -723,7 +723,13 @@ static void event(uint32_t e)
     if (cen.kind == C_MAC && e == MIDI_EVT)
         app.on = 1;
     cen_next();
-    eng_event(b, loss && e % 7u == 3u, loss && e % 11u == 5u);
+    if ((cen.opt & O_ERRRX) && e >= 100u) {                             /* the engine reports errored receptions only */
+        CB->rxdhdr[b] = 0;
+        CB->rxstat[b] = 0x9402u;
+        CB->rxbufcntl[b] |= 1u;
+        CB->rxtog ^= 1u;
+    } else
+        eng_event(b, loss && e % 7u == 3u, loss && e % 11u == 5u);
     filled = CB->rxbufcntl[b] & 1u;                                     /* a new packet stored, RXTOG moved past it */
     next = drv.rx_next;
     eng_save();
@@ -791,6 +797,13 @@ static void run(int kind, int opt, uint32_t ticks0, uint32_t events, const char 
     }
     for (e = 0; e < events && ble_ll_connected(); e++)
         event(e);
+    if (opt & O_ERRRX) {
+        snprintf(what, sizeof what, "%s: errored receptions keep nothing alive: closed after %u events of them "
+                 "(supervision 720 ms = 24 events)", name, (unsigned)(e - 100u));
+        check(what, !ble_ll_connected() && e >= 100u && e - 100u <= 30u && ble_hw_stat.rx_error > 0u);
+        ble_enable(0);
+        return;
+    }
     if (opt & O_OLDPOL) {
         snprintf(what, sizeof what, "%s: stalls: %u bit0 = 1 writes on loaded buffers, VERSION_IND %d, FEATURE_RSP %d, "
                  "data PDUs sent %u", name, (unsigned)eng.old_writes, cen.ver_rx, cen.feat_rsp_rx,
@@ -897,6 +910,7 @@ int main(void)
     run(C_MAC, O_QUIRK, 0xFFFFFFFFu - 10u * 24000000u, 2100u, "§8.2 engine, TIMER4 wraps 10 s in");
     run(C_SILENT, O_QUIRK, 5000u, 2100u, "§8.2 engine, the central silent");
     run(C_MAC, O_QUIRK | O_OLDPOL, 1000u, 300u, "§8.2 engine, the previous drivers' polarity (bit0 = 1 = loaded)");
+    run(C_MAC, O_QUIRK | O_ERRRX, 1000u, 2100u, "§8.2 engine, a Mac, then only errored receptions");
     printf("%s\n", fails ? "BLE driver: FAILED" : "BLE driver: all passed");
     return fails != 0;
 }

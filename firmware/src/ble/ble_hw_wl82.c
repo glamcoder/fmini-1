@@ -793,7 +793,10 @@ static void hw_rx_service(void)
         dh = CB->rxdhdr[b];
         st = CB->rxstat[b];
         drv.rx_next ^= 1u;
-        drv.rx_seen = drv.rx_any = 1;
+        drv.rx_any = 1;
+        if ((st & 0xFu) == 1u)
+            drv.rx_seen = 1;                               /* (FMini-1: only a good packet, a repeat too, keeps the
+                                                            * supervision timer: an errored one does not) */
         if ((st & 0xFu) != 1u) {
             ble_hw_stat.rx_error++;                        /* HW §8 step 4: errored, length 0 */
         } else if ((dh >> 3 & 1u) != drv.rx_sn) {
