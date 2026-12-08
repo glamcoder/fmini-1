@@ -5,7 +5,8 @@ ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI
 
 > **Status: partly validated on hardware (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
 > DKT30CSDHPD3 hub (see *Tested setups*): connect, notes, velocity, pitch bend, hot-plug, no hung notes, ten minutes of
-> dense playing. Still open: MPE, MIDI OUT to the device, MIDI clock, other controllers and hubs, TRS at the same time.
+> dense playing. A Teenage Engineering EP-40 Riddim worked on a plain USB-C cable: notes both ways, its clock and
+> Start / Stop, hot-plug. Still open: MPE, other controllers and hubs, TRS at the same time.
 > The host code comes from [Melodee](https://github.com/keremimo/melodee).
 
 ## Using it
@@ -69,8 +70,8 @@ So the bus needs 5 V from somewhere else. Configurations, from the most to the l
    negotiate power with a PD controller may refuse to give 5 V to the USB-A side when the USB-C side does not present
    itself as a power source (the FM-1 presents itself as a sink); simple passive Y-adapters do not have that problem.
    With such an adapter the FM-1 is usually charged at the same time.
-3. A passive OTG adapter alone (no external power): works only with a device that attaches without VBUS. Not expected to
-   work with the ROLI Piano M; worth one try if nothing else is at hand.
+3. A passive OTG adapter or a plain USB-C cable alone (no external power): works only with a device that attaches without VBUS
+   (a battery-powered EP-40 does). Does not work with the ROLI Piano M.
 
 USB-C role negotiation (CC lines, Power Delivery) is not used by this feature: the FM-1 does not drive its CC pins as a
 source, and the firmware chooses the host role itself. A USB-C-to-USB-C cable from the FM-1 straight to another USB-C
@@ -83,6 +84,7 @@ device therefore has nobody supplying VBUS and nobody taking the host role on th
 | StarTech **DKT30CSDHPD3** USB-C dock: a USB-C charger in its PD charging input, its own attached USB-C cable into the FM-1, the Piano M on a USB-A port | works; the FM-1 and the Piano M charge from it |
 | The same dock with the FM-1 and the Piano M both on its USB-A ports | nothing (no host on the hub's cable: the FM-1 must be on the dock's own cable) |
 | A plain USB-C cable from the FM-1 to the Piano M | `SEARCHING` (no 5 V) |
+| A plain USB-C cable from the FM-1 to a Teenage Engineering **EP-40** Riddim (on its batteries) | works: the EP-40 attaches without 5 V from the cable. Its pads and sequencer play the FM-1, the FM-1's keys play its pads (notes 36-83), `MIDI CLOCK USB` follows its clock and Start / Stop. Notes played in its keys mode did not reach the FM-1 (not investigated) |
 | Anker PowerExpand Elite 13-in-1 (Thunderbolt 3 dock) | not expected to work: its USB ports need a Thunderbolt computer (not tried) |
 
 Never connect two power sources that both drive VBUS into each other (for example a powered hub that back-powers *and* a
