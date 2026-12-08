@@ -3,11 +3,12 @@
 FMini-1 can make the FM-1's USB-C port the **host** of a class-compliant USB-MIDI controller, so a keyboard such as a
 ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI host box in between.
 
-> **Status: partly validated on hardware (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
+> **Status: validated on one FM-1 (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
 > DKT30CSDHPD3 hub (see *Tested setups*): connect, notes, velocity, pitch bend, hot-plug, no hung notes, ten minutes of
 > dense playing. A Teenage Engineering EP-40 Riddim worked on a plain USB-C cable: notes both ways, its clock and
 > Start / Stop, hot-plug. TRS MIDI IN (from the EP-40) played alongside the Piano M. Still open: MPE (not
-> USB-specific: the host passes all 16 channels unchanged), other controllers and hubs.
+> USB-specific: the host passes all 16 channels unchanged), other controllers and hubs, a device with no MIDI IN
+> endpoint (an OUT-only synth: covered by the tests only).
 > The host code comes from [Melodee](https://github.com/keremimo/melodee).
 
 ## Using it
@@ -114,7 +115,11 @@ installer can always reach it. If an install fails and the FM-1 no longer starts
   running, the 2 kHz TIMER5 poll owns the controller and never waits. Incoming events go to the existing MIDI ring
   (`midi_enqueue`, source 1 = USB) and are played by the audio interrupt as any USB MIDI; a packet waits in the endpoint
   while the ring is too full (room is kept for TRS). A session that ends sets `midi_in_overflow`, which the audio
-  interrupt already uses to release every held note after a lost note-off.
+  interrupt already uses to release every held note after a lost note-off; so does switching USB HOST on while a
+  computer was connected (its note-offs cannot arrive any more).
+- A device with no IN endpoint behind a hub gives TIMER5 nothing to notice an unplug with while no output is pending, so
+  the main loop reads its hub port every 250 ms between OUT packets (`uh_out_only_check`; TIMER5 pauses meanwhile,
+  since FADDR and INDEX are shared).
 - Tests: `tests/usb_host_test.c` (in `tests/run_tests.sh`, also under ASan/UBSan) runs the production code against a model
   of the SIE, a keyboard, hubs and a mass-storage stick; `tests/fmini_app_test.c` covers the MIDI SETTINGS line. Neither
   tests the USB controller itself: its register sequences come from the AC79 SDK's USB0 host code.
