@@ -218,6 +218,28 @@ run "USB MIDI host: enumeration, hubs, packets, duplex I/O, faults, held notes, 
 $CC -DT_UAC=0 -DT_OTA=0 -o "$OUT/usb_host_test_min" tests/usb_host_test.c
 run "USB MIDI host: the same without USB audio and the update SysEx" "$OUT/usb_host_test_min"
 
+# Bluetooth LE MIDI stack (firmware/src/ble/, from Optimist; its own tests): primitives and crypto against the Core
+# spec's samples, the link layer and host against a simulated peer, the WL82 driver against a fake engine, the scanner,
+# the central role (connecting out, GATT client, pairing as initiator).
+$CC -o "$OUT/ble_prim_test" tests/ble_prim_test.c
+run "BLE primitives: AES-128, AES-CCM, passkey TK, CRC24, whitening, CSA #1, AA rules" "$OUT/ble_prim_test"
+$CC -DBLE_CENTRAL=1 -DBLE_LL_ENC=1 -DBLE_SMP_LEGACY=1 -o "$OUT/ble_stack_central_test" tests/ble_stack_test.c
+run "BLE stack with the scanner and bonding: the link layer and host against a simulated peer" "$OUT/ble_stack_central_test"
+$CC -Itests/ble_fake -DBLE_CENTRAL=1 -o "$OUT/ble_driver_central_test" tests/ble_driver_test.c
+run "BLE WL82 driver against a fake engine (TX contract, RX toggle, loss, clock wrap, timeouts)" "$OUT/ble_driver_central_test"
+$CC -Itests/ble_fake -o "$OUT/ble_scan_driver_test" tests/ble_scan_driver_test.c
+run "BLE WL82 scanning: state 1, channels, RX, the active-scan backoff" "$OUT/ble_scan_driver_test"
+$CC -o "$OUT/ble_scan_test" tests/ble_scan_test.c
+run "BLE scan table: AD parser, BLE-MIDI devices only, names, ageing, bars" "$OUT/ble_scan_test"
+$CC -o "$OUT/ble_central_test" tests/ble_central_test.c
+run "BLE central role against a simulated BLE-MIDI peripheral: connect, GATT client, MIDI both ways, pairing, endings" "$OUT/ble_central_test"
+$CC -Itests/ble_fake -o "$OUT/ble_central_driver_test" tests/ble_central_driver_test.c
+run "BLE WL82 driver as master: initiating, the master's events" "$OUT/ble_central_driver_test"
+$CC -o "$OUT/ble_central_only_test" tests/ble_central_only_test.c
+run "BLE central only (BLE_ADVERTISE 0, the FM-1's build): the real stack never advertises (enabled, a scan stopped, an attempt cancelled, OFF / ON)" "$OUT/ble_central_only_test"
+$CC -Itests -o "$OUT/midi_ble_test" tests/midi_ble_test.c
+run "Bluetooth MIDI (midi_ble.c): the radio's start, MIDI in / out, released notes, a pick, LAST and its search, endings, FORGET" "$OUT/midi_ble_test"
+
 HALF=$(sed -n 's/^#define HALF_FRAMES \([0-9]*\).*/\1/p' firmware/src/core.h)
 $CC -O2 -DT_CDC=1 -DHALF_FRAMES=$HALF -o "$OUT/uac_test" tests/uac_test.c -lm
 run "USB audio input: descriptors (with CDC), ring and packets, 44.1 -> 48 kHz resampler, 48 kHz stream" "$OUT/uac_test"
@@ -518,6 +540,12 @@ else
     done
     $SCC -DT_UAC=1 -DT_OTA=1 -o "$A/usb_host_test" tests/usb_host_test.c
     run "ASan/UBSan: usb_host_test (USB MIDI host)" "$A/usb_host_test"
+    $SCC -o "$A/ble_central_test" tests/ble_central_test.c
+    run "ASan/UBSan: ble_central_test (BLE central role)" "$A/ble_central_test"
+    $SCC -Itests/ble_fake -DBLE_CENTRAL=1 -o "$A/ble_driver_central_test" tests/ble_driver_test.c
+    run "ASan/UBSan: ble_driver_test (BLE WL82 driver)" "$A/ble_driver_central_test"
+    $SCC -Itests -o "$A/midi_ble_test" tests/midi_ble_test.c
+    run "ASan/UBSan: midi_ble_test (Bluetooth MIDI)" "$A/midi_ble_test"
     $SCC -o "$A/fuzz_ed" tests/fuzz_ed.c -lm
     run "ASan/UBSan fuzz: editor SysEx and raw USB-MIDI packets (20000, seed 7)" "$A/fuzz_ed" 20000 7
     $SCC -o "$A/fuzz_proj" tests/fuzz_proj.c -lm

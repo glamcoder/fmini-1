@@ -520,6 +520,18 @@
       <div class="frame"><img src="../img/fm1-cc.webp" alt="MIDI CC page" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
       <figcaption><b>Figura 6.</b> A lista de CCs. Cada controle de CTRL tem um número de CC (TUNE 20, MOD MIX 21, LFO RATE 22, MOD OSC 23, MOD FLT 24). Para mudar um, a tela pede MIDI LEARN (SEND A CC): envie o CC pelo controlador e a linha passa a usá-lo.</figcaption>
     </figure>
+    <h3>Bluetooth MIDI</h3>
+    <p>O FM-1 se conecta sem fio a um teclado ou app com Bluetooth MIDI (BLE-MIDI), como um ROLI LUMI Keys ou Piano M. Em GLO &gt; MIDI SETTINGS, a última linha, <b>BLUETOOTH</b>, abre a página:</p>
+    <ul>
+      <li><b>BLUETOOTH</b> liga e desliga. Não fica salvo: o FM-1 sempre liga com o Bluetooth desligado.</li>
+      <li><b>DEVICE</b> abre a lista de aparelhos BLE-MIDI por perto; escolha um com SELECT e conecte com ALGORITHM. Se o aparelho pedir, o FM-1 mostra um código de seis dígitos para digitar nele.</li>
+      <li>O aparelho conectado fica lembrado: com o Bluetooth ligado, o FM-1 o procura e reconecta sozinho. <b>FORGET DEVICE</b> o esquece.</li>
+    </ul>
+    <p>O que chega pelo Bluetooth conta como MIDI USB (MIDI IN, MIDI CHANNEL e MIDI CLOCK USB valem para ele), e as teclas do FM-1 vão para o aparelho. Se a conexão cair, todas as notas presas são soltas. O FM-1 só se conecta para fora: um celular ou computador não consegue se conectar a ele.</p>
+    <figure>
+      <div class="frame"><img src="../img/fm1-bt.webp" alt="BLUETOOTH page" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
+      <figcaption><b>Figura 7.</b> A página BLUETOOTH, conectada a um LUMI Keys. Com um aparelho conectado, a lista de aparelhos mostra só ele; ALGORITHM o desconecta para procurar outros.</figcaption>
+    </figure>
   </div>
   <div data-l="en">
     <p class="intro">GLO opens the GLOBAL menu, with the unit's settings (not the preset's). Turn to move line by line; press or turn a knob to go in.</p>
@@ -543,6 +555,18 @@
       <div class="frame"><img src="../img/fm1-cc.webp" alt="MIDI CC page" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
       <figcaption><b>Figure 6.</b> The CC list. Each CTRL control has a CC number (TUNE 20, MOD MIX 21, LFO RATE 22, MOD OSC 23, MOD FLT 24). To change one, the screen asks for MIDI LEARN (SEND A CC): send the CC from your controller and the line uses it.</figcaption>
     </figure>
+    <h3>Bluetooth MIDI</h3>
+    <p>The FM-1 connects wirelessly to a keyboard or app with Bluetooth MIDI (BLE-MIDI), such as a ROLI LUMI Keys or Piano M. In GLO &gt; MIDI SETTINGS, the last line, <b>BLUETOOTH</b>, opens its page:</p>
+    <ul>
+      <li><b>BLUETOOTH</b> turns it on and off. It is not saved: the FM-1 always starts with Bluetooth off.</li>
+      <li><b>DEVICE</b> opens the list of nearby BLE-MIDI devices; pick one with SELECT and connect with ALGORITHM. If the device asks, the FM-1 shows a six-digit code to type on it.</li>
+      <li>The connected device is remembered: with Bluetooth on, the FM-1 looks for it and reconnects by itself. <b>FORGET DEVICE</b> drops it.</li>
+    </ul>
+    <p>What comes in over Bluetooth counts as USB MIDI (MIDI IN, MIDI CHANNEL and MIDI CLOCK USB apply to it), and the FM-1's keys go to the device. If the link drops, every held note is released. The FM-1 only connects out: a phone or computer cannot connect to it.</p>
+    <figure>
+      <div class="frame"><img src="../img/fm1-bt.webp" alt="BLUETOOTH page" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
+      <figcaption><b>Figure 7.</b> The BLUETOOTH page, connected to a LUMI Keys. With a device connected, the devices list shows only that one; ALGORITHM disconnects it to look for others.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -561,7 +585,7 @@
     </table></div>
     <figure>
       <div class="frame"><img src="../img/fm1-arp.webp" alt="ARP pop-up" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
-      <figcaption><b>Figura 7.</b> O pop-up do arpejador. Use SELECT e ALGORITHM para mudar as opções; HOME ou ARP fecha.</figcaption>
+      <figcaption><b>Figura 8.</b> O pop-up do arpejador. Use SELECT e ALGORITHM para mudar as opções; HOME ou ARP fecha.</figcaption>
     </figure>
   </div>
   <div data-l="en">
@@ -577,7 +601,7 @@
     </table></div>
     <figure>
       <div class="frame"><img src="../img/fm1-arp.webp" alt="ARP pop-up" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
-      <figcaption><b>Figure 7.</b> The arpeggiator pop-up. Use SELECT and ALGORITHM to change the options; HOME or ARP closes it.</figcaption>
+      <figcaption><b>Figure 8.</b> The arpeggiator pop-up. Use SELECT and ALGORITHM to change the options; HOME or ARP closes it.</figcaption>
     </figure>
   </div>
 </section>
@@ -595,7 +619,7 @@
     </ol>
     <figure>
       <div class="frame"><img src="../img/fm1-seq.webp" alt="SEQ grid" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
-      <figcaption><b>Figura 8.</b> A grade do sequenciador. O passo que toca fica em branco; os com nota aparecem acesos. Na grade, a rodapé diz as teclas (REC, PLAY, ALGO=TEMPO, SEQ=FECHAR).</figcaption>
+      <figcaption><b>Figura 9.</b> A grade do sequenciador. O passo que toca fica em branco; os com nota aparecem acesos. Na grade, a rodapé diz as teclas (REC, PLAY, ALGO=TEMPO, SEQ=FECHAR).</figcaption>
     </figure>
     <div class="note"><strong>Tempo.</strong> O tempo do sequenciador é o do preset, o mesmo do ARP: mudar o TEMPO em um muda o outro.</div>
   </div>
@@ -610,7 +634,7 @@
     </ol>
     <figure>
       <div class="frame"><img src="../img/fm1-seq.webp" alt="SEQ grid" width="720" height="720" style="image-rendering:pixelated;width:100%;border-radius:8px"></div>
-      <figcaption><b>Figure 8.</b> The sequencer grid. The step that plays is white; steps with a note light up. The footer on the grid names the keys (REC, PLAY, ALGO=TEMPO, SEQ=CLOSE).</figcaption>
+      <figcaption><b>Figure 9.</b> The sequencer grid. The step that plays is white; steps with a note light up. The footer on the grid names the keys (REC, PLAY, ALGO=TEMPO, SEQ=CLOSE).</figcaption>
     </figure>
     <div class="note"><strong>Tempo.</strong> The sequencer's tempo is the preset's, the same as the ARP's: changing TEMPO in one changes the other.</div>
   </div>

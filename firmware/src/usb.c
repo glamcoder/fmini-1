@@ -239,8 +239,14 @@ static int midi_enqueue(uint32_t pkt, uint32_t source)
 }
 
 static int usb_midi_out_ready(void);                /* a computer configured us, or a hosted device has MIDI OUT */
+#if FELUCCA_BLE && !defined(FELUCCA_LOADER)
+static void ble_midi_out(uint32_t pkt);                 /* midi_ble.c: to a connected Bluetooth device */
+#endif
 static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 {
+#if FELUCCA_BLE && !defined(FELUCCA_LOADER)
+    ble_midi_out(pkt);
+#endif
 #if BOARD_SMK37 && !defined(FELUCCA_LOADER)
     if (smk_out_mode != 1u)                         /* SMK-37 MIDI OUT ALL / TRS: the jack too (smk_midi_out.c) */
         smk_trs_put(pkt);
