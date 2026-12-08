@@ -3,9 +3,10 @@
 FMini-1 can make the FM-1's USB-C port the **host** of a class-compliant USB-MIDI controller, so a keyboard such as a
 ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI host box in between.
 
-> **Status: not yet validated on hardware.** The code and its tests run on a computer against a model of the USB
-> controller. The host code comes from [Melodee](https://github.com/keremimo/melodee), where its MIDI input was reported
-> working on an FM-1 by its contributors; FMini-1's port of it has not been tried on a device yet.
+> **Status: partly validated on hardware (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
+> DKT30CSDHPD3 hub (see *Tested setups*): connect, notes, velocity, pitch bend, hot-plug, no hung notes, ten minutes of
+> dense playing. Still open: MPE, MIDI OUT to the device, MIDI clock, other controllers and hubs, TRS at the same time.
+> The host code comes from [Melodee](https://github.com/keremimo/melodee).
 
 ## Using it
 
@@ -17,7 +18,7 @@ ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI
    | `OFF` | the port is the computer's USB device (MIDI, USB audio, the web editor and the installer), as always |
    | `SEARCHING` | the port is a host and waits for a device |
    | `CONNECTED` | a USB-MIDI device is playing; its name (the device's product string) is shown below the line |
-   | `NO MIDI` | something answered but has no USB-MIDI interface (a stick, a hub with nothing usable): unplug it |
+   | `NO MIDI` | something answered but has no USB-MIDI interface (a stick, or a hub with no MIDI device on it). Behind a hub this is also the state after the controller is unplugged: plug a controller into the hub and it connects |
    | `LOW SPEED` | a low-speed device (unsupported) |
 
    Short messages (`USB MIDI READY`, `NO USB MIDI`, `USB LOW SPEED`, `USB MIDI LOST`) appear when this changes.
@@ -74,6 +75,15 @@ So the bus needs 5 V from somewhere else. Configurations, from the most to the l
 USB-C role negotiation (CC lines, Power Delivery) is not used by this feature: the FM-1 does not drive its CC pins as a
 source, and the firmware chooses the host role itself. A USB-C-to-USB-C cable from the FM-1 straight to another USB-C
 device therefore has nobody supplying VBUS and nobody taking the host role on the CC lines; use a hub or adapter as above.
+
+### Tested setups
+
+| Setup | Result |
+| --- | --- |
+| StarTech **DKT30CSDHPD3** USB-C dock: a USB-C charger in its PD charging input, its own attached USB-C cable into the FM-1, the Piano M on a USB-A port | works; the FM-1 and the Piano M charge from it |
+| The same dock with the FM-1 and the Piano M both on its USB-A ports | nothing (no host on the hub's cable: the FM-1 must be on the dock's own cable) |
+| A plain USB-C cable from the FM-1 to the Piano M | `SEARCHING` (no 5 V) |
+| Anker PowerExpand Elite 13-in-1 (Thunderbolt 3 dock) | not expected to work: its USB ports need a Thunderbolt computer (not tried) |
 
 Never connect two power sources that both drive VBUS into each other (for example a powered hub that back-powers *and* a
 pass-through adapter with a charger). Use one source of 5 V.
@@ -138,7 +148,7 @@ that nothing else changed.
 - [ ] C2. Notes and velocity play; the `MIDI MONITOR` (`GLO` > `MIDI SETTINGS`) shows them with the `USB` count rising.
 - [ ] C3. Pitch bend / glide strip, any CC it sends; sustain if a pedal is attached to the Piano M.
 - [ ] C4. MPE: with MPE on in the Piano M and `MIDI CHANNEL ALL`, notes play; with `MIDI CHANNEL 1` only channel 1 plays.
-- [ ] C5. Hold a chord and unplug the Piano M: every note stops at once, `USB MIDI LOST`, the line goes `SEARCHING`.
+- [ ] C5. Hold a chord and unplug the Piano M: every note stops at once, `USB MIDI LOST`, the line goes `SEARCHING` (behind a hub then `NO MIDI`).
 - [ ] C6. Plug it in again: `CONNECTED` again and it plays (repeat C5 / C6 five times).
 - [ ] C7. Hold a chord and turn USB HOST OFF: notes stop; the computer sees the FM-1 again.
 - [ ] C8. Play the Piano M and a TRS MIDI source together: both play; unplugging the Piano M releases the TRS notes held
