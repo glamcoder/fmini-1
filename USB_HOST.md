@@ -84,7 +84,7 @@ device therefore has nobody supplying VBUS and nobody taking the host role on th
 | StarTech **DKT30CSDHPD3** USB-C dock: a USB-C charger in its PD charging input, its own attached USB-C cable into the FM-1, the Piano M on a USB-A port | works; the FM-1 and the Piano M charge from it |
 | The same dock with the FM-1 and the Piano M both on its USB-A ports | nothing (no host on the hub's cable: the FM-1 must be on the dock's own cable) |
 | A plain USB-C cable from the FM-1 to the Piano M | `SEARCHING` (no 5 V) |
-| A plain USB-C cable from the FM-1 to a Teenage Engineering **EP-40** Riddim (on its batteries) | works: the EP-40 attaches without 5 V from the cable. Its pads and sequencer play the FM-1, the FM-1's keys play its pads (notes 36-83), `MIDI CLOCK USB` follows its clock and Start / Stop. Notes played in its keys mode did not reach the FM-1 (not investigated) |
+| A plain USB-C cable from the FM-1 to a Teenage Engineering **EP-40** Riddim (on its batteries) | works: the EP-40 attaches without 5 V from the cable. Its pads and sequencer play the FM-1, the FM-1's keys play its pads (notes 36-83), `MIDI CLOCK USB` follows its clock and Start / Stop. Notes played in its keys mode did not reach the FM-1: no USB packet arrived at all (the MIDI MONITOR's count stayed), so the EP-40 apparently sends nothing over USB in that mode; parked |
 | Anker PowerExpand Elite 13-in-1 (Thunderbolt 3 dock) | not expected to work: its USB ports need a Thunderbolt computer (not tried) |
 
 Never connect two power sources that both drive VBUS into each other (for example a powered hub that back-powers *and* a
