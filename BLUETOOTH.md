@@ -4,9 +4,13 @@ FMini-1 can connect the FM-1 to a **Bluetooth LE MIDI** device, such as a ROLI P
 phone or tablet app that offers a BLE-MIDI port. The FM-1 is the one that connects (the *central*): you pick the
 device on the FM-1, and it plays the FM-1 as a USB MIDI device would. No cable, hub or 5 V supply is needed.
 
-> **Status: not yet validated on hardware.** The Bluetooth stack and the radio driver come from
-> [Optimist](https://github.com/w0ts/optimist), where connecting out from an FM-1 was tried on hardware (to a Mac and to
-> an iPhone app). FMini-1's port of it has only run in the host tests and the firmware build so far.
+> **Status: validated on one FM-1 (2.6.10) with a ROLI LUMI Keys.** It connected from the list without a pairing code,
+> quickly; the radio started with no audible click; ten minutes of dense playing, switching it off with a chord held
+> (the notes stopped) and back on (it reconnected almost at once), walking out of range and back, a power cycle (OFF
+> after it, the device found again at ON), switching BLUETOOTH on and off, FORGET and a new pick, Bluetooth beside USB
+> HOST and beside a computer, and the rollback install all passed; the latency is good for playing. Not tried: a
+> Piano M, a phone app with a PIN, the battery drain. The stack and the radio driver come from
+> [Optimist](https://github.com/w0ts/optimist).
 
 ## Using it
 
@@ -115,7 +119,7 @@ Record the firmware version (`GLO` > `ABOUT`) and the devices used.
 - [ ] B2. BLUETOOTH OFF and ON again, ten times, playing meanwhile: no freeze, no stuck note.
 - [ ] B3. Turn the FM-1 off and on: BLUETOOTH is OFF.
 
-**C. ROLI Piano M**
+**C. ROLI LUMI Keys / Piano M**
 
 - [ ] C1. The list shows it (note its name, and how long it takes to appear).
 - [ ] C2. Pick it: `CONNECTED` and `BT MIDI READY`; note whether it asked for pairing and how long it took.
