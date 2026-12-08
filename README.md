@@ -39,6 +39,9 @@ Supports the new FM-1 versions (with the UC25HQ80 flash chip).
 USB MIDI controllers can be plugged straight into the FM-1 (GLO > MIDI SETTINGS > USB HOST; needs external 5 V):
 see [USB_HOST.md](USB_HOST.md).
 
+Bluetooth MIDI devices (a ROLI Piano M, a phone app) can connect to it wirelessly (GLO > MIDI SETTINGS > BLUETOOTH):
+see [BLUETOOTH.md](BLUETOOTH.md).
+
 ## 3. Credits
 
 FMini-1 was made by Guilherme Ruppert. It is inspired and partially based on the [Felucca](https://github.com/hugelton/Felucca) project by Leo Kuroshita (Hügelton Instruments).

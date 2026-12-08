@@ -31,6 +31,7 @@ they do not fit).
 | `firmware/src/voice.c`, `fx.c`, `audio.c`, `mod.c` | voices and envelopes; the FX buses and the part mixer; the audio ISR; the modulation matrix |
 | `firmware/src/editor*.c`, `up_fm6.c`, `upreset.c`, `project.c`, `storage.c` | USB editor commands; user presets; projects; flash |
 | `firmware/src/usb.c`, `usb_host.c`, `usb_host_desc.h` | the USB device (MIDI, audio, the update SysEx); the USB MIDI host ([USB_HOST.md](USB_HOST.md)) |
+| `firmware/src/midi_ble.c`, `firmware/src/ble/`, `firmware/hal/fm1_ble*.h` | Bluetooth LE MIDI as central: the firmware's side; Optimist's stack and radio driver ([BLUETOOTH.md](BLUETOOTH.md)) |
 | `firmware/engines/` | **git submodule** (MIT, Felucca-Engines): ANALOG LOFI TRIO WHEEL NOISE and the shared DSP. Never edited here |
 | `firmware/hal/`, `firmware/loader/` | register access (only here); the update loader |
 | `tools/` | Python generators and measuring tools (floating point lives here); `build.py` is what `build.sh` runs |

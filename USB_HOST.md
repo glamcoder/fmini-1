@@ -3,10 +3,10 @@
 FMini-1 can make the FM-1's USB-C port the **host** of a class-compliant USB-MIDI controller, so a keyboard such as a
 ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI host box in between.
 
-> **Status: validated on one FM-1 (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
+> **Status: validated on one FM-1 (2.6.9).** On one FM-1 a ROLI LUMI Keys played the FM-1 through a StarTech
 > DKT30CSDHPD3 hub (see *Tested setups*): connect, notes, velocity, pitch bend, hot-plug, no hung notes, ten minutes of
 > dense playing. A Teenage Engineering EP-40 Riddim worked on a plain USB-C cable: notes both ways, its clock and
-> Start / Stop, hot-plug. TRS MIDI IN (from the EP-40) played alongside the Piano M. Still open: MPE (not
+> Start / Stop, hot-plug. TRS MIDI IN (from the EP-40) played alongside the LUMI Keys. Still open: MPE (not
 > USB-specific: the host passes all 16 channels unchanged), other controllers and hubs, a device with no MIDI IN
 > endpoint (an OUT-only synth: covered by the tests only).
 > The host code comes from [Melodee](https://github.com/keremimo/melodee).
@@ -73,7 +73,7 @@ So the bus needs 5 V from somewhere else. Configurations, from the most to the l
    itself as a power source (the FM-1 presents itself as a sink); simple passive Y-adapters do not have that problem.
    With such an adapter the FM-1 is usually charged at the same time.
 3. A passive OTG adapter or a plain USB-C cable alone (no external power): works only with a device that attaches without VBUS
-   (a battery-powered EP-40 does). Does not work with the ROLI Piano M.
+   (a battery-powered EP-40 does). Does not work with the ROLI LUMI Keys.
 
 USB-C role negotiation (CC lines, Power Delivery) is not used by this feature: the FM-1 does not drive its CC pins as a
 source, and the firmware chooses the host role itself. A USB-C-to-USB-C cable from the FM-1 straight to another USB-C
@@ -83,9 +83,9 @@ device therefore has nobody supplying VBUS and nobody taking the host role on th
 
 | Setup | Result |
 | --- | --- |
-| StarTech **DKT30CSDHPD3** USB-C dock: a USB-C charger in its PD charging input, its own attached USB-C cable into the FM-1, the Piano M on a USB-A port | works; the FM-1 and the Piano M charge from it |
-| The same dock with the FM-1 and the Piano M both on its USB-A ports | nothing (no host on the hub's cable: the FM-1 must be on the dock's own cable) |
-| A plain USB-C cable from the FM-1 to the Piano M | `SEARCHING` (no 5 V) |
+| StarTech **DKT30CSDHPD3** USB-C dock: a USB-C charger in its PD charging input, its own attached USB-C cable into the FM-1, the LUMI Keys on a USB-A port | works; the FM-1 and the LUMI Keys charge from it |
+| The same dock with the FM-1 and the LUMI Keys both on its USB-A ports | nothing (no host on the hub's cable: the FM-1 must be on the dock's own cable) |
+| A plain USB-C cable from the FM-1 to the LUMI Keys | `SEARCHING` (no 5 V) |
 | A plain USB-C cable from the FM-1 to a Teenage Engineering **EP-40** Riddim (on its batteries) | works: the EP-40 attaches without 5 V from the cable. Its pads and sequencer play the FM-1, the FM-1's keys play its pads (notes 36-83), `MIDI CLOCK USB` follows its clock and Start / Stop. Notes played in its keys mode did not reach the FM-1: no USB packet arrived at all (the MIDI MONITOR's count stayed), so the EP-40 apparently sends nothing over USB in that mode; parked |
 | Anker PowerExpand Elite 13-in-1 (Thunderbolt 3 dock) | not expected to work: its USB ports need a Thunderbolt computer (not tried) |
 
@@ -149,7 +149,7 @@ that nothing else changed.
 - [ ] B3. Turn the FM-1 off and on with USB HOST ON before: it starts as a USB device (`OFF`).
 - [ ] B4. With USB HOST ON, `OCT-` + `OCT+` held 5 s still enters UBOOT; cancel it.
 
-**C. ROLI Piano M (each cabling you try: hub model / adapter model / power source)**
+**C. ROLI LUMI Keys / Piano M (each cabling you try: hub model / adapter model / power source)**
 
 - [ ] C1. USB HOST ON, plug the Piano M: `CONNECTED`, its name under the line, `USB MIDI READY` shown. Note how many
   seconds it takes.
