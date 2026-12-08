@@ -204,7 +204,7 @@ static int ble_radio_start(void)
         return 1;
 #if FELUCCA_CPU2
     if (fm1_c1_on) {                     /* (Optimist holds core 1 while the radio's program runs; FMini-1 cannot start
-                                          * it again after boot: Bluetooth waits for 2ND CORE OFF and a restart) */
+                                          * it again after boot, and its own UI never turns it on: refused) */
         ble_cpu2 = 1;
         return 0;
     }

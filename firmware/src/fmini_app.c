@@ -1645,7 +1645,7 @@ static void fa_bt_page(void)
 {
     char t[28], nm[BLE_NAME_MAX + 1u];
     uint32_t st = ble_status(t, sizeof t);
-    static const char *const ST[] = {"OFF", "NO RADIO CALIBRATION", "TURN 2ND CORE OFF", "NO DEVICE: PICK ONE",
+    static const char *const ST[] = {"OFF", "NO RADIO CALIBRATION", "2ND CORE IS ON", "NO DEVICE: PICK ONE",
                                      "LOOKING FOR", "CONNECTING", "PAIRING", "TYPE THIS PIN ON IT", "CONNECTED", ""};
     fa_frame("BLUETOOTH");
     fa_line(62, "BLUETOOTH", ble_on ? "ON" : "OFF", fa_bt_row == 0u);

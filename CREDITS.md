@@ -25,6 +25,11 @@ thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICE
   [keremimo](https://github.com/keremimo) (Kerem Kilic, Ellic Studio), with the enumeration, hub handling, input, descriptor
   parser and SIE / bus tests of [recursivefieldinstruments](https://github.com/recursivefieldinstruments) (Adrien Tibi,
   Recursive Field Instruments); adapted for FMini-1 ([USB_HOST.md](USB_HOST.md))
+- Bluetooth MIDI (FMini-1, `firmware/src/ble/`, `firmware/hal/fm1_ble.h`, `fm1_ble_rf.h`, the `tests/ble_*` tests): the
+  Bluetooth LE stack and the FM-1 radio driver of [Optimist](https://github.com/w0ts/optimist) (GPL-3.0-only OR MPL-2.0,
+  at `517d1de`) by [w0ts](https://github.com/w0ts); the radio's start-up values (`firmware/hal/ble_rf_tables_v15.h`) are
+  M-VAVE's / JieLi's (Apache-2.0); `firmware/src/midi_ble.c` after Optimist's `midi_ble.c`, `ble_devices.c`,
+  `ble_connect.c` (GPL-3.0-only) ([BLUETOOTH.md](BLUETOOTH.md))
 - Browser emulator: after [X0X](https://github.com/charlesvestal/fm1-x0x) by [charlesvestal](https://github.com/charlesvestal) (GPL-3.0), a Felucca fork whose browser build showed the way
 - Package format and boot files: [JieLi AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) ([Apache-2.0](LICENSES/Apache-2.0.txt); three of its files are in every package, none in this tree)
 - Contributions: [keremimo](https://github.com/keremimo) (white-key scales, #2), [ChanceTheMaker](https://github.com/ChanceTheMaker)
