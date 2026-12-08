@@ -176,6 +176,7 @@
 # ROBUST (tests/robust_test.c): damaged or crafted stored data and editor requests: engine numbers past the last refused
 #                   (the retired SAMPLE, GRAIN and SLICE numbers stay silent), a retained older
 #                   RAM project bounded, user preset patterns inside their fields, malformed requests never stop PLAY.
+# USB HOST (tests/usb_host_test.c): the USB MIDI host (src/usb_host.c) against a SIE / device model; see the test.
 # Sanitizers (ASan + UBSan, when the compiler has them; SANITIZE=0 skips): the stored-data and protocol tests again
 #                   (loader, M-UPGRADE entry, editor, projects, backup, ROBUST) and three short fuzz runs with fixed
 #                   seeds: tests/fuzz_ed.c (editor SysEx and raw USB-MIDI packets), tests/fuzz_proj.c (mutated project
@@ -207,6 +208,15 @@ run "keys and buttons: fast press, long release, bouncy contacts (one note each)
 
 $CC -o "$OUT/midi_uart_test" tests/midi_uart_test.c
 run "TRS MIDI parser" "$OUT/midi_uart_test"
+
+# USB MIDI host (tests/usb_host_test.c, from Melodee): src/usb_host.c against a model of the SIE, a keyboard, hubs and a
+# stick: enumeration, hubs (two levels, hot-plug, idle), the packet filter and malformed input, duplex I/O with ACK
+# ownership, faults and recovery, held notes released on unplug / HOST OFF, TRS alongside, the device side quieted,
+# the product string. Built as the firmware is (USB audio and the update SysEx) and without them.
+$CC -DT_UAC=1 -DT_OTA=1 -o "$OUT/usb_host_test" tests/usb_host_test.c
+run "USB MIDI host: enumeration, hubs, packets, duplex I/O, faults, held notes, TRS alongside, device side" "$OUT/usb_host_test"
+$CC -DT_UAC=0 -DT_OTA=0 -o "$OUT/usb_host_test_min" tests/usb_host_test.c
+run "USB MIDI host: the same without USB audio and the update SysEx" "$OUT/usb_host_test_min"
 
 HALF=$(sed -n 's/^#define HALF_FRAMES \([0-9]*\).*/\1/p' firmware/src/core.h)
 $CC -O2 -DT_CDC=1 -DHALF_FRAMES=$HALF -o "$OUT/uac_test" tests/uac_test.c -lm
@@ -506,6 +516,8 @@ else
         $SCC -o "$A/$t" tests/$t.c -lm
         run "ASan/UBSan: $t" "$A/$t"
     done
+    $SCC -DT_UAC=1 -DT_OTA=1 -o "$A/usb_host_test" tests/usb_host_test.c
+    run "ASan/UBSan: usb_host_test (USB MIDI host)" "$A/usb_host_test"
     $SCC -o "$A/fuzz_ed" tests/fuzz_ed.c -lm
     run "ASan/UBSan fuzz: editor SysEx and raw USB-MIDI packets (20000, seed 7)" "$A/fuzz_ed" 20000 7
     $SCC -o "$A/fuzz_proj" tests/fuzz_proj.c -lm

@@ -827,7 +827,31 @@ int main(int argc, char **argv)
         fturn(EN_ALGO, -1); fturn(EN_ALGO, -1); fturn(EN_ALGO, -1);
         if (fm_midi_src != 0) { printf("src min\n"); return 1; }
         fturn(EN_SELECT, -1);
-        if (fa_gl_row != 4) { printf("rows wrap\n"); return 1; }
+        if (fa_gl_row != FA_MS_N - 1u) { printf("rows wrap\n"); return 1; }
+#if FELUCCA_USB_HOST
+        /* USB HOST (MIDI SETTINGS' last line): ALGORITHM switches it, the line says the state, the transitions say so
+         * once; nothing of it is saved (uh_task, which switches the port, is not run here) */
+        fa_gl = 4; fa_gl_row = FA_MS_HOST; uh.want = 0;
+        fturn(EN_ALGO, 1);
+        if (uh.want != 1) { printf("USB HOST on\n"); return 1; }
+        fturn(EN_ALGO, -1);
+        if (uh.want != 0) { printf("USB HOST off\n"); return 1; }
+        uh.on = 0; if (fa_uh_st() != 0) { printf("USB HOST: OFF\n"); return 1; }
+        uh.on = 1; if (fa_uh_st() != 1) { printf("USB HOST: SEARCHING\n"); return 1; }
+        uh.run = 1; if (fa_uh_st() != 2) { printf("USB HOST: CONNECTED\n"); return 1; }
+        uh.run = 0; uh.tried = 1; if (fa_uh_st() != 3) { printf("USB HOST: NO MIDI\n"); return 1; }
+        uh.msg = UH_MSG_LOW; fa_uh_poll();
+        if (fa_uh_st() != 4 || uh.msg || !str_eq(fa_msg, "USB LOW SPEED")) { printf("USB HOST: LOW SPEED\n"); return 1; }
+        uh.msg = UH_MSG_MIDI; uh.run = 1; uh.tried = 0; fa_uh_poll();
+        if (fa_uh_st() != 2 || !str_eq(fa_msg, "USB MIDI READY") || fa_uh_low) { printf("USB HOST: READY\n"); return 1; }
+        uh.msg = UH_MSG_ON; fa_msg[0] = 0; fa_uh_poll();
+        if (uh.msg || fa_msg[0]) { printf("USB HOST: ON says nothing (the line does)\n"); return 1; }
+        str_cpy(uh.name, "LUMI KEYS BLOCK", sizeof uh.name);
+        fa_msg_until = 0; ui.force = 1; fa_draw(); dump(dir, 90);   /* CONNECTED and the device's name */
+        str_cpy(uh.name, "ABCDEFGHIJKLMNOPQRSTUVW", sizeof uh.name);   /* the longest name (23 characters) */
+        ui.force = 1; fa_draw(); dump(dir, 91);
+        uh.on = uh.run = uh.want = uh.tried = 0; uh.name[0] = 0; fa_uh_low = 0; uh.msg = 0; fa_msg_until = 0;
+#endif
         /* FX: SELECT goes through its four knobs and on to the next page (the EDIT slots 4..7 are not on the face) */
         fa_gl = 0; fa_page = 6; fmg_cur[6] = 3; fturn(EN_SELECT, 1);
         if (fa_page != 0) { printf("FX select leaves at the fourth knob (%u)\n", (unsigned)fa_page); return 1; }

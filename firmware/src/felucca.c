@@ -39,6 +39,14 @@
 #define FELUCCA_UART 1           /* TRS MIDI IN on UART1 / PH8 */
 #endif
 #endif
+#ifndef FELUCCA_USB_HOST
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#define FELUCCA_USB_HOST 1       /* USB MIDI host (usb_host.c): GLO > MIDI SETTINGS > USB HOST hosts a class-compliant
+                                  * USB-MIDI controller on the USB-C port (not saved; every boot is a device) */
+#else
+#define FELUCCA_USB_HOST 0       /* the SMK-37 and Felucca's own UI: no USB HOST control */
+#endif
+#endif
 #if BOARD_SMK37 && FELUCCA_UART
 #error "BOARD_SMK37: midi_uart.c is the FM-1 MIDI IN driver (RX on PH8, a key-matrix row on the SMK)"
 #endif
