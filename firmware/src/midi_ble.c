@@ -26,10 +26,16 @@
 #define BLE_API static
 #define BLE_CENTRAL 1                   /* level 1: connecting out with pairing (ble/ble_cfg.h) */
 #define BLE_ADVERTISE 0                 /* central only (ble/ble_cfg.h, an FMini-1 switch) */
+#ifndef BLE_BIG
 #define BLE_BIG __attribute__((section(".pool")))   /* its big blocks in the pool (zeroed at boot, as .bss) */
+#endif
 #define FM1_BLE_BIG BLE_BIG             /* (hal/fm1_ble.h: the PLL table) */
+#ifndef MIDI_BLE_FAKE_STACK
 #include "ble/ble_stack.c"
 #include "ble/ble_vm.c"                 /* the radio's stored calibration (the VM read) */
+#else
+#include MIDI_BLE_FAKE_STACK            /* tests/midi_ble_test.c: a scriptable stand-in for the stack and the radio */
+#endif
 
 /* ---- MIDI rings */
 #define BMQ 64u

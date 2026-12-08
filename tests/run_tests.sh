@@ -235,6 +235,8 @@ $CC -o "$OUT/ble_central_test" tests/ble_central_test.c
 run "BLE central role against a simulated BLE-MIDI peripheral: connect, GATT client, MIDI both ways, pairing, endings" "$OUT/ble_central_test"
 $CC -Itests/ble_fake -o "$OUT/ble_central_driver_test" tests/ble_central_driver_test.c
 run "BLE WL82 driver as master: initiating, the master's events" "$OUT/ble_central_driver_test"
+$CC -Itests -o "$OUT/midi_ble_test" tests/midi_ble_test.c
+run "Bluetooth MIDI (midi_ble.c): the radio's start, MIDI in / out, released notes, a pick, LAST and its search, endings, FORGET" "$OUT/midi_ble_test"
 
 HALF=$(sed -n 's/^#define HALF_FRAMES \([0-9]*\).*/\1/p' firmware/src/core.h)
 $CC -O2 -DT_CDC=1 -DHALF_FRAMES=$HALF -o "$OUT/uac_test" tests/uac_test.c -lm
@@ -540,6 +542,8 @@ else
     run "ASan/UBSan: ble_central_test (BLE central role)" "$A/ble_central_test"
     $SCC -Itests/ble_fake -DBLE_CENTRAL=1 -o "$A/ble_driver_central_test" tests/ble_driver_test.c
     run "ASan/UBSan: ble_driver_test (BLE WL82 driver)" "$A/ble_driver_central_test"
+    $SCC -Itests -o "$A/midi_ble_test" tests/midi_ble_test.c
+    run "ASan/UBSan: midi_ble_test (Bluetooth MIDI)" "$A/midi_ble_test"
     $SCC -o "$A/fuzz_ed" tests/fuzz_ed.c -lm
     run "ASan/UBSan fuzz: editor SysEx and raw USB-MIDI packets (20000, seed 7)" "$A/fuzz_ed" 20000 7
     $SCC -o "$A/fuzz_proj" tests/fuzz_proj.c -lm

@@ -32,6 +32,7 @@
 #define FELUCCA_UAC 0
 #define FELUCCA_UART 0
 #define FELUCCA_USB_HOST 0               /* USB is not emulated: no USB HOST line in MIDI SETTINGS */
+#define FELUCCA_BLE 0                    /* no radio either: no BLUETOOTH line in MIDI SETTINGS */
 #ifndef FELUCCA_VERSION
 #define FELUCCA_VERSION "WEB"
 #endif

@@ -1771,8 +1771,16 @@ static void fa_gl_dialog(void)
         fa_line(130, "MIDI MONITOR", ">", fa_gl_row == 4u);
 #if FELUCCA_USB_HOST
         fa_line(147, "USB HOST", FA_UH_TXT[fa_uh_st()], fa_gl_row == FA_MS_HOST);
-        if (uh.run && uh.name[0])                         /* the device's own name, when it has one (below BLUETOOTH) */
-            fa_ctext(120, FELUCCA_BLE ? 182 : 172, &AF_S, uh.name, FA_MU);
+        if (uh.run && uh.name[0]) {                       /* the device's own name, when it has one (below BLUETOOTH: "USB: ") */
+#if FELUCCA_BLE
+            char un[32];
+            str_cpy(un, "USB: ", 6);
+            str_cpy(un + 5, uh.name, sizeof un - 5u);
+            fa_ctext(120, 182, &AF_S, un, FA_MU);
+#else
+            fa_ctext(120, 172, &AF_S, uh.name, FA_MU);
+#endif
+        }
 #endif
 #if FELUCCA_BLE
         fa_line(62 + 17 * (int32_t)FA_MS_BT, "BLUETOOTH", fa_bt_val(), fa_gl_row == FA_MS_BT);

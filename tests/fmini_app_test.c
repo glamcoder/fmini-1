@@ -6,6 +6,13 @@
 #include "ui_test.c"
 #include "../firmware/src/fmini_rec.c"
 #include "../firmware/src/fmini_bank.c"
+#if !BOARD_SMK37
+#define FELUCCA_BLE 1                                   /* the FM-1's BLUETOOTH page, its state set by hand (a stand-in for the
+                                                         * stack: tests/midi_ble_test_stack.h; no flash: no radio start) */
+#define MIDI_BLE_FAKE_STACK "midi_ble_test_stack.h"
+static uint8_t fm1_c1_on;                               /* (hal/fm1_cpu1.h: the second core never runs here) */
+#include "../firmware/src/midi_ble.c"
+#endif
 #include "../firmware/src/fmini_app.c"
 #include <stdio.h>
 extern int32_t midi_bend_target[NTRK];   /* (voice.c: the bend each part is moving to, Q8 semitones) */
@@ -851,6 +858,84 @@ int main(int argc, char **argv)
         str_cpy(uh.name, "ABCDEFGHIJKLMNOPQRSTUVW", sizeof uh.name);   /* the longest name (23 characters) */
         ui.force = 1; fa_draw(); dump(dir, 91);
         uh.on = uh.run = uh.want = uh.tried = 0; uh.name[0] = 0; fa_uh_low = 0; uh.msg = 0; fa_msg_until = 0;
+#endif
+#if FELUCCA_BLE
+        {   /* BLUETOOTH (MIDI SETTINGS' last line): its page, the list, the states; GLO goes back a level at a time */
+            static const uint8_t A1[6] = {1, 2, 3, 4, 5, 0xC6}, A2[6] = {7, 8, 9, 10, 11, 0xC7}, A3[6] = {9, 9, 9, 9, 9, 0x09};
+            static const uint8_t UUID[16] = {0x00, 0xC7, 0xC4, 0x4E, 0xE3, 0x6C, 0x51, 0xA7, 0x33, 0x4B, 0xE8, 0xED, 0x5A, 0x0E, 0xB8, 0x03};
+            const uint8_t *AS[3] = {A1, A2, A3};
+            const char *NS[3] = {"PIANO", "EP-40", ""};
+            uint32_t d, n;
+            char t[28];
+            fa_gl = 4; fa_gl_row = FA_MS_BT;
+            ui.force = 1; fa_draw(); dump(dir, 92);           /* MIDI SETTINGS: BLUETOOTH OFF on its line */
+            fturn(EN_ALGO, 1);
+            if (fa_gl != 9u || fa_bt_row != 0u) { printf("BLUETOOTH: its page\n"); return 1; }
+            fturn(EN_ALGO, 1);                                  /* ON: no flash here, so no calibration: stays OFF */
+            if (ble_on || ble_status(t, sizeof t) != BLS_NOCAL) { printf("BLUETOOTH: no calibration\n"); return 1; }
+            ui.force = 1; fa_draw(); dump(dir, 93);
+            ble_nocal = 0; ble_on = ble_up = 1; fk.enabled = 1; fk.passkey = BLE_NO_PASSKEY;
+            fturn(EN_SELECT, 1);
+            fturn(EN_ALGO, 1);                                  /* DEVICE: the list (scanning while open) */
+            if (fa_gl != 10u) { printf("BLUETOOTH: the list\n"); return 1; }
+            fa_bt_poll();
+            if (!ble_list || !fk.scan) { printf("BLUETOOTH: the list scans\n"); return 1; }
+            ui.force = 1; fa_draw(); dump(dir, 94);             /* SEARCHING... */
+            for (d = 0; d < 3u; d++) {                          /* three devices heard (the third has no name) */
+                uint8_t p[2 + 37];
+                n = 0;
+                p[0] = (uint8_t)(AS[d][5] >> 6 ? 0x40u : 0u);
+                memcpy(p + 2, AS[d], 6);
+                n = 8;
+                p[n++] = 17, p[n++] = 0x07;
+                memcpy(p + n, UUID, 16);
+                n += 16;
+                if (NS[d][0]) {
+                    uint32_t l = (uint32_t)strlen(NS[d]);
+                    p[n++] = (uint8_t)(l + 1u), p[n++] = 0x09;
+                    memcpy(p + n, NS[d], l);
+                    n += l;
+                }
+                p[1] = (uint8_t)(n - 2u);
+                ble_scan_add(&ble_found, p, n, (uint16_t)(0x20u + d * 0x10u), fm1_ms);
+            }
+            {
+                uint8_t idx[BLE_SCAN_N];
+                if (ble_list_n(idx) != 3u) { printf("BLUETOOTH: three in the list (%u)\n", (unsigned)ble_list_n(idx)); return 1; }
+            }
+            ui.force = 1; fa_draw(); dump(dir, 95);
+            fturn(EN_SELECT, 1);
+            fturn(EN_ALGO, 1);                                  /* a pick: connecting, back on the page */
+            if (fa_gl != 9u || fk.connects != 1u || memcmp(fk.peer.addr, A2, 6) != 0) {   /* (the second line: EP-40) */
+                printf("BLUETOOTH: a pick connects\n"); return 1;
+            }
+            fa_bt_poll();
+            if (ble_list || fk.scan) { printf("BLUETOOTH: the scan stops with the list\n"); return 1; }
+            ui.force = 1; fa_draw(); dump(dir, 96);             /* CONNECTING EP-40 */
+            fk.passkey = 123456;
+            ui.force = 1; fa_draw(); dump(dir, 97);             /* TYPE THIS PIN ON IT */
+            fk.passkey = BLE_NO_PASSKEY;
+            fk.state = BLE_CS_READY; ble_task();
+            fa_bt_poll();
+            if (ble_status(t, sizeof t) != BLS_READY || !str_eq(fa_msg, "BT MIDI READY")) { printf("BLUETOOTH: READY\n"); return 1; }
+            fa_msg_until = 0; ui.force = 1; fa_draw(); dump(dir, 98);   /* CONNECTED, the device remembered */
+            if (!str_eq(fa_bt_val(), "CONNECTED")) { printf("BLUETOOTH: the line says CONNECTED\n"); return 1; }
+            bc.failed = 1; str_cpy(bc.msg, "FAILED: PAIRING 05", sizeof bc.msg);
+            ui.force = 1; fa_draw(); dump(dir, 99);             /* a failure */
+            bc.failed = 0;
+            fpress(B_GLO);
+            if (fa_gl != 4u || fa_gl_row != FA_MS_BT) { printf("BLUETOOTH: GLO back to MIDI SETTINGS\n"); return 1; }
+#if FELUCCA_USB_HOST
+            uh.on = uh.run = 1; str_cpy(uh.name, "LUMI KEYS BLOCK", sizeof uh.name);
+#endif
+            ui.force = 1; fa_draw(); dump(dir, 100);            /* BLUETOOTH CONNECTED, and a USB device's name below it */
+#if FELUCCA_USB_HOST
+            uh.on = uh.run = 0; uh.name[0] = 0;
+#endif
+            ble_set(0);
+            if (ble_on || fk.enabled) { printf("BLUETOOTH: OFF\n"); return 1; }
+            ble_forget(); ble_save_due = 0; fa_msg_until = 0; fa_msg[0] = 0;
+        }
 #endif
         /* FX: SELECT goes through its four knobs and on to the next page (the EDIT slots 4..7 are not on the face) */
         fa_gl = 0; fa_page = 6; fmg_cur[6] = 3; fturn(EN_SELECT, 1);
