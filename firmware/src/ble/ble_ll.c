@@ -60,7 +60,7 @@ static struct {
     struct ble_ccm ccm_rx, ccm_tx;
     uint8_t rxbuf[BLE_LL_MAX_OCTETS + 4u];
 #endif
-} bll;
+} bll BLE_BIG;
 
 /* ------------------------------------------------------------------------------------------ advertising --- */
 
@@ -148,7 +148,7 @@ static void ll_idle(void)
         return;
     }
 #endif
-    if (bll.enabled)
+    if (bll.enabled && BLE_ADVERTISE)                     /* (FMini-1: BLE_ADVERTISE 0, central only) */
         ll_adv_start();
 }
 

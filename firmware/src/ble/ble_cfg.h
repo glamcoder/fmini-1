@@ -29,6 +29,14 @@
 #ifndef BLE_APPEARANCE
 #define BLE_APPEARANCE 0x0000u           /* GAP Appearance: 0 = unknown (no category is claimed) */
 #endif
+#ifndef BLE_BIG
+#define BLE_BIG                          /* FMini-1: the section of the stack's three big blocks (the link layer, the
+                                          * baseband RAM block, the scan ring): ".pool" there, its RAM budget being tight */
+#endif
+#ifndef BLE_ADVERTISE
+#define BLE_ADVERTISE 1                  /* FMini-1: 0 = central only: with no link and no scan the radio stays quiet (no
+                                          * advertising, so no phone or computer can connect to the FM-1) */
+#endif
 #ifndef BLE_ADV_INTERVAL
 #define BLE_ADV_INTERVAL 160u            /* x 0.625 ms = 100 ms (stock: 0xA0) */
 #endif

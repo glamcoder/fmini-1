@@ -47,6 +47,14 @@
 #define FELUCCA_USB_HOST 0       /* the SMK-37 and Felucca's own UI: no USB HOST control */
 #endif
 #endif
+#ifndef FELUCCA_BLE
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#define FELUCCA_BLE 1            /* Bluetooth LE MIDI as central (midi_ble.c, firmware/src/ble/): GLO > MIDI SETTINGS >
+                                  * BLUETOOTH connects out to a BLE-MIDI device; the FM-1 build of FMini-1 only */
+#else
+#define FELUCCA_BLE 0            /* the SMK-37 and Felucca's own UI: no Bluetooth */
+#endif
+#endif
 #if BOARD_SMK37 && FELUCCA_UART
 #error "BOARD_SMK37: midi_uart.c is the FM-1 MIDI IN driver (RX on PH8, a key-matrix row on the SMK)"
 #endif
@@ -149,6 +157,7 @@
 #include "ota.c"
 #include "ota_hw.c"
 #include "editor.c"              /* web editor SysEx (needs the OTA SysEx plumbing) */
+#include "midi_ble.c"            /* Bluetooth LE MIDI as central (FELUCCA_BLE; needs the store) */
 #endif
 #if FELUCCA_CDC
 #include "console.c"

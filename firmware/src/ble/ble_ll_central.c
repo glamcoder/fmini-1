@@ -26,7 +26,7 @@ static struct {
     uint8_t pdu[BLE_SCAN_RING][LL_REP_MAX], len[BLE_SCAN_RING];
     uint16_t rssi[BLE_SCAN_RING];
     volatile uint32_t w, r;                        /* free-running: w the RX interrupt's, r the main loop's */
-} bscan;
+} bscan BLE_BIG;
 
 static void ll_scan_start(void)
 {

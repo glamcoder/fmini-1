@@ -116,7 +116,7 @@ struct ble_bb {
     struct { uint8_t buf[HW_SWHDR + HW_TXBUF]; } tx[2];   /* buf[18..19]: the header ble_ll_hw_tx writes */
 };
 _Static_assert(__builtin_offsetof(struct ble_bb, cb) == 0x40u, "HW §4: link 0's block at +0x40, as stock");
-static struct ble_bb bb __attribute__((aligned(4)));
+static struct ble_bb bb __attribute__((aligned(4))) BLE_BIG;
 
 #define BB_OFF(p) ((uint16_t)((uintptr_t)(p) - (uintptr_t)&bb))   /* an engine offset (HW §3: below 65,535) */
 #define CB (&bb.cb)
