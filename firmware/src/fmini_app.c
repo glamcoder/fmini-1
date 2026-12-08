@@ -18,6 +18,12 @@
  * and the MASTER pot play and sound as in Felucca. Track 1 is the instrument; the other tracks are muted.
  * Included by felucca.c before main.c. */
 #if FELUCCA_FMINI_ONLY
+#ifndef FELUCCA_USB_HOST
+#define FELUCCA_USB_HOST 0                                /* (a host build that does not opt in: hostsim.c) */
+#endif
+#ifndef FELUCCA_BLE
+#define FELUCCA_BLE 0
+#endif
 #define FA_RGB(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
 #define FA_OR FA_RGB(0xE0, 0x75, 0x2B)                   /* orange: values, curves, the active tab */
 #define FA_CR FA_RGB(0xEC, 0xE4, 0xD0)                   /* cream: labels */
@@ -1122,11 +1128,12 @@ static const char *const FA_CLK[3] = {"OFF", "USB", "TRS"};
 static const char *const FA_OUT[3] = {"ALL", "USB", "TRS"};   /* MIDI OUT: smk_midi_out.c smk_out_mode */
 #else
 #define FA_NCLK 3u
+#define FA_MS_N (5u + FELUCCA_USB_HOST + FELUCCA_BLE)      /* MIDI SETTINGS' lines */
 #if FELUCCA_USB_HOST
-#define FA_MS_N 6u
 #define FA_MS_HOST 5u                                     /* USB HOST (usb_host.c): OFF / ON, not saved */
-#else
-#define FA_MS_N 5u
+#endif
+#if FELUCCA_BLE
+#define FA_MS_BT (5u + FELUCCA_USB_HOST)                  /* BLUETOOTH (midi_ble.c): its page */
 #endif
 #define FA_MS_CC 2u
 #define FA_MS_CLK 3u
@@ -1599,6 +1606,86 @@ static void fa_support_dialog(void)
     fa_ctext(120, 190, fa_fit("ko-fi.com/ruppert"), "ko-fi.com/ruppert", FA_RGB(255, 255, 255));
 }
 
+#if FELUCCA_BLE
+/* BLUETOOTH (GLO > MIDI SETTINGS > BLUETOOTH, midi_ble.c): the page (fa_gl 9: ON / OFF, the device, FORGET, the
+ * state) and the nearby devices' list (fa_gl 10, scanning while open). ON is not saved: every power-on is OFF. */
+static uint8_t fa_bt_row, fa_bt_i;                        /* the page's line; the list's line */
+static uint8_t fa_bt_shown;                               /* the state on screen (a change redraws, some show a message) */
+static uint32_t fa_bt_hash(void)                          /* what the page / list show (fa_hash: a change redraws) */
+{
+    char t[28];
+    uint32_t h = ble_status(t, sizeof t), i;
+    for (i = 0; t[i]; i++)
+        h = h * 31u + (uint8_t)t[i];
+    return h ^ ble_found.gen << 8 ^ (uint32_t)ble_on << 20 ^ (uint32_t)ble_store_has_last(&ble_store) << 21 ^
+           (uint32_t)fa_bt_row << 22 ^ (uint32_t)fa_bt_i << 25;
+}
+static void fa_bt_poll(void)                              /* main loop, every pass */
+{
+    char t[28];
+    uint32_t st = ble_status(t, sizeof t);
+    ble_list_open(fa_gl == 10u);                          /* scanning only while the list is open */
+    if (st != fa_bt_shown) {
+        const char *m = st == BLS_READY ? "BT MIDI READY" : fa_bt_shown == BLS_READY ? "BT MIDI LOST" : 0;
+        if (m) {
+            str_cpy(fa_msg, m, 16);
+            fa_msg_until = fm1_ms + 1500u;
+        }
+        fa_bt_shown = (uint8_t)st;
+        ui.force = 1;
+    }
+}
+static const char *fa_bt_val(void)                        /* the MIDI SETTINGS line's value */
+{
+    char t[28];
+    uint32_t st = ble_status(t, sizeof t);
+    return st == BLS_READY ? "CONNECTED" : ble_on ? "ON" : "OFF";
+}
+static void fa_bt_page(void)
+{
+    char t[28], nm[BLE_NAME_MAX + 1u];
+    uint32_t st = ble_status(t, sizeof t);
+    static const char *const ST[] = {"OFF", "NO RADIO CALIBRATION", "TURN 2ND CORE OFF", "NO DEVICE: PICK ONE",
+                                     "LOOKING FOR", "CONNECTING", "PAIRING", "TYPE THIS PIN ON IT", "CONNECTED", ""};
+    fa_frame("BLUETOOTH");
+    fa_line(62, "BLUETOOTH", ble_on ? "ON" : "OFF", fa_bt_row == 0u);
+    if (ble_store_has_last(&ble_store))
+        ble_store_name(&ble_store, nm);
+    else
+        str_cpy(nm, "NONE", 5);
+    fa_line(79, "DEVICE", nm, fa_bt_row == 1u);
+    fa_line(96, "FORGET DEVICE", ">", fa_bt_row == 2u);
+    fa_ctext(120, 130, &AF_M, st == BLS_FAILED ? t : ST[st < 9u ? st : 0u], st == BLS_FAILED ? FA_RED : FA_CR);
+    if (st == BLS_PIN)
+        fa_ctext(120, 152, &AF_L, t, FA_OR);
+    else if (st != BLS_FAILED && t[0])
+        fa_ctext(120, 152, &AF_S, t, FA_MU);
+    fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
+}
+static void fa_bt_list(void)
+{
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ble_list_n(idx), k;
+    fa_frame("DEVICES");
+    if (!n)
+        fa_ctext(120, 100, &AF_M, "SEARCHING...", FA_MU);
+    for (k = 0; k < n && k < 6u; k++) {
+        const struct ble_found *e = &ble_found.e[idx[k]];
+        char nm[BLE_NAME_MAX + 1u], bars[5];
+        uint32_t b = ble_scan_bars(&ble_found, idx[k]), j;
+        if (e->name[0])
+            str_cpy(nm, e->name, sizeof nm);
+        else
+            ble_addr_text(e->addr, nm);
+        for (j = 0; j < 4u; j++)
+            bars[j] = j < b ? '+' : ' ';
+        bars[4] = 0;
+        fa_line(62 + (int32_t)k * 21, nm, bars, k == fa_bt_i);
+    }
+    fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "=CONNECT  " FA_GLO "=BACK", FA_MU);
+}
+#endif
+
 static void fa_pset_rows(void)                           /* PRESET SETTINGS: its four options as a list, GLOBAL's style */
 {
     static const int32_t Y[5] = {62, 79, 96, 113, 130};
@@ -1617,6 +1704,16 @@ static void fa_pset_rows(void)                           /* PRESET SETTINGS: its
 static void fa_gl_dialog(void)
 {
     char b[24];
+#if FELUCCA_BLE
+    if (fa_gl == 9u) {
+        fa_bt_page();
+        return;
+    }
+    if (fa_gl == 10u) {
+        fa_bt_list();
+        return;
+    }
+#endif
     if (fa_gl == 7u) {                                    /* PRESET SETTINGS (over FILT) */
         fa_frame("PRESET SETTINGS");
         fa_pset_rows();
@@ -1674,8 +1771,11 @@ static void fa_gl_dialog(void)
         fa_line(130, "MIDI MONITOR", ">", fa_gl_row == 4u);
 #if FELUCCA_USB_HOST
         fa_line(147, "USB HOST", FA_UH_TXT[fa_uh_st()], fa_gl_row == FA_MS_HOST);
-        if (uh.run && uh.name[0])                         /* the device's own name, when it has one */
-            fa_ctext(120, 172, &AF_S, uh.name, FA_MU);
+        if (uh.run && uh.name[0])                         /* the device's own name, when it has one (below BLUETOOTH) */
+            fa_ctext(120, FELUCCA_BLE ? 182 : 172, &AF_S, uh.name, FA_MU);
+#endif
+#if FELUCCA_BLE
+        fa_line(62 + 17 * (int32_t)FA_MS_BT, "BLUETOOTH", fa_bt_val(), fa_gl_row == FA_MS_BT);
 #endif
 #endif
         fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
@@ -1920,7 +2020,7 @@ static void fa_scene(void)
         fa_fr_dialog();
     else if (fa_gl == 5u)
         fa_mon_dialog();
-    else if (fa_gl == 1u || fa_gl == 2u || fa_gl == 4u || fa_gl == 7u)
+    else if (fa_gl == 1u || fa_gl == 2u || fa_gl == 4u || fa_gl == 7u || fa_gl == 9u || fa_gl == 10u)
         fa_gl_dialog();
     else if (fa_sc)
         fa_sc_dialog();
@@ -1966,6 +2066,10 @@ static uint32_t fa_signature(void)
     h = (h ^ fa_base ^ (uint32_t)fa_pp_on() << 8 ^ (uint32_t)fa_cpu_on() << 9) * 16777619u;
     if (fa_gl == 5u)                                      /* the monitor redraws with each message and each scroll step */
         h = (h ^ midi_mon_seq() ^ fa_mon_off << 16) * 16777619u;
+#if FELUCCA_BLE
+    if (fa_gl == 9u || fa_gl == 10u)                      /* BLUETOOTH: its state, the list as devices come and go */
+        h = (h ^ fa_bt_hash()) * 16777619u;
+#endif
     h = (h ^ fa_gl ^ (uint32_t)fa_gl_row << 3 ^ (uint32_t)fa_cc_i << 6 ^ (uint32_t)fm_midi_src << 12 ^ (uint32_t)fm_bt << 17 ^ (uint32_t)fm_midi_ch << 14 ^ (uint32_t)fm_bend_mode << 19 ^ (uint32_t)fa_fr_yes << 24 ^ (uint32_t)fm_vel_sens << 25) * 16777619u;
     h = (h ^ (uint32_t)fa_tune_hz << 7 ^ (uint32_t)(glo_transpose + 16) << 24 ^ (uint32_t)glo_note_prio << 29) * 16777619u;   /* TUNING, TRANSPOSE: the list redraws as they change */
     for (i = 0; i < FA_NCC; i++)
@@ -2467,6 +2571,14 @@ static void fa_buttons(uint32_t pressed)
             fa_gl_row = 0u;
         } else if (fa_gl == 2u)
             fa_gl = 4u;                                    /* MIDI CC -> MIDI SETTINGS (its row kept) */
+#if FELUCCA_BLE
+        else if (fa_gl == 10u)
+            fa_gl = 9u;                                    /* the list -> BLUETOOTH */
+        else if (fa_gl == 9u) {
+            fa_gl = 4u;                                    /* BLUETOOTH -> MIDI SETTINGS, on its line */
+            fa_gl_row = FA_MS_BT;
+        }
+#endif
         else if (fa_gl == 4u || fa_gl == 3u) {             /* MIDI SETTINGS / ABOUT -> GLOBAL */
             fa_gl_row = fa_gl == 3u ? FA_GL_ABT : 0u;
             fa_gl = 1;
@@ -2887,6 +2999,9 @@ static void fa_input(void)
 #if FELUCCA_USB_HOST
     fa_uh_poll();                                           /* USB HOST: its state and messages */
 #endif
+#if FELUCCA_BLE
+    fa_bt_poll();                                           /* BLUETOOTH: the list's scan, its state and messages */
+#endif
     midi_pc_poll();                                         /* Program Change: a patch */
     fmini_poll();                                            /* SLOT turned: its patch */
     settings_later_poll();
@@ -3066,7 +3181,43 @@ static void fa_input(void)
                     ui.force = 1;
                 }
 #endif
+#if FELUCCA_BLE
+                else if (fa_gl_row == FA_MS_BT) {          /* BLUETOOTH: its page */
+                    fa_gl = 9u;
+                    fa_bt_row = 0;
+                }
+#endif
             }
+#if FELUCCA_BLE
+        } else if (fa_gl == 9u) {                         /* BLUETOOTH: ON / OFF, the device (the list), FORGET */
+            if ((s = panel_enc(EN_SELECT)) != 0)
+                fa_bt_row = (uint8_t)((fa_bt_row + 3u + (s > 0 ? 1u : 2u)) % 3u);
+            if ((s = panel_enc(EN_ALGO)) != 0) {
+                if (fa_bt_row == 0u)
+                    ble_set(!ble_on);
+                else if (fa_bt_row == 1u && ble_on) {
+                    fa_gl = 10u;                           /* the nearby devices (scanning while open) */
+                    fa_bt_i = 0;
+                } else if (fa_bt_row == 2u && ble_store_has_last(&ble_store))
+                    ble_forget();
+                ui.force = 1;
+            }
+        } else if (fa_gl == 10u) {                        /* the list: SELECT moves, ALGORITHM connects */
+            uint8_t idx[BLE_SCAN_N];
+            uint32_t n = ble_list_n(idx);
+            if (n > 6u)
+                n = 6u;
+            if ((s = panel_enc(EN_SELECT)) != 0 && n)
+                fa_bt_i = (uint8_t)((fa_bt_i + n + (s > 0 ? 1u : n - 1u)) % n);
+            if (fa_bt_i >= n)
+                fa_bt_i = n ? (uint8_t)(n - 1u) : 0u;
+            if (panel_enc(EN_ALGO) != 0 && n) {
+                ble_pick(idx[fa_bt_i]);
+                fa_gl = 9u;                                /* back to the page: its state shows the connection */
+                fa_bt_row = 1;
+                ui.force = 1;
+            }
+#endif
         } else if (fa_gl == 2u) {
             if ((s = panel_enc(EN_SELECT)) != 0)
                 fa_cc_i = (uint8_t)((fa_cc_i + FA_NCC + (s > 0 ? 1u : FA_NCC - 1u)) % FA_NCC);
