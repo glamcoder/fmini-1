@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/fmini-ad.mp4">▶ Watch the video (30 s)</a> · <a href="https://ruppert.github.io/fmini-1/emu/">🎹 Try FMini-1 in your browser</a> · <a href="https://ruppert.github.io/fmini-1/editor/">🎛 Patch editor</a>
+  <a href="docs/fmini-ad.mp4">▶ Watch the video (30 s)</a> · <a href="https://fmini1.glamcoder.org/emu/">🎹 Try FMini-1 in your browser</a> · <a href="https://fmini1.glamcoder.org/editor/">🎛 Patch editor</a>
 </p>
 
 ## 1. Screenshots
@@ -32,7 +32,7 @@
 
 ## 2. Installation
 
-Official site: <https://ruppert.github.io/fmini-1/> (with Web Installer)
+Official site: <https://fmini1.glamcoder.org/> (with Web Installer)
 
 Supports the new FM-1 versions (with the UC25HQ80 flash chip).
 
