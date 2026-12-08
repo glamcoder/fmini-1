@@ -123,8 +123,10 @@ static void gc_service(uint16_t s, uint16_t e)
 static void gc_chars_rsp(const uint8_t *p, uint16_t n)
 {
     uint16_t i, el = p[1], last = 0;
-    if (el < 7u)
+    if (el < 7u) {                             /* (FMini-1: malformed; its request's timer is gone, so fail now) */
+        gc_fail(BLE_CF_GATT, 0);
         return;
+    }
     for (i = 2; i + el <= n; i = (uint16_t)(i + el)) {
         uint16_t decl = ble_rd16(p + i), v = ble_rd16(p + i + 3);
         last = decl;

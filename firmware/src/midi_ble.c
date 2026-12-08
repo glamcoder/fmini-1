@@ -253,6 +253,7 @@ enum { BC_IDLE, BC_WAIT, BC_TRY, BC_SCAN, BC_PICK, BC_LINK, BC_HELD, BC_PEND }; 
 static struct {
     uint8_t phase, to_last, ready, mitm, escalated, tries, key_tries, failed;
     uint8_t paused;                      /* the search for LAST waits while the list is open (it scans instead) */
+    uint8_t resume;                      /* the list closed while a link was still closing: search once it has */
     uint8_t addr[6], addr_rand;          /* the attempt's address */
     char name[BLE_NAME_MAX + 1u];        /* the attempt's device, as shown */
     uint32_t t_end, next_try, search_t0;
@@ -491,6 +492,15 @@ static uint8_t bc_was;                   /* the stack's central state at the las
 static void bc_poll(void)
 {
     uint8_t st = ble_central_state();
+    if (bc.resume && (bc.phase != BC_IDLE || ble_list))
+        bc.resume = 0;                   /* (the user acted meanwhile) */
+    else if (bc.resume && st == BLE_CS_IDLE && !ble_ll_connected()) {
+        bc.resume = 0;
+        bc_was = st;
+        if (ble_store_has_last(&ble_store))
+            bc_search();
+        return;
+    }
     if (bc.phase == BC_PEND) {           /* a pick while a link was up: once it has closed, connect */
         bc_was = st;
         if (ble_ll_connected()) {
@@ -582,8 +592,12 @@ static void ble_list_open(int open)      /* the device list: scanning while it i
     fm1_ble_irqs_hold(0);
     if (!open && bc.paused) {
         bc.paused = 0;
-        if (bc.phase == BC_IDLE && ble_store_has_last(&ble_store) && !ble_ll_connected())
-            bc_search();                 /* (nothing picked: LAST is looked for again) */
+        if (bc.phase == BC_IDLE && ble_store_has_last(&ble_store)) {
+            if (!ble_ll_connected())
+                bc_search();             /* (nothing picked: LAST is looked for again) */
+            else
+                bc.resume = 1;           /* (a DISCONNECT still closing: bc_poll searches once it has) */
+        }
     }
 }
 

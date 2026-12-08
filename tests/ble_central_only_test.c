@@ -70,6 +70,13 @@ int main(void)
         gc_groups_rsp(bad, sizeof bad);
         CHECK(bgc.st == G_FAIL);
     }
+    {                                         /* a malformed characteristics response ({0x09, 0x00}): fails too, rather
+                                               * than waiting with no timer */
+        static const uint8_t bad[2] = {0x09, 0x00};
+        bgc.st = G_CHR;
+        gc_chars_rsp(bad, sizeof bad);
+        CHECK(bgc.st == G_FAIL);
+    }
     if (fails) {
         printf("ble_central_only_test: %d failed\n", fails);
         return 1;

@@ -403,6 +403,25 @@ static void test_search(void)
         tick(2);
         CHECK(fk.connects == c0 + 1);    /* (closed without a pick: LAST looked for again) */
     }
+    {                                    /* DISCONNECT, then the list left while the link is still closing: the search
+                                          * starts once it has closed */
+        fk.state = BLE_CS_READY;
+        fk.ready = 1;
+        bc.phase = BC_LINK;
+        bc.ready = 1;
+        tick(2);
+        ble_list_open(1);
+        ble_disconnect();
+        ble_list_open(0);                /* (still READY: closing) */
+        c0 = fk.connects;
+        tick(1000);
+        CHECK(fk.connects == c0 && bc.resume);
+        fk.state = BLE_CS_IDLE;
+        fk.ready = 0;
+        ble_app_state();
+        tick(5);
+        CHECK(fk.connects == c0 + 1 && !bc.resume && ble_status(t, sizeof t) == BLS_SEARCH);
+    }
     for (i = 0; i < 3u; i++) {           /* it forgot our bond (KEY) on three links: the bond goes, FAILED: KEY */
         fk.state = BLE_CS_CONNECTING;
         tick(1);
