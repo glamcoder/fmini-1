@@ -393,8 +393,13 @@ static int bc_retry(void)                /* a link not made or lost before any p
     return 1;
 }
 
-static void bc_search(void)              /* LAST is looked for from now */
+static void bc_search(void)              /* LAST is looked for from now (with the list open: once it closes) */
 {
+    if (ble_list) {
+        bc.phase = BC_IDLE;              /* (initiating would hold the list's scan off; and the user is choosing) */
+        bc.paused = 1;
+        return;
+    }
     bc.search_t0 = fm1_ms;
     bc.next_try = fm1_ms;
     bc.phase = BC_WAIT;
@@ -720,7 +725,8 @@ static void ble_task(void)
     uint8_t pdu[2 + 37], n;
     uint16_t rssi;
     uint32_t k;
-    if (ble_save_due && !song.playing) {
+    if (ble_save_due && autosave_quiet()) {   /* (a flash erase silences the audio: only with nothing sounding,
+                                               * no key held, the transport stopped; project.c) */
         ble_save_due = 0;
         ble_rec_save();
     }

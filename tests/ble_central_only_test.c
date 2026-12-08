@@ -77,6 +77,17 @@ int main(void)
         gc_chars_rsp(bad, sizeof bad);
         CHECK(bgc.st == G_FAIL);
     }
+    {                                         /* bonded without MITM, the peer asks for MITM (Security Request), then refuses
+                                               * with Insufficient Authentication: the passkey repair still runs */
+        bcen.encrypted = 1;
+        bcen.auth = 0;
+        bcen.repair = 0;
+        bcen.pairing = 0;
+        bcen.mitm = 1;                        /* (what ble_central_sec_req sets for AuthReq MITM) */
+        CHECK(bcen_secure(0x05) == 1 && bcen.repair && bcen.pairing);
+        bcen.pairing = 0;
+        CHECK(bcen_secure(0x05) == 0);        /* (once) */
+    }
     if (fails) {
         printf("ble_central_only_test: %d failed\n", fails);
         return 1;

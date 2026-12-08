@@ -23,6 +23,8 @@ static volatile uint32_t fm1_ms;
 static struct { uint8_t playing; } song;
 static volatile uint8_t midi_in_overflow;
 static uint8_t fm1_c1_on;
+static int quiet = 1;                    /* project.c's autosave_quiet: nothing sounding */
+static int autosave_quiet(void) { return quiet && !song.playing; }
 static uint32_t enq[256], enq_src[256], n_enq, enq_room = 1000;
 static int midi_enqueue(uint32_t pkt, uint32_t source)
 {
@@ -312,6 +314,16 @@ static void test_pick(void)
         tick(2);
         CHECK(ble_status(t, sizeof t) == BLS_READY && !strcmp(t, "EP-40") && !memcmp(ble_store.dev.addr, P2, 6));
     }
+    {                                    /* a voice sounding (not the transport): a save waits too */
+        int saves = n_saves;
+        quiet = 0;
+        ble_save_due = 1;
+        tick(5);
+        CHECK(n_saves == saves);
+        quiet = 1;
+        tick(2);
+        CHECK(n_saves == saves + 1);
+    }
     song.playing = 1;                    /* playing: a save waits */
     ble_forget();
     tick(2);
@@ -402,6 +414,24 @@ static void test_search(void)
         ble_list_open(0);
         tick(2);
         CHECK(fk.connects == c0 + 1);    /* (closed without a pick: LAST looked for again) */
+    }
+    {                                    /* the link drops while the list is open: no search until the list closes */
+        fk.state = BLE_CS_READY;
+        fk.ready = 1;
+        bc.phase = BC_LINK;
+        bc.ready = 1;
+        bc_was = BLE_CS_READY;
+        ble_list_open(1);
+        c0 = fk.connects;
+        fk.state = BLE_CS_IDLE;
+        fk.ready = 0;
+        fk.fail = BLE_CF_LOST;
+        ble_app_state();
+        tick(5000);
+        CHECK(fk.connects == c0 && fk.scan && bc.paused);
+        ble_list_open(0);
+        tick(2);
+        CHECK(fk.connects == c0 + 1);
     }
     {                                    /* DISCONNECT, then the list left while the link is still closing: the search
                                           * starts once it has closed */
