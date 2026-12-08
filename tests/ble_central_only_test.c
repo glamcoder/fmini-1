@@ -88,6 +88,16 @@ int main(void)
         bcen.pairing = 0;
         CHECK(bcen_secure(0x05) == 0);        /* (once) */
     }
+    {                                         /* the same, after READY: only a Security Request asking for MITM comes
+                                               * (no ATT error, MIDI out is Write Without Response): the repair runs */
+        bcen.encrypted = 1;
+        bcen.auth = 0;
+        bcen.repair = 0;
+        bcen.pairing = 0;
+        bcen.mitm = 0;
+        ble_central_sec_req(0x05);            /* AuthReq: bonding + MITM */
+        CHECK(bcen.repair && bcen.pairing);
+    }
     if (fails) {
         printf("ble_central_only_test: %d failed\n", fails);
         return 1;

@@ -145,7 +145,9 @@ static int bcen_secure(uint8_t code)
     if (bcen.pairing)
         return 1;
     if (bcen.encrypted) {
-        if (code == 0x05u && !bcen.auth && !bcen.repair) {   /* (FMini-1: not !mitm too: a Security Request asking for
+        if ((code == 0x05u || (!code && bcen.mitm)) && !bcen.auth && !bcen.repair) {   /* (FMini-1: a Security Request
+                                                           * asking for MITM on this link starts the repair too: with
+                                                           * discovery done no ATT error would come) */   /* (FMini-1: not !mitm too: a Security Request asking for
                                                            * MITM set it, and the unauthenticated key still needs this) */
             bcen.mitm = 1;
             bcen.repair = 1;

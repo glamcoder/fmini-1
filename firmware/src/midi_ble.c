@@ -149,6 +149,7 @@ _Static_assert(sizeof(ble_rec_t) == 84u, "OBJ_BLE layout");
 static struct ble_dev_store ble_store;
 static uint8_t ble_own[6], ble_own_rand, ble_own_kept;
 static uint8_t ble_save_due;             /* the record changed: saved by the main loop (ble_task) */
+static uint32_t ble_save_retry;          /* a failed save: tried again from this fm1_ms on */
 
 static void ble_rec_load(void)
 {
@@ -166,7 +167,7 @@ static void ble_rec_load(void)
 #endif
 }
 
-static void ble_rec_save(void)
+static int ble_rec_save(void)            /* -> 0 saved (st_save's result) */
 {
 #if FELUCCA_FLASH
     ble_rec_t r;
@@ -175,7 +176,9 @@ static void ble_rec_save(void)
     ble_cpy(r.addr, ble_own, 6);
     r.addr_rand = ble_own_rand;
     ble_store_save(&ble_store, r.store);
-    st_save(OBJ_BLE, &r, sizeof r);
+    return st_save(OBJ_BLE, &r, sizeof r);
+#else
+    return 0;
 #endif
 }
 
@@ -725,10 +728,13 @@ static void ble_task(void)
     uint8_t pdu[2 + 37], n;
     uint16_t rssi;
     uint32_t k;
-    if (ble_save_due && autosave_quiet()) {   /* (a flash erase silences the audio: only with nothing sounding,
-                                               * no key held, the transport stopped; project.c) */
-        ble_save_due = 0;
-        ble_rec_save();
+    if (ble_save_due && (int32_t)(fm1_ms - ble_save_retry) >= 0 && autosave_quiet()) {   /* (a flash erase silences
+                                               * the audio: only with nothing sounding, no key held, the transport
+                                               * stopped; project.c) */
+        if (ble_rec_save() == 0)
+            ble_save_due = 0;
+        else
+            ble_save_retry = fm1_ms + 5000u;  /* (kept: tried again in 5 s, as settings_poll does) */
     }
     if (!ble_up || !ble_on)
         return;

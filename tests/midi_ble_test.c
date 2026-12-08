@@ -39,7 +39,7 @@ static int midi_enqueue(uint32_t pkt, uint32_t source)
 /* flash: OBJ_BLE's record, and the stock VM at 0xE8000 (a synthetic one when vm_on) */
 enum { OBJ_BLE = 23 };
 static uint8_t rec[256];
-static int rec_len, n_saves;
+static int rec_len, n_saves, save_fail;
 static int st_load(uint32_t obj, void *dst, uint32_t max)
 {
     if (obj != OBJ_BLE || !rec_len || (uint32_t)rec_len > max)
@@ -49,7 +49,7 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
 }
 static int st_save(uint32_t obj, const void *src, uint32_t len)
 {
-    if (obj != OBJ_BLE || len > sizeof rec)
+    if (obj != OBJ_BLE || len > sizeof rec || save_fail)
         return -1;
     memcpy(rec, src, len);
     rec_len = (int)len;
@@ -323,6 +323,18 @@ static void test_pick(void)
         quiet = 1;
         tick(2);
         CHECK(n_saves == saves + 1);
+    }
+    {                                    /* a save that fails is kept and tried again (5 s later) */
+        int saves = n_saves;
+        save_fail = 1;
+        ble_save_due = 1;
+        tick(10);
+        CHECK(n_saves == saves && ble_save_due);
+        save_fail = 0;
+        tick(1000);
+        CHECK(n_saves == saves);         /* (not before the retry delay) */
+        tick(4100);
+        CHECK(n_saves == saves + 1 && !ble_save_due);
     }
     song.playing = 1;                    /* playing: a save waits */
     ble_forget();
