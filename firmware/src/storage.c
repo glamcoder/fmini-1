@@ -32,7 +32,12 @@ enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK 
        OBJ_AUTOSAVE,
        OBJ_PRESET0,                            /* FMini-1 1.14.0: the 200 preset slots, 13 objects of 16 records (appended:
                                                 * the type ids are stored, so nothing above moves) */
-       OBJ_PRESET_LAST = OBJ_PRESET0 + 12u, OBJ_COUNT };
+       OBJ_PRESET_LAST = OBJ_PRESET0 + 12u,
+#if FELUCCA_BLE
+       OBJ_BLE,                                /* Bluetooth (midi_ble.c): the remembered device and the FM-1's address;
+                                                * FM-1 only, 0xBA000 / 0xBB000 */
+#endif
+       OBJ_COUNT };
 #define OBJ_FM6VB 32u                          /* the voice bank's commit records (fm6_vbank.c; >= OBJ_COUNT: st_load
                                                 * never takes one, no object here takes its sectors) */
 
@@ -197,6 +202,10 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return copy ? 0xFE000u : 0x9F000u;
     if (obj == OBJ_AUTOSAVE)
         return 0xE5000u + copy * ST_SECTOR;
+#if FELUCCA_BLE
+    if (obj == OBJ_BLE)                                  /* above the preset slots' 0xA0000..0xB9FFF, in the free range */
+        return 0xBA000u + copy * ST_SECTOR;
+#endif
     if (obj >= OBJ_PRESET0 && obj <= OBJ_PRESET_LAST)     /* 0xA0000..0xBFFFF: free since 1.13 (see the map) */
         return 0xA0000u + (obj - OBJ_PRESET0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_UPRESET0)

@@ -39,7 +39,7 @@ void fm1_timer5_irq(void)
     }
     if (usb_due)
         owed |= 1u;                             /* 2 kHz: all USB SIE traffic lives here */
-#if FELUCCA_UART
+#if FELUCCA_UART || FELUCCA_BLE
     if (sub % 5u == 2u)
         owed |= 2u;                             /* 2 kHz: <= ~7 bytes per call at 31250 baud */
 #endif
@@ -62,6 +62,10 @@ void fm1_timer5_irq(void)
 #if FELUCCA_UART
     if (owed & 2u)
         uart_midi_poll();
+#endif
+#if FELUCCA_BLE
+    if (owed & 2u)
+        ble_midi_poll();                        /* Bluetooth MIDI in -> the MIDI ring (midi_ble.c), the UART's slot */
 #endif
     owed = 0;
 }
@@ -322,6 +326,9 @@ static void fm1_main(void)
     smk_trs_init();                           /* the TRS jack: MIDI OUT (UART1 TX on PC7) */
 #endif
     boot_leds();
+#if FELUCCA_BLE
+    ble_boot();                               /* Bluetooth: its record, the radio's two vectors (masked; before the lock) */
+#endif
     timer5_start();
     fm1_guard_lock_top();
     fm1_irq_enable_all();
@@ -356,6 +363,9 @@ static void fm1_main(void)
         uh_task(fm1_ms);                                /* before usb_retry: a host port is not retried as a device */
 #endif
         usb_retry(fm1_ms);
+#if FELUCCA_BLE
+        ble_task();                                     /* Bluetooth: scan reports, connecting, LAST, a save due */
+#endif
         if (fm1_ms > 30000u && bootguard.pending) {     /* a crash or hang in the first 30 s counts */
             bootguard.pending = 0;
             bootguard.failed = 0;
