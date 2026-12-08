@@ -368,6 +368,38 @@ static void test_search(void)
     fk.fail = BLE_CF_LOST;
     tick(3);
     CHECK(fk.connects == c0 + 1 && ble_status(t, sizeof t) == BLS_SEARCH);
+    {                                    /* the list opened while looking: the search pauses (initiating would hold the scan
+                                          * off), the list scans; closed with no pick: the search again */
+        uint32_t c1;
+        for (i = 0; i < 5000u && !fk.initiating; i++)
+            tick(1);
+        ble_list_open(1);
+        CHECK(fk.scan && !fk.initiating && bc.phase == BC_IDLE && bc.paused);
+        c1 = fk.connects;
+        tick(20000);
+        CHECK(fk.connects == c1);
+        ble_list_open(0);
+        tick(2);
+        CHECK(!fk.scan && fk.connects == c1 + 1 && ble_status(t, sizeof t) == BLS_SEARCH);
+    }
+    {                                    /* connected, the list's DISCONNECT: the link goes, the list scans, LAST kept */
+        fk.state = BLE_CS_READY;
+        fk.ready = 1;
+        tick(2);
+        CHECK(ble_status(t, sizeof t) == BLS_READY);
+        ble_list_open(1);
+        ble_disconnect();
+        CHECK(fk.cancels >= 1 && ble_store_has_last(&ble_store));
+        fk.state = BLE_CS_IDLE;
+        fk.ready = 0;
+        ble_app_state();
+        c0 = fk.connects;
+        tick(5000);
+        CHECK(fk.scan && fk.connects == c0 && ble_status(t, sizeof t) == BLS_IDLE);
+        ble_list_open(0);
+        tick(2);
+        CHECK(fk.connects == c0 + 1);    /* (closed without a pick: LAST looked for again) */
+    }
     for (i = 0; i < 3u; i++) {           /* it forgot our bond (KEY) on three links: the bond goes, FAILED: KEY */
         fk.state = BLE_CS_CONNECTING;
         tick(1);

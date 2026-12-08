@@ -943,6 +943,18 @@ int main(int argc, char **argv)
             if (ble_status(t, sizeof t) != BLS_READY || !str_eq(fa_msg, "BT MIDI READY")) { printf("BLUETOOTH: READY\n"); return 1; }
             fa_msg_until = 0; ui.force = 1; fa_draw(); dump(dir, 98);   /* CONNECTED, the device remembered */
             if (!str_eq(fa_bt_val(), "CONNECTED")) { printf("BLUETOOTH: the line says CONNECTED\n"); return 1; }
+            fa_gl = 10u;                                        /* the list while connected: that device, no scan */
+            ui.force = 1; fa_draw(); dump(dir, 102);
+            {
+                uint32_t c0 = fk.cancels;
+                fturn(EN_ALGO, 1);                              /* ALGORITHM: disconnect, to scan */
+                if (fa_gl != 10u || fk.connects != 1u || fk.cancels != c0 + 1u) { printf("BLUETOOTH: the list's DISCONNECT\n"); return 1; }
+                fk.state = BLE_CS_IDLE; fk.ready = 0; ble_app_state();
+                fa_bt_poll(); ble_task();
+                if (ble_status(t, sizeof t) == BLS_READY || !fk.scan) { printf("BLUETOOTH: scanning after DISCONNECT\n"); return 1; }
+                ui.force = 1; fa_draw(); dump(dir, 103);        /* SEARCHING... */
+            }
+            fa_gl = 9u;
             bc.failed = 1; str_cpy(bc.msg, "FAILED: PAIRING 05", sizeof bc.msg);
             ui.force = 1; fa_draw(); dump(dir, 99);             /* a failure */
             bc.failed = 0;

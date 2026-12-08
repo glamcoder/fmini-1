@@ -252,6 +252,7 @@ enum { BC_IDLE, BC_WAIT, BC_TRY, BC_SCAN, BC_PICK, BC_LINK, BC_HELD, BC_PEND }; 
 #define BC_KEY_TRIES 3u                  /* links on which LAST refused its bond before the bond is dropped */
 static struct {
     uint8_t phase, to_last, ready, mitm, escalated, tries, key_tries, failed;
+    uint8_t paused;                      /* the search for LAST waits while the list is open (it scans instead) */
     uint8_t addr[6], addr_rand;          /* the attempt's address */
     char name[BLE_NAME_MAX + 1u];        /* the attempt's device, as shown */
     uint32_t t_end, next_try, search_t0;
@@ -561,7 +562,7 @@ static void ble_set(int on)              /* BLUETOOTH ON / OFF */
         bc_search();
 }
 
-static void ble_list_open(int open)      /* the device list: scanning while it is open */
+static void ble_list_open(int open)      /* the device list: scanning while it is open; the search for LAST pauses */
 {
     open = open ? 1 : 0;
     if (open == ble_list)
@@ -571,9 +572,31 @@ static void ble_list_open(int open)      /* the device list: scanning while it i
         ble_scan_clear(&ble_found);
     if (!ble_up || !ble_on)
         return;
+    if (open && (bc.phase == BC_WAIT || bc.phase == BC_TRY || bc.phase == BC_SCAN)) {
+        bc_stop();                       /* (an initiating attempt would hold the scan off) */
+        bc.phase = BC_IDLE;
+        bc.paused = 1;
+    }
     fm1_ble_irqs_hold(1);
-    ble_ll_scan(open || bc.phase == BC_SCAN);
+    ble_ll_scan(open);
     fm1_ble_irqs_hold(0);
+    if (!open && bc.paused) {
+        bc.paused = 0;
+        if (bc.phase == BC_IDLE && ble_store_has_last(&ble_store) && !ble_ll_connected())
+            bc_search();                 /* (nothing picked: LAST is looked for again) */
+    }
+}
+
+static void ble_disconnect(void)         /* the list's CONNECTED line: leave the link to scan (LAST stays remembered) */
+{
+    if (!ble_up || !ble_on || !ble_ll_connected())
+        return;
+    fm1_ble_irqs_hold(1);
+    ble_central_cancel();
+    fm1_ble_irqs_hold(0);
+    bc.ready = 0;
+    bc.phase = BC_IDLE;
+    bc.paused = 1;                       /* (the list closed without a pick: the search for LAST again) */
 }
 
 static uint32_t ble_list_n(uint8_t idx[BLE_SCAN_N])   /* the nearby devices, in order -> how many */
@@ -594,6 +617,7 @@ static void ble_pick(uint32_t i)         /* a nearby device (ble_found.e[i]): co
         fm1_ble_irqs_hold(0);
     }
     bc.to_last = bc_is_last(e->addr, e->addr_rand);
+    bc.paused = 0;
     bc.mitm = bc.escalated = bc.tries = bc.key_tries = 0;
     bc.failed = 0;
     bc.search_t0 = 0;

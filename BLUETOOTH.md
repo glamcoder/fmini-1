@@ -34,6 +34,11 @@ device on the FM-1, and it plays the FM-1 as a USB MIDI device would. No cable, 
    | `NO RADIO CALIBRATION` | this FM-1 has no stored radio calibration (below): Bluetooth cannot start |
    | `2ND CORE IS ON` | the second core runs (FMini-1 has no setting for it; please report this) |
 
+While a device is connected the list shows only that one, as `CONNECTED`: the radio has one link and cannot scan
+meanwhile (and a connected device stops advertising). **ALGORITHM** on it disconnects, and the list starts searching;
+the device stays remembered. While the list is open the FM-1 also stops looking for the remembered device (its
+connection attempts would hold the scan off) and looks again when you leave the list without a pick.
+
 The device you connected to is **remembered** (with its pairing keys). Whenever BLUETOOTH is ON and nothing is connected,
 the FM-1 looks for it by itself: every few seconds for the first 30 s, then every 10 s. So after a power-on, switching
 BLUETOOTH ON is enough to get it back. **FORGET DEVICE** drops it (pair again from the list afterwards; you may have to

@@ -1667,6 +1667,18 @@ static void fa_bt_list(void)
     uint8_t idx[BLE_SCAN_N];
     uint32_t n = ble_list_n(idx), k, top = fa_bt_i < 3u ? 0u : fa_bt_i - 3u;   /* six lines around the chosen one */
     fa_frame("DEVICES");
+    {   /* a device connected: the radio has one link and does not scan meanwhile (and a connected device does not
+         * advertise), so the list shows that one and says why nothing else is heard */
+        char t[28];
+        if (ble_status(t, sizeof t) == BLS_READY) {
+            fa_line(62, t, "CONNECTED", 1);
+            fa_ctext(120, 110, &AF_S, "NO SCAN WHILE CONNECTED:", FA_MU);
+            fa_ctext(120, 126, &AF_S, FA_ALG " DISCONNECTS IT TO SEARCH", FA_MU);
+            fa_ctext(120, 142, &AF_S, "(IT STAYS REMEMBERED)", FA_MU);
+            fa_ctext(120, 199, &AF_S, FA_ALG "=DISCONNECT  " FA_GLO "=BACK", FA_MU);
+            return;
+        }
+    }
     if (!n)
         fa_ctext(120, 100, &AF_M, "SEARCHING...", FA_MU);
     if (top + 6u > n)
@@ -3214,7 +3226,19 @@ static void fa_input(void)
             }
         } else if (fa_gl == 10u) {                        /* the list: SELECT moves, ALGORITHM connects */
             uint8_t idx[BLE_SCAN_N];
-            uint32_t n = ble_list_n(idx);         /* (every device heard: the list scrolls, fa_bt_list) */
+            char bt[28];
+            int conn = ble_status(bt, sizeof bt) == BLS_READY;
+            uint32_t n = conn ? 0u : ble_list_n(idx);    /* (every device heard: the list scrolls, fa_bt_list;
+                                                          * while connected only that one, ALGORITHM disconnects) */
+            if (conn) {
+                (void)panel_enc(EN_SELECT);
+                if (panel_enc(EN_ALGO) != 0) {
+                    ble_disconnect();
+                    fa_bt_i = 0;
+                    ui.force = 1;
+                }
+                return;
+            }
             if ((s = panel_enc(EN_SELECT)) != 0 && n)
                 fa_bt_i = (uint8_t)((fa_bt_i + n + (s > 0 ? 1u : n - 1u)) % n);
             if (fa_bt_i >= n)
