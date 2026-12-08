@@ -6,7 +6,8 @@ ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI
 > **Status: partly validated on hardware (2.6.9).** On one FM-1 a ROLI Piano M played the FM-1 through a StarTech
 > DKT30CSDHPD3 hub (see *Tested setups*): connect, notes, velocity, pitch bend, hot-plug, no hung notes, ten minutes of
 > dense playing. A Teenage Engineering EP-40 Riddim worked on a plain USB-C cable: notes both ways, its clock and
-> Start / Stop, hot-plug. Still open: MPE, other controllers and hubs, TRS at the same time.
+> Start / Stop, hot-plug. TRS MIDI IN (from the EP-40) played alongside the Piano M. Still open: MPE (not
+> USB-specific: the host passes all 16 channels unchanged), other controllers and hubs.
 > The host code comes from [Melodee](https://github.com/keremimo/melodee).
 
 ## Using it
