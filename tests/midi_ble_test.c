@@ -269,6 +269,9 @@ static void test_pick(void)
     CHECK(ble_store_has_last(&ble_store) && !memcmp(ble_store.dev.addr, PEER, 6));
     CHECK((ble_store.dev.info & BLE_DEV_BONDED) && (ble_store.dev.sec & BLE_DEV_SEC_AUTH) && ble_store.dev.ltk[0] == 0xA5);
     CHECK(n_saves >= 2);                 /* (the address, then LAST) */
+    fk.passkey = 4321;                   /* a passkey pairing the device asks for once MIDI is up: the PIN shows */
+    CHECK(ble_status(t, sizeof t) == BLS_PIN && !strcmp(t, "004321"));
+    fk.passkey = BLE_NO_PASSKEY;
     {                                    /* a pairing the device asks for once MIDI is up: its keys kept too */
         int saves = n_saves;
         memset(&fk.keys, 0, sizeof fk.keys);

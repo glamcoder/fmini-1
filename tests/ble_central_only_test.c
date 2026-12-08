@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* FMini-1's central-only build of Optimist's stack (BLE_ADVERTISE 0, firmware/src/ble/ble_cfg.h): the real stack
  * against a driver that counts what it is asked to do. Enabled, after a scan stops, after an attempt is cancelled and
- * after BLE OFF / ON, nothing ever advertises (a phone or computer can never connect to the FM-1).
+ * after BLE OFF / ON, nothing ever advertises (a phone or computer can never connect to the FM-1); and a malformed
+ * service response from a peripheral ends discovery instead of hanging the interrupt.
  *   cc -O1 -Wall -Wno-unused-function -o ble_central_only_test tests/ble_central_only_test.c */
 #include <stdio.h>
 #include <string.h>
@@ -62,6 +63,13 @@ int main(void)
     ble_enable(0);
     ble_enable(1);
     CHECK(adv_starts == 0);                                   /* OFF / ON */
+    {                                         /* a malformed Read By Group Type Response (element length 0):
+                                               * discovery fails (GATT) instead of looping in the interrupt */
+        static const uint8_t bad[6] = {0x11, 0, 1, 0, 2, 0};
+        bgc.st = G_SVC_GRP;
+        gc_groups_rsp(bad, sizeof bad);
+        CHECK(bgc.st == G_FAIL);
+    }
     if (fails) {
         printf("ble_central_only_test: %d failed\n", fails);
         return 1;

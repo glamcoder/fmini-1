@@ -168,6 +168,10 @@ static void gc_descs_rsp(const uint8_t *p, uint16_t n)
 static void gc_groups_rsp(const uint8_t *p, uint16_t n)
 {
     uint16_t i, el = p[1], last = 0;
+    if (el < 6u) {                             /* (FMini-1: a malformed length, 0 would never move on) */
+        gc_fail(BLE_CF_GATT, 0);
+        return;
+    }
     for (i = 2; i + el <= n; i = (uint16_t)(i + el)) {
         last = ble_rd16(p + i + 2);
         if (el == 20u && ble_eq(p + i + 4, BLE_UUID_MIDI_SVC, 16)) {

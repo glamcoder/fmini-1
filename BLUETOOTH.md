@@ -9,7 +9,8 @@ device on the FM-1, and it plays the FM-1 as a USB MIDI device would. No cable, 
 > (the notes stopped) and back on (it reconnected almost at once), walking out of range and back, a power cycle (OFF
 > after it, the device found again at ON), switching BLUETOOTH on and off, FORGET and a new pick, Bluetooth beside USB
 > HOST and beside a computer, and the rollback install all passed; the latency is good for playing. Not tried: a
-> Piano M, a phone app with a PIN, the battery drain. The stack and the radio driver come from
+> Piano M, a phone app with a PIN, the battery drain. Re-checked after the review fixes (the device list while
+> connected, DISCONNECT, the search paused while the list is open): as expected. The stack and the radio driver come from
 > [Optimist](https://github.com/w0ts/optimist).
 
 ## Using it

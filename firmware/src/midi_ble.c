@@ -669,10 +669,6 @@ static uint32_t ble_status(char *out, uint32_t room)
         bc_text(out, room, bc.msg, 0);
         return BLS_FAILED;
     }
-    if (bc.phase == BC_LINK && ble_central_state() == BLE_CS_READY) {
-        bc_text(out, room, bc.name, 0);
-        return BLS_READY;
-    }
 #if BLE_CEN_PAIR
     if (ble_central_passkey() != BLE_NO_PASSKEY) {
         uint32_t k = ble_central_passkey(), i;
@@ -688,6 +684,11 @@ static uint32_t ble_status(char *out, uint32_t room)
         return BLS_PAIRING;
     }
 #endif
+    if (bc.phase == BC_LINK && ble_central_state() == BLE_CS_READY) {   /* (after the passkey and the pairing: a
+                                                                          * device may ask for them once MIDI is up) */
+        bc_text(out, room, bc.name, 0);
+        return BLS_READY;
+    }
     if (bc.phase == BC_PICK || bc.phase == BC_PEND || ((bc.phase == BC_TRY || bc.phase == BC_SCAN) && ble_ll_connected())) {
         bc_text(out, room, bc.name, 0);
         return BLS_CONNECTING;
