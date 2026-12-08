@@ -650,6 +650,45 @@ static void fa_sv_press(void)                             /* SAVE in the dialog:
 }
 static int fa_msg_on(void) { return fa_msg_until && (int32_t)(fm1_ms - fa_msg_until) < 0; }
 
+#if FELUCCA_USB_HOST
+/* USB HOST (GLO > MIDI SETTINGS, usb_host.c): its state for the line, the transitions as a short message. The
+ * setting is not saved: every power-on is the computer's device, so the installer and the editor always work. */
+static uint8_t fa_uh_low, fa_uh_shown;                    /* the last device was low speed; the state on screen */
+static uint32_t fa_uh_st(void)                            /* 0 OFF, 1 SEARCHING, 2 CONNECTED, 3 NO MIDI, 4 LOW SPEED */
+{
+    if (!uh.on)
+        return 0;
+    if (uh.run)
+        return 2;
+    if (uh.tried)
+        return fa_uh_low ? 4u : 3u;
+    return 1;
+}
+static const char *const FA_UH_TXT[5] = {"OFF", "SEARCHING", "CONNECTED", "NO MIDI", "LOW SPEED"};
+static void fa_uh_poll(void)                              /* main loop, every pass */
+{
+    static const char *const MSG[7] = {0, 0, 0, "USB MIDI READY", "NO USB MIDI", "USB LOW SPEED", "USB MIDI LOST"};
+    uint32_t m = uh.msg, st;
+    if (m) {
+        uh.msg = UH_MSG_NONE;
+        if (m == UH_MSG_LOW)
+            fa_uh_low = 1;
+        else if (m != UH_MSG_NOMIDI)
+            fa_uh_low = 0;
+        if (m < 7u && MSG[m]) {
+            str_cpy(fa_msg, MSG[m], 16);
+            fa_msg_until = fm1_ms + 1500u;
+        }
+        ui.force = 1;
+    }
+    st = fa_uh_st();
+    if (st != fa_uh_shown) {                              /* (a device unplugged after NO MIDI: SEARCHING again) */
+        fa_uh_shown = (uint8_t)st;
+        ui.force = 1;
+    }
+}
+#endif
+
 static void fa_dialog(void)
 {
     uint32_t k = fa_sv_slot, i;
@@ -1083,7 +1122,12 @@ static const char *const FA_CLK[3] = {"OFF", "USB", "TRS"};
 static const char *const FA_OUT[3] = {"ALL", "USB", "TRS"};   /* MIDI OUT: smk_midi_out.c smk_out_mode */
 #else
 #define FA_NCLK 3u
+#if FELUCCA_USB_HOST
+#define FA_MS_N 6u
+#define FA_MS_HOST 5u                                     /* USB HOST (usb_host.c): OFF / ON, not saved */
+#else
 #define FA_MS_N 5u
+#endif
 #define FA_MS_CC 2u
 #define FA_MS_CLK 3u
 #define FA_MS_MON 4u
@@ -1628,6 +1672,11 @@ static void fa_gl_dialog(void)
         fa_line(96, "MIDI CC", ">", fa_gl_row == 2u);
         fa_line(113, "MIDI CLOCK", FA_CLK[fa_clk], fa_gl_row == 3u);
         fa_line(130, "MIDI MONITOR", ">", fa_gl_row == 4u);
+#if FELUCCA_USB_HOST
+        fa_line(147, "USB HOST", FA_UH_TXT[fa_uh_st()], fa_gl_row == FA_MS_HOST);
+        if (uh.run && uh.name[0])                         /* the device's own name, when it has one */
+            fa_ctext(120, 172, &AF_S, uh.name, FA_MU);
+#endif
 #endif
         fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
     } else {                                              /* MIDI CC: a window of six lines on the list, a scroll bar */
@@ -2835,6 +2884,9 @@ static void fa_input(void)
         return;
     }
     midi_take();                                            /* MIDI IN notes */
+#if FELUCCA_USB_HOST
+    fa_uh_poll();                                           /* USB HOST: its state and messages */
+#endif
     midi_pc_poll();                                         /* Program Change: a patch */
     fmini_poll();                                            /* SLOT turned: its patch */
     settings_later_poll();
@@ -3008,6 +3060,12 @@ static void fa_input(void)
                     fa_gl = 5u;                            /* MIDI MONITOR: its window at the newest */
                     fa_mon_off = 0;
                 }
+#if FELUCCA_USB_HOST
+                else if (fa_gl_row == FA_MS_HOST) {        /* USB HOST: OFF, ON (uh_task switches the port) */
+                    uh.want ^= 1u;
+                    ui.force = 1;
+                }
+#endif
             }
         } else if (fa_gl == 2u) {
             if ((s = panel_enc(EN_SELECT)) != 0)
