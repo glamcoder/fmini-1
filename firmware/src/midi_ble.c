@@ -26,6 +26,8 @@
 #define BLE_API static
 #define BLE_CENTRAL 1                   /* level 1: connecting out with pairing (ble/ble_cfg.h) */
 #define BLE_ADVERTISE 0                 /* central only (ble/ble_cfg.h, an FMini-1 switch) */
+#define BLE_LL_MAX_OCTETS 27u           /* no data length extension: the stock firmware's 27 octets, plenty for MIDI
+                                         * (and the driver's 8-bit total length wraps on 250..251 encrypted octets) */
 #ifndef BLE_BIG
 #define BLE_BIG __attribute__((section(".pool")))   /* its big blocks in the pool (zeroed at boot, as .bss) */
 #endif
@@ -93,8 +95,12 @@ BLE_API void ble_app_midi_in(uint32_t pkt, uint16_t ts, uint16_t last_ts)
 {
     (void)ts, (void)last_ts;            /* (played on arrival, as USB MIDI is) */
     pkt = ble_midi_ok(pkt);
-    if (!pkt || bmi_w - bmi_r >= BMQ)
+    if (!pkt)
         return;
+    if (bmi_w - bmi_r >= BMQ) {
+        ble_release = 1;                /* a message lost (a note-off, perhaps): every held note goes, as USB's overflow */
+        return;
+    }
     ble_in_q[bmi_w % BMQ] = pkt;
     RING_PUBLISH();
     bmi_w++;
@@ -392,6 +398,24 @@ static void bc_search(void)              /* LAST is looked for from now */
     bc.phase = BC_WAIT;
 }
 
+static int bc_keys(void)                 /* a pairing's keys into LAST's entry -> 1 changed */
+{
+    int changed = 0;
+    if (!ble_keys_new)
+        return 0;
+    ble_keys_new = 0;
+    if (ble_keys_got.has & BLE_KEYS_LTK) {
+        ble_store_set_bond(&ble_store, ble_keys_got.ltk, ble_keys_got.rand, ble_keys_got.ediv,
+                           (ble_keys_got.has & BLE_KEYS_AUTH) != 0u);
+        changed = 1;
+    }
+    if (ble_keys_got.has & BLE_KEYS_ID) {
+        ble_store_set_id(&ble_store, ble_keys_got.irk, ble_keys_got.id, ble_keys_got.id_rand);
+        changed = 1;
+    }
+    return changed;
+}
+
 static void bc_ready(void)               /* READY: the device becomes LAST (a pick), its keys kept */
 {
     const struct ble_dev *d = &ble_store.dev;
@@ -401,18 +425,8 @@ static void bc_ready(void)               /* READY: the device becomes LAST (a pi
         ble_store_set_last(&ble_store, bc.addr, bc.addr_rand, bc.name, kind);
         changed = 1;
     }
-    if (ble_keys_new) {
-        ble_keys_new = 0;
-        if (ble_keys_got.has & BLE_KEYS_LTK) {
-            ble_store_set_bond(&ble_store, ble_keys_got.ltk, ble_keys_got.rand, ble_keys_got.ediv,
-                               (ble_keys_got.has & BLE_KEYS_AUTH) != 0u);
-            changed = 1;
-        }
-        if (ble_keys_got.has & BLE_KEYS_ID) {
-            ble_store_set_id(&ble_store, ble_keys_got.irk, ble_keys_got.id, ble_keys_got.id_rand);
-            changed = 1;
-        }
-    }
+    if (bc_keys())
+        changed = 1;
     if (bc.mitm && !(d->sec & BLE_DEV_SEC_MITM)) {
         ble_store_set_mitm(&ble_store);
         changed = 1;
@@ -478,7 +492,7 @@ static void bc_poll(void)
     uint8_t st = ble_central_state();
     if (bc.phase == BC_PEND) {           /* a pick while a link was up: once it has closed, connect */
         bc_was = st;
-        if (st != BLE_CS_IDLE || ble_ll_connected()) {
+        if (ble_ll_connected()) {
             if ((int32_t)(fm1_ms - bc.t_end) >= 0)
                 bc_fail("FAILED: BUSY", 0);
             return;
@@ -492,6 +506,8 @@ static void bc_poll(void)
     }
     if (st == BLE_CS_READY && bc_was != BLE_CS_READY)
         bc_ready();
+    else if (st == BLE_CS_READY && bc.phase == BC_LINK && bc_keys())
+        ble_save_due = 1;                /* (a pairing the device asked for after the MIDI port was up) */
     if (st == BLE_CS_IDLE && bc_was != BLE_CS_IDLE && (bc.phase == BC_TRY || bc.phase == BC_PICK || bc.phase == BC_LINK))
         bc_ended();
     bc_was = st;
@@ -501,14 +517,14 @@ static void bc_poll(void)
             bc_try();
         break;
     case BC_TRY:
-    case BC_SCAN:
-        if (st == BLE_CS_IDLE && (int32_t)(fm1_ms - bc.t_end) >= 0 && !ble_ll_connected()) {
+    case BC_SCAN:                        /* (initiating shows CONNECTING in the stack: no link yet is what counts) */
+        if ((int32_t)(fm1_ms - bc.t_end) >= 0 && !ble_ll_connected()) {
             bc_stop();
             bc_wait();
         }
         break;
     case BC_PICK:
-        if (st == BLE_CS_IDLE && (int32_t)(fm1_ms - bc.t_end) >= 0 && !ble_ll_connected()) {
+        if ((int32_t)(fm1_ms - bc.t_end) >= 0 && !ble_ll_connected()) {
             bc_stop();
             bc_fail("NOT FOUND", 0);
         }
@@ -586,7 +602,7 @@ static void ble_pick(uint32_t i)         /* a nearby device (ble_found.e[i]): co
     else
         ble_addr_text(e->addr, bc.name);
     bc.ready = 0;
-    if (ble_ll_connected() || ble_central_state() != BLE_CS_IDLE) {
+    if (ble_ll_connected()) {
         ble_cpy(bc.addr, e->addr, 6);    /* (the link up closes first: bc_poll connects then) */
         bc.addr_rand = e->addr_rand;
         bc.t_end = fm1_ms + 5000u;       /* (a link that does not close in 5 s: BUSY) */
@@ -648,7 +664,7 @@ static uint32_t ble_status(char *out, uint32_t room)
         return BLS_PAIRING;
     }
 #endif
-    if (bc.phase == BC_PICK || bc.phase == BC_PEND || ((bc.phase == BC_TRY || bc.phase == BC_SCAN) && ble_central_state() != BLE_CS_IDLE)) {
+    if (bc.phase == BC_PICK || bc.phase == BC_PEND || ((bc.phase == BC_TRY || bc.phase == BC_SCAN) && ble_ll_connected())) {
         bc_text(out, room, bc.name, 0);
         return BLS_CONNECTING;
     }

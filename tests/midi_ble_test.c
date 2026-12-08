@@ -215,10 +215,12 @@ static void test_midi(void)
     n_enq = 0;
     for (i = 0; i < 100u; i++)          /* a full ring: the rest dropped, never past it */
         ble_app_midi_in(0x403C9009u, 0, 0);
-    CHECK(bmi_w - bmi_r == BMQ);
+    CHECK(bmi_w - bmi_r == BMQ && ble_release);   /* (a message lost there: every held note goes) */
     enq_room = 10;                       /* the MIDI ring takes 10: the rest goes (USB's behaviour) */
+    midi_in_overflow = 0;
     ble_midi_poll();
-    CHECK(n_enq == 10 && bmi_r == bmi_w);
+    CHECK(n_enq == 10 && bmi_r == bmi_w && midi_in_overflow && !ble_release);
+    midi_in_overflow = 0;
     enq_room = 1000;
     ble_midi_out(0x00403C09u);           /* nobody listens: nothing queued */
     CHECK(bmo_w == bmo_r);
@@ -267,6 +269,18 @@ static void test_pick(void)
     CHECK(ble_store_has_last(&ble_store) && !memcmp(ble_store.dev.addr, PEER, 6));
     CHECK((ble_store.dev.info & BLE_DEV_BONDED) && (ble_store.dev.sec & BLE_DEV_SEC_AUTH) && ble_store.dev.ltk[0] == 0xA5);
     CHECK(n_saves >= 2);                 /* (the address, then LAST) */
+    {                                    /* a pairing the device asks for once MIDI is up: its keys kept too */
+        int saves = n_saves;
+        memset(&fk.keys, 0, sizeof fk.keys);
+        fk.keys.has = BLE_KEYS_ID;
+        memset(fk.keys.irk, 0x77, 16);
+        memcpy(fk.keys.id, PEER, 6);
+        fk.keys.id_rand = 1;
+        ble_app_central_keys(&fk.keys);
+        tick(3);
+        CHECK((ble_store.dev.info & BLE_DEV_IRK) && ble_store.dev.irk[0] == 0x77 && n_saves == saves + 1);
+        CHECK(ble_status(t, sizeof t) == BLS_READY);
+    }
     {                                    /* the record reads back */
         struct ble_dev_store keep = ble_store;
         ble_rec_load();
@@ -340,7 +354,8 @@ static void test_search(void)
     CHECK(fk.connects - c0 == 2);
     for (i = 0; i < 20000u && !fk.initiating; i++)
         tick(1);                         /* (the next try) */
-    fk.state = BLE_CS_CONNECTING;        /* found: connecting, then READY */
+    fk.state = BLE_CS_SETUP;             /* found: the link up, being set up, then READY */
+    fk.initiating = 0;
     tick(1);
     CHECK(ble_status(t, sizeof t) == BLS_CONNECTING);
     fk.state = BLE_CS_READY;

@@ -1665,11 +1665,13 @@ static void fa_bt_page(void)
 static void fa_bt_list(void)
 {
     uint8_t idx[BLE_SCAN_N];
-    uint32_t n = ble_list_n(idx), k;
+    uint32_t n = ble_list_n(idx), k, top = fa_bt_i < 3u ? 0u : fa_bt_i - 3u;   /* six lines around the chosen one */
     fa_frame("DEVICES");
     if (!n)
         fa_ctext(120, 100, &AF_M, "SEARCHING...", FA_MU);
-    for (k = 0; k < n && k < 6u; k++) {
+    if (top + 6u > n)
+        top = n > 6u ? n - 6u : 0u;
+    for (k = top; k < n && k < top + 6u; k++) {
         const struct ble_found *e = &ble_found.e[idx[k]];
         char nm[BLE_NAME_MAX + 1u], bars[5];
         uint32_t b = ble_scan_bars(&ble_found, idx[k]), j;
@@ -1680,7 +1682,7 @@ static void fa_bt_list(void)
         for (j = 0; j < 4u; j++)
             bars[j] = j < b ? '+' : ' ';
         bars[4] = 0;
-        fa_line(62 + (int32_t)k * 21, nm, bars, k == fa_bt_i);
+        fa_line(62 + (int32_t)(k - top) * 21, nm, bars, k == fa_bt_i);
     }
     fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "=CONNECT  " FA_GLO "=BACK", FA_MU);
 }
@@ -3212,9 +3214,7 @@ static void fa_input(void)
             }
         } else if (fa_gl == 10u) {                        /* the list: SELECT moves, ALGORITHM connects */
             uint8_t idx[BLE_SCAN_N];
-            uint32_t n = ble_list_n(idx);
-            if (n > 6u)
-                n = 6u;
+            uint32_t n = ble_list_n(idx);         /* (every device heard: the list scrolls, fa_bt_list) */
             if ((s = panel_enc(EN_SELECT)) != 0 && n)
                 fa_bt_i = (uint8_t)((fa_bt_i + n + (s > 0 ? 1u : n - 1u)) % n);
             if (fa_bt_i >= n)

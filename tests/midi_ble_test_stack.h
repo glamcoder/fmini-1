@@ -47,12 +47,17 @@ static int ble_central_connect(const struct ble_peer *p)
     fk.peer = *p;
     fk.connects++;
     fk.initiating = 1;
+    fk.state = BLE_CS_CONNECTING;       /* (the stack: CONNECTING from the first initiating on) */
     return 1;
 }
-static void ble_central_cancel(void)     /* initiating stops at once; a link up only starts to close (the test ends it) */
+static int ble_ll_initiating(void);
+static void ble_central_cancel(void)     /* initiating stops at once (IDLE); a link up only starts to close (the test ends it) */
 {
     fk.cancels++;
-    fk.initiating = 0;
+    if (ble_ll_initiating()) {
+        fk.initiating = 0;
+        fk.state = BLE_CS_IDLE;
+    }
 }
 static uint8_t ble_central_state(void) { return fk.state; }
 static uint8_t ble_central_fail(void) { return fk.fail; }
@@ -73,8 +78,8 @@ static uint8_t ble_ll_scan_take(uint8_t *pdu, uint16_t *rssi)
     fk.rr++;
     return n;
 }
-static int ble_ll_initiating(void) { return fk.initiating; }
-static int ble_ll_connected(void) { return fk.state != BLE_CS_IDLE; }
+static int ble_ll_initiating(void) { return fk.initiating && fk.state == BLE_CS_CONNECTING; }   /* (a link up: no more) */
+static int ble_ll_connected(void) { return fk.state == BLE_CS_SETUP || fk.state == BLE_CS_READY; }   /* (a link up) */
 static uint8_t ble_hw_addr(uint8_t addr[6]) { memset(addr, 0xC1, 6); return 1; }
 static void ble_hw_wl82_attach(void) {}
 static void ble_hw_wl82_start(const struct ble_rf_trims *t) { fk.starts++; fk.trims = *t; }

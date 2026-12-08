@@ -235,6 +235,8 @@ $CC -o "$OUT/ble_central_test" tests/ble_central_test.c
 run "BLE central role against a simulated BLE-MIDI peripheral: connect, GATT client, MIDI both ways, pairing, endings" "$OUT/ble_central_test"
 $CC -Itests/ble_fake -o "$OUT/ble_central_driver_test" tests/ble_central_driver_test.c
 run "BLE WL82 driver as master: initiating, the master's events" "$OUT/ble_central_driver_test"
+$CC -o "$OUT/ble_central_only_test" tests/ble_central_only_test.c
+run "BLE central only (BLE_ADVERTISE 0, the FM-1's build): the real stack never advertises (enabled, a scan stopped, an attempt cancelled, OFF / ON)" "$OUT/ble_central_only_test"
 $CC -Itests -o "$OUT/midi_ble_test" tests/midi_ble_test.c
 run "Bluetooth MIDI (midi_ble.c): the radio's start, MIDI in / out, released notes, a pick, LAST and its search, endings, FORGET" "$OUT/midi_ble_test"
 

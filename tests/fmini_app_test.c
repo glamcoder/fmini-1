@@ -904,6 +904,29 @@ int main(int argc, char **argv)
                 if (ble_list_n(idx) != 3u) { printf("BLUETOOTH: three in the list (%u)\n", (unsigned)ble_list_n(idx)); return 1; }
             }
             ui.force = 1; fa_draw(); dump(dir, 95);
+            for (d = 0; d < 5u; d++) {                          /* eight devices: the list scrolls to every one */
+                uint8_t p[2 + 37], a[6] = {0x31, 0x32, 0x33, 0x34, (uint8_t)d, 0xC5};
+                char nm[8] = "SYNTH 1";
+                nm[6] = (char)('1' + d);
+                p[0] = 0x40;
+                memcpy(p + 2, a, 6);
+                n = 8;
+                p[n++] = 17, p[n++] = 0x07;
+                memcpy(p + n, UUID, 16);
+                n += 16;
+                p[n++] = 8, p[n++] = 0x09;
+                memcpy(p + n, nm, 7);
+                n += 7;
+                p[1] = (uint8_t)(n - 2u);
+                ble_scan_add(&ble_found, p, n, 0x30, fm1_ms);
+            }
+            fturn(EN_SELECT, -1);                               /* from the first, back: the eighth */
+            {
+                uint8_t idx[BLE_SCAN_N];
+                if (ble_list_n(idx) != 8u || fa_bt_i != 7u) { printf("BLUETOOTH: the eighth device (%u)\n", (unsigned)fa_bt_i); return 1; }
+            }
+            ui.force = 1; fa_draw(); dump(dir, 101);            /* scrolled to the last */
+            fturn(EN_SELECT, 1);                                /* (wraps to the first) */
             fturn(EN_SELECT, 1);
             fturn(EN_ALGO, 1);                                  /* a pick: connecting, back on the page */
             if (fa_gl != 9u || fk.connects != 1u || memcmp(fk.peer.addr, A2, 6) != 0) {   /* (the second line: EP-40) */
