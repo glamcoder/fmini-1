@@ -217,8 +217,12 @@ static void ble_central_encrypted(void)        /* encrypted with the bond's LTK 
 {
     bcen.encrypted = 1;
     bcen.auth = (uint8_t)(bcen.peer.sec & BLE_PEER_AUTH ? 1u : 0u);
-    if (!bcen.pairing)
-        ble_gattc_retry();
+    if (bcen.pairing)
+        return;
+    if (bcen.mitm && !bcen.auth && bcen_secure(0))
+        return;                                /* (FMini-1: a Security Request for MITM came while this bond was being
+                                                * used: the passkey repair now, not GATT with an unauthenticated key) */
+    ble_gattc_retry();
 }
 
 /* the pairing ended: ok, or failed with reason; auth: the keys are authenticated (ok), a passkey was shown (failed) */

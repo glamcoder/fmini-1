@@ -98,6 +98,17 @@ int main(void)
         ble_central_sec_req(0x05);            /* AuthReq: bonding + MITM */
         CHECK(bcen.repair && bcen.pairing);
     }
+    {                                         /* a Security Request for MITM while the unauthenticated bond is still being
+                                               * used to encrypt: once encrypted, the repair runs (not GATT) */
+        bcen.encrypted = 0;
+        bcen.auth = 0;
+        bcen.repair = 0;
+        bcen.pairing = 0;
+        bcen.mitm = 1;
+        bcen.peer.sec = 0;
+        ble_central_encrypted();
+        CHECK(bcen.encrypted && bcen.repair && bcen.pairing);
+    }
     if (fails) {
         printf("ble_central_only_test: %d failed\n", fails);
         return 1;
