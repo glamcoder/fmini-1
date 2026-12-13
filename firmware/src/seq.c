@@ -870,6 +870,13 @@ static void key_on(uint32_t k, track_t *t)
         uint32_t strum = cm_strum;
         if (strum) {
             uint16_t step = (uint16_t)((FS * CM_STRUM_MS[strum] + 500u) / 1000u);
+            if (cm_strum_down) {                       /* keep the chosen order for the life of this key */
+                for (i = 0; i < n / 2u; i++) {
+                    uint8_t note = kb_chord[k][i];
+                    kb_chord[k][i] = kb_chord[k][n - 1u - i];
+                    kb_chord[k][n - 1u - i] = note;
+                }
+            }
             cm_pending[k].due = (uint16_t)(cm_strum_clock + step);
             cm_pending[k].step = step;
             cm_pending[k].total = (uint8_t)n;

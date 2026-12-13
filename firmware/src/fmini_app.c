@@ -860,7 +860,8 @@ static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
 
 static uint32_t fa_cm_values(void)
 {
-    return cm_root | (uint32_t)cm_scale << 4 | (uint32_t)(uint8_t)cm_voicing << 9 | (uint32_t)cm_strum << 17;
+    return cm_root | (uint32_t)cm_scale << 4 | (uint32_t)(uint8_t)cm_voicing << 9 |
+           (uint32_t)cm_strum << 17 | (uint32_t)cm_strum_down << 21;
 }
 
 static int fa_cm_banner_on(void)
@@ -873,7 +874,7 @@ static uint32_t fa_cm_hot_knob(void)
     return (int32_t)(fa_cm_hot_until - fm1_ms) > 0 ? fa_cm_hot : 0u;
 }
 
-static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM: k = 2) */
+static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1, then ALGORITHM */
 {
     uint32_t before = fa_cm_values();
     switch (k) {
@@ -886,12 +887,15 @@ static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM
     case 2:
         cm_voicing = (int8_t)clamp(cm_voicing + s, -6, 6);
         break;
-    default:
+    case 3:
         cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, sizeof CM_STRUM_MS - 1u);
+        break;
+    default:
+        cm_strum_down = s < 0;
         break;
     }
     if (fa_cm_values() != before) {
-        fa_cm_hot = (uint8_t)(k + 1u);
+        fa_cm_hot = (uint8_t)(k < 3u ? k + 1u : 4u);
         fa_cm_hot_until = fm1_ms + 1000u;
     }
 }
@@ -993,10 +997,16 @@ static void fa_cm_draw(void)
         str_cpy(strum, "OFF", sizeof strum);
     value[3] = strum;
     for (i = 0; i < 4u; i++) {
+        uint16_t color = hot == i + 1u ? FA_OR : FA_MU;
         str_cpy(b, KNOB[i], sizeof b);
         str_cpy(b + str_len(b), value[i], sizeof b - str_len(b));
-        fa_pc_text(34 + (int32_t)i * 57, 227, text_w(&AF_S, b) > 54 ? &AF_X : &AF_S,
-                   b, hot == i + 1u ? FA_OR : FA_MU, FA_CM_BG);
+        fa_pc_text(i == 3u ? 201 : 34 + (int32_t)i * 57, 227, text_w(&AF_S, b) > (i == 3u ? 46 : 54) ? &AF_X : &AF_S,
+                   b, color, FA_CM_BG);
+        if (i == 3u) {
+            cv_rect(230, 228, 1, 7, color);
+            cv_rect(228, cm_strum_down ? 232 : 230, 5, 1, color);
+            cv_rect(229, cm_strum_down ? 233 : 229, 3, 1, color);
+        }
     }
 }
 
@@ -2723,7 +2733,7 @@ static int fa_save_slot(uint32_t k, const char *name)
     }
 #if !BOARD_SMK37
     if (n) {
-        const uint8_t chord[FR_CHORD_SIZE] = {FR_CHORD_VERSION, cm_root, cm_scale, (uint8_t)cm_voicing, cm_strum, 0};
+        const uint8_t chord[FR_CHORD_SIZE] = {FR_CHORD_VERSION, cm_root, cm_scale, (uint8_t)cm_voicing, cm_strum, cm_strum_down};
         n = fr_put(rec, FB_SLOT, n, FR_CHORD, chord, sizeof chord);
     }
 #endif
@@ -3644,10 +3654,10 @@ static void fa_input(void)
         return;
     }
 #if !BOARD_SMK37
-    if (cm_on) {                                          /* CHORD MODE: KNOB 1..4 KEY SCALE VOICING STRUM, ALGORITHM VOICING */
+    if (cm_on) {                                          /* CHORD MODE: KNOB 1..4 KEY SCALE VOICING STRUM, ALGORITHM direction */
         (void)panel_enc(EN_SELECT);
         if ((s = panel_enc(EN_ALGO)) != 0)
-            fa_cm_turn(2u, s);
+            fa_cm_turn(4u, s);
         for (k = 0; k < 4u; k++)
             if ((s = panel_enc(EN_K1 + k)) != 0)
                 fa_cm_turn(k, s);

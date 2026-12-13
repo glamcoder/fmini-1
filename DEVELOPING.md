@@ -180,13 +180,13 @@ reads the debounced button scan and honors pop-up ownership. `cm_mods` is the pa
 the fifth first if the result exceeds six notes. A key with no buttons held uses the scale's triad, or a single note in CHR.
 
 The screen keeps the chord captured at key-down after the key is released. Its key strip shows F3–G5, the FM-1's physical
-key range. Notes outside that range still appear in the chord's note list. Strum starts notes low to high on audio block
-boundaries, using integer sample deadlines. Key-up cancels the pending notes and releases the started notes. MIDI OUT,
-the arpeggiator and SEQ REC see each note as it starts. SEQ REC
-stores one note per slot, so a recorded chord plays back as successive notes.
+key range. Notes outside that range still appear in the chord's note list. KNOB 4 sets the strum delay and ALGORITHM sets
+its direction. Each key keeps its playback order from key-down. Strum uses integer sample deadlines on audio block
+boundaries. Key-up cancels the pending notes and releases the started notes. MIDI OUT, the arpeggiator and SEQ REC see each
+note as it starts. SEQ REC stores one note per slot, so a recorded chord plays back as successive notes.
 
-The FM-1 user preset record's `FR_CHORD` tag stores KEY (`cm_root`), SCALE (`cm_scale`), VOICING and STRUM. A record without
-the tag keeps those settings. Chord mode's on/off state is panel state. See [the editor protocol](web/EDITOR_PROTOCOL.md).
+The FM-1 user preset record's `FR_CHORD` tag stores KEY (`cm_root`), SCALE (`cm_scale`), VOICING, STRUM and strum direction.
+A record without the tag keeps those settings. Chord mode's on/off state is panel state. See [the editor protocol](web/EDITOR_PROTOCOL.md).
 
 ## 8. Tests
 

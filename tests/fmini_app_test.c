@@ -684,7 +684,7 @@ int main(int argc, char **argv)
         fa_init();
         t->p[P_AMODE] = 0; t->p[P_AHOLD] = 0; t->p[P_VOICE] = V_MONO; t->p[P_SCALE] = 0; t->p[P_ROOT] = 0;
         song.octave = glo_transpose = 0;
-        fa_ar = 0; cm_on = 0; cm_mods = 0; cm_voicing = 0; cm_strum = 0; cm_root = cm_scale = 0;
+        fa_ar = 0; cm_on = 0; cm_mods = 0; cm_voicing = 0; cm_strum = cm_strum_down = 0; cm_root = cm_scale = 0;
         fa_goto(1);
         fframes(32);
         key_down(7);
@@ -776,16 +776,22 @@ int main(int argc, char **argv)
         key_up(7);
         for (i = 0; i < 6u; i++)
             CM_UP(FA_CM_BTN[i]);
-        fturn(EN_K1, 3);                                  /* KEY, SCALE, VOICING (K3 and ALGORITHM), STRUM */
+        fturn(EN_K1, 3);                                  /* KEY, SCALE, VOICING, STRUM, direction */
         fturn(EN_K2, 2);
-        fturn(EN_K3, 2);
-        fturn(EN_ALGO, -1);
+        fturn(EN_K3, 1);
         fturn(EN_K4, 20);
-        if (cm_root != 3 || cm_scale != 2 || t->p[P_ROOT] || t->p[P_SCALE] || cm_voicing != 1 || cm_strum != 8) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
+        fa_draw();
+        if (host_screen[230u * 240u + 228u] != swap16(FA_OR)) { printf("chord mode: missing ascending arrow\n"); return 1; }
+        fturn(EN_ALGO, -1);
+        if (cm_root != 3 || cm_scale != 2 || t->p[P_ROOT] || t->p[P_SCALE] || cm_voicing != 1 || cm_strum != 8 || !cm_strum_down) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
         if (fa_cm_hot_knob() != 4u || !cm_check_screen(dir, 152, "CJAZZ", "C D# E F A# B") ||
-            !cm_has_text("STR 80ms") || !cm_has_text("KEY D# MIN")) {
+            !cm_has_text("STR 80ms") || !cm_has_text("KEY D# MIN") ||
+            host_screen[232u * 240u + 228u] != swap16(FA_OR) || host_screen[230u * 240u + 228u] == swap16(FA_OR)) {
             printf("chord mode: knob highlight or labels\n"); return 1;
         }
+        fturn(EN_ALGO, 1);
+        if (cm_strum_down || cm_voicing != 1) { printf("chord mode: ALGORITHM did not restore ascending strum\n"); return 1; }
+        fturn(EN_ALGO, -1);
         fframes(1024);
         host_blit_rows = 0;
         fa_draw();
@@ -810,7 +816,8 @@ int main(int argc, char **argv)
         events_block(CTL);
         CM_DOWN(B_LFO);
         key_down(7);
-        if (!fa_sq_rec || !fa_sq || cm_mods != CM_MAJ7 || kb_chn[7] != 1u || fa_sq_cur != 1u) {
+        if (!fa_sq_rec || !fa_sq || cm_mods != CM_MAJ7 || kb_chn[7] != 1u || fa_sq_cur != 1u ||
+            t->step[0].note[0] != chord_last[0].note[3]) {
             printf("chord mode: strummed REC did not start with one tone\n"); return 1;
         }
         for (i = 0; i < FS / 10u; i += CTL)
@@ -866,8 +873,8 @@ int main(int argc, char **argv)
         cm_strum = 8;
         {   /* SAVE carries settings, and PRESETS loads them. The mode stays independent. */
             uint8_t old[FB_SLOT], copy_old[FB_SLOT], on[FB_SLOT], off[FB_SLOT], rec[FB_SLOT];
-            static const uint8_t want[6] = {1, 3, 2, 1, 8, 0};
-            static const uint8_t bad_fields[6] = {1, 80, 255, 0x80, 4, 0};
+            static const uint8_t want[6] = {1, 3, 2, 1, 8, 1};
+            static const uint8_t bad_fields[6] = {1, 80, 255, 0x80, 4, 2};
             const uint8_t *d;
             uint32_t slot = FMINI_NSLOT - 1u, copy = slot - 1u, old_n = fb_read(slot, old);
             uint32_t copy_n = fb_read(copy, copy_old), n, len, base_n;
@@ -881,30 +888,37 @@ int main(int argc, char **argv)
             if (fa_save_slot(slot, "CHORD PATCH!") || !n || fb_read(slot, off) != n || memcmp(on, off, n)) {
                 printf("chord mode: SAVE changed with the mode toggle\n"); return 1;
             }
-            cm_root = cm_scale = cm_strum = 0;
+            cm_root = cm_scale = cm_strum = cm_strum_down = 0;
             cm_voicing = 0;
             apply_preset_to(t, copy);
-            if (cm_on || cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+            if (cm_on || cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8 || !cm_strum_down) {
                 printf("chord mode: settings did not load from the copied slot\n"); return 1;
             }
             base_n = fb_factory_rec(copy, rec);
             if (fb_write(copy, rec, base_n)) return 1;
             apply_preset_to(t, copy);
-            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8 || !cm_strum_down) {
                 printf("chord mode: an old preset erased chord settings\n"); return 1;
             }
             len = fr_put(rec, FB_SLOT, base_n, FR_CHORD, bad_fields, 2);
             if (!len || fb_write(copy, rec, len)) return 1;
             apply_preset_to(t, copy);
-            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8 || !cm_strum_down) {
                 printf("chord mode: a short chord tag changed settings\n"); return 1;
             }
             len = fr_put(rec, FB_SLOT, base_n, FR_CHORD, bad_fields, sizeof bad_fields);
             if (!len || fb_write(copy, rec, len)) return 1;
             apply_preset_to(t, copy);
-            if (cm_root || cm_scale || cm_voicing || cm_strum != 4) {
+            if (cm_root || cm_scale || cm_voicing || cm_strum != 4 || cm_strum_down) {
                 printf("chord mode: invalid chord fields did not get defaults\n"); return 1;
             }
+            cm_strum_down = 1;
+            memcpy(off, want, sizeof want);
+            off[5] = 0;                                  /* earlier firmware wrote zero in the direction byte */
+            len = fr_put(rec, FB_SLOT, base_n, FR_CHORD, off, sizeof want);
+            if (!len || fb_write(copy, rec, len)) return 1;
+            apply_preset_to(t, copy);
+            if (cm_strum_down || cm_strum != 8) { printf("chord mode: an old chord tag did not select ascending strum\n"); return 1; }
             if (fb_write(slot, old, old_n) || fb_write(copy, copy_old, copy_n)) return 1;
             cm_on = 1;
         }
@@ -919,7 +933,7 @@ int main(int argc, char **argv)
         CM_DOWN(B_HOME);
         CM_UP(B_HOME);
         if (cm_on || t->p[P_VOICE] != V_POLY) { printf("chord mode: exit voice %d\n", t->p[P_VOICE]); return 1; }
-        cm_root = cm_scale = cm_voicing = cm_strum = 0;
+        cm_root = cm_scale = cm_voicing = cm_strum = cm_strum_down = 0;
         fa_ar_last = 1;
 #undef CM_DOWN
 #undef CM_UP

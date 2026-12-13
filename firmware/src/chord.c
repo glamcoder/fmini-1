@@ -49,14 +49,16 @@ static uint32_t chord_button_mask(uint32_t down)
 }
 static volatile int8_t cm_voicing;                       /* -6..+6 */
 static volatile uint8_t cm_strum;
+static volatile uint8_t cm_strum_down;
 static const uint8_t CM_STRUM_MS[] = {0, 5, 10, 15, 20, 30, 40, 60, 80};
 
-static void cm_load_settings(uint8_t root, uint8_t scale, int8_t voicing, uint8_t strum)
+static void cm_load_settings(uint8_t root, uint8_t scale, int8_t voicing, uint8_t strum, uint8_t strum_down)
 {
     cm_root = root < 12u ? root : 0u;
     cm_scale = scale < sizeof SCALE_MASK / sizeof SCALE_MASK[0] ? scale : 0u;
     cm_voicing = voicing >= -6 && voicing <= 6 ? voicing : 0;
     cm_strum = strum < sizeof CM_STRUM_MS ? strum : 0u;
+    cm_strum_down = strum_down == 1u;
 }
 
 #define CM_NAME 0x8000u                                  /* chord_last.mask keeps exact intervals in chord mode */

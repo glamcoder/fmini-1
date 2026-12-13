@@ -314,33 +314,41 @@ static int legacy(track_t *t)
 static int strum_check(track_t *t)
 {
     static const uint8_t notes[] = {60, 64, 67, 70};
-    uint32_t when[4] = {0}, elapsed, i, seen, velocity, before;
-    int bad, ok;
+    uint32_t elapsed, i, direction, before;
+    int bad = 0, ok;
     cm_on = 1;
     cm_mods = CM_7;
     cm_voicing = 0;
     cm_strum = 4;                                        /* 20 ms */
-    cm_strum_clock = 65500u;                             /* cross the wrapping counter during this chord */
-    mo_w = mo_r = 0;
-    key_down(C4_KEY);
-    ok = kb_chn[C4_KEY] == 1u && gates() == 1u && mo_w == 1u;
-    velocity = midi_out_q[0] >> 24;
-    seen = mo_w;
-    for (elapsed = CTL; elapsed <= FS / 10u; elapsed += CTL) {
-        events_block(CTL);
-        while (seen < mo_w && seen < sizeof notes)
-            when[seen++] = elapsed;
+    for (direction = 0; direction < 2; direction++) {
+        uint32_t when[4] = {0}, seen, velocity;
+        cm_strum_down = (uint8_t)direction;
+        cm_strum_clock = 65500u;                         /* cross the wrapping sample clock */
+        mo_w = mo_r = 0;
+        key_down(C4_KEY);
+        cm_strum_down ^= 1u;                             /* turning ALGORITHM affects the next chord */
+        ok = kb_chn[C4_KEY] == 1u && gates() == 1u && mo_w == 1u;
+        velocity = midi_out_q[0] >> 24;
+        seen = mo_w;
+        for (elapsed = CTL; elapsed <= FS / 10u; elapsed += CTL) {
+            events_block(CTL);
+            while (seen < mo_w && seen < sizeof notes)
+                when[seen++] = elapsed;
+        }
+        for (i = 0; i < sizeof notes; i++) {
+            uint32_t due = i * (FS / 50u);
+            ok &= when[i] >= due && when[i] - due < CTL &&
+                  ((midi_out_q[i] >> 8) & 0xF0u) == 0x90u &&
+                  (midi_out_q[i] >> 16 & 127u) == notes[direction ? sizeof notes - 1u - i : i] &&
+                  (midi_out_q[i] >> 24) == velocity;
+        }
+        bad += check(direction ? "20 ms high-to-low strum keeps its order after turning ALGORITHM"
+                                : "20 ms low-to-high strum keeps its order after turning ALGORITHM",
+                     ok && mo_w == 4u && !cm_strum_keys && gates() == 4u);
+        key_up(C4_KEY);
     }
-    for (i = 0; i < sizeof notes; i++) {
-        uint32_t due = i * (FS / 50u);
-        ok &= when[i] >= due && when[i] - due < CTL &&
-              ((midi_out_q[i] >> 8) & 0xF0u) == 0x90u &&
-              (midi_out_q[i] >> 16 & 127u) == notes[i] && (midi_out_q[i] >> 24) == velocity;
-    }
-    bad = check("20 ms strum starts low to high within one block, including MIDI OUT",
-                ok && mo_w == 4u && !cm_strum_keys && gates() == 4u);
-    key_up(C4_KEY);
 
+    cm_strum_down = 1;
     mo_w = mo_r = 0;
     key_down(C4_KEY);
     for (elapsed = 0; elapsed < FS * 30u / 1000u; elapsed += CTL)
@@ -350,10 +358,11 @@ static int strum_check(track_t *t)
     for (elapsed = 0; elapsed < FS / 10u; elapsed += CTL)
         events_block(CTL);
     for (i = 0; i < 2; i++)
-        ok &= ((midi_out_q[i + 2] >> 8) & 0xF0u) == 0x80u && (midi_out_q[i + 2] >> 16 & 127u) == notes[i];
+        ok &= ((midi_out_q[i + 2] >> 8) & 0xF0u) == 0x80u && (midi_out_q[i + 2] >> 16 & 127u) == notes[3u - i];
     bad += check("release at 30 ms cancels unsounded notes and sends only the started notes off",
                  ok && mo_w == 4u && !gates() && !cm_strum_keys);
 
+    cm_strum_down = 0;
     t->p[P_AMODE] = AM_UP;
     key_down(C4_KEY);
     ok = t->nheld == 1u;
@@ -365,6 +374,7 @@ static int strum_check(track_t *t)
     events_block(CTL);
     bad += check("the ARP receives tones as they start and releases every held tone", ok && !t->nheld);
     cm_strum = 0;
+    cm_strum_down = 1;
     mo_w = mo_r = 0;
     key_down(C4_KEY);
     before = mo_w;
@@ -372,7 +382,7 @@ static int strum_check(track_t *t)
          !memcmp(kb_chord[C4_KEY], notes, sizeof notes);
     key_up(C4_KEY);
     bad += check("STRUM OFF still plays and releases the whole chord immediately", ok && mo_w == 8u && !gates());
-    cm_on = cm_mods = 0;
+    cm_on = cm_mods = cm_strum_down = 0;
     return bad;
 }
 
@@ -386,7 +396,7 @@ int main(void)
     t->p[P_QUANT] = QN_OFF;
     usb.config = 1;
     events_block(CTL);
-    bad = check("chord mode starts off", !cm_on && !cm_mods && !cm_voicing && !cm_strum);
+    bad = check("chord mode starts off", !cm_on && !cm_mods && !cm_voicing && !cm_strum && !cm_strum_down);
     cm_on = 1;
     bad += table_chords(t);
     bad += key_mode(t);

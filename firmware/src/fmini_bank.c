@@ -297,7 +297,7 @@ static void fb_boot(void)
 #endif
 
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
-static void cm_load_settings(uint8_t root, uint8_t scale, int8_t voicing, uint8_t strum);  /* chord.c */
+static void cm_load_settings(uint8_t root, uint8_t scale, int8_t voicing, uint8_t strum, uint8_t strum_down);  /* chord.c */
 #endif
 
 /* Load the patch and, when selecting it on the FM-1 instrument, its optional chord settings. */
@@ -312,7 +312,7 @@ static void fmini_slot_patch(uint32_t s, uint8_t *dst, int load_chord)
         memcpy(dst, FMINI_FACTORY[s < FMINI_NFACTORY ? s : 0], FG_SIZE);
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
     if (load_chord && fr_find(rec, n, FR_CHORD, &d, &l) && l == FR_CHORD_SIZE && d[0] == FR_CHORD_VERSION)
-        cm_load_settings(d[1], d[2], (int8_t)d[3], d[4]);
+        cm_load_settings(d[1], d[2], (int8_t)d[3], d[4], d[5]);
 #else
     (void)load_chord;
 #endif

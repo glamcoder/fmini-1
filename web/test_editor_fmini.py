@@ -251,7 +251,7 @@ with sync_playwright() as pw:
         return bytes(lo | (hi << 4) for lo, hi in zip(r[5::2], r[6::2]))
 
     # Write a saved preset with FR_CHORD and a separate opaque tag through the real firmware protocol.
-    extra = bytes([6, 6, 1, 7, 3, 254, 4, 0, 0x73, 1, 0xA5])
+    extra = bytes([6, 6, 1, 7, 3, 254, 4, 1, 0x73, 1, 0xA5])
     saved = record(7) + extra
     check("Chord preset fixture: the firmware accepts restore", fa(87, [0]) == [0, 0, 1] and fa(87, [1]) == [1, 0, 2])
     nibbles = [x for b in saved for x in (b & 15, b >> 4)]

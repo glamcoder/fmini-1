@@ -1356,11 +1356,11 @@ The optional **FR_CHORD** block has tag `6` and a six-byte payload. It uses the 
 | 2 | SCALE, the existing scale index (`0` is CHR) |
 | 3 | Signed VOICING, two's complement (`-6..+6`) |
 | 4 | STRUM index (`0..8` for OFF, 5, 10, 15, 20, 30, 40, 60, 80 ms) |
-| 5 | Reserved, written as `0` and ignored on read |
+| 5 | STRUM direction (`0` low to high, `1` high to low). Earlier writers stored `0` in this byte. |
 
 FM-1 SAVE stores these settings whether chord mode is active or off. Selecting a slot without a usable block
 preserves the current settings. A wrong payload length or unsupported version is ignored. For a version 1 block,
-each out-of-range field uses its default (C, CHR, 0 voicing, or OFF). The mode's on/off state is transient.
+each out-of-range field uses its default (C, CHR, 0 voicing, STRUM OFF, or low to high). The mode's on/off state is transient.
 Factory records have no FR_CHORD. The editor treats preset records as opaque bytes for download, backup,
 reordering, and restore, so the block survives a round trip.
 

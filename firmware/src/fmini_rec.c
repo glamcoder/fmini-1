@@ -14,7 +14,7 @@ enum {
     FR_PARAM = 4,    /* the preset's parameter values: 2 bytes each, little endian, in order */
     FR_PSET = 5,     /* the preset's own settings: PITCH BEND range (0..3), MOD WHEEL position (0..127), the RELEASEs
                       * (1.8: 2 bytes more), VELOCITY SENS. (2.5.5: 1 byte more, 0 OFF / 1 ON; shorter: OFF) */
-    FR_CHORD = 6,    /* FM-1: version, KEY, SCALE, signed VOICING, STRUM, reserved */
+    FR_CHORD = 6,    /* FM-1: version, KEY, SCALE, signed VOICING, STRUM, direction (0 up, 1 down) */
 };
 
 enum { FR_CHORD_VERSION = 1, FR_CHORD_SIZE = 6 };
