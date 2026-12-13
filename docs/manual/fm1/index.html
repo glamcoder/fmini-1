@@ -1,25 +1,26 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
-     FMini-1 user manual, FM-1 (the site's look; the emulator's top bar) -->
-<html lang="pt-BR" class="lang-pt" data-title-pt="Manual do FM-1 — FMini-1" data-title-en="FM-1 manual — FMini-1">
+     Fmini-1 Pro user manual, FM-1 (the site's look; the emulator's top bar) -->
+<html lang="pt-BR" class="lang-pt" data-title-pt="Manual do FM-1 — Fmini-1 Pro" data-title-en="FM-1 manual — Fmini-1 Pro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="FMini-1 user manual for the M-VAVE FM-1: the panel, the screen, every page, presets, the arpeggiator, the sequencer and the global settings.">
-<title>Manual do FM-1 — FMini-1</title>
+<meta name="description" content="Fmini-1 Pro user manual for the M-VAVE FM-1: the panel, the screen, every page, presets, the arpeggiator, the sequencer and the global settings.">
+<link rel="icon" href="../../favicon.png">
+<title>Manual do FM-1 — Fmini-1 Pro</title>
 <link rel="stylesheet" href="../manual.css">
 </head>
 <body>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="../../" aria-label="FMini-1"><i>FM</i>ini-<i>1</i><small>FM-1</small></a>
+    <a class="brand" href="../../" aria-label="Fmini-1 Pro">Fmini-1 Pro<small>FM-1</small></a>
     <nav>
       <a href="../../" data-l="pt">Site oficial</a><a href="../../" data-l="en">Official site</a>
       <a href="../fm1/" class="cur hide-s">FM-1 <span data-l="pt">manual</span><span data-l="en">manual</span></a>
       <a href="../smk37/" class="hide-s">SMK-37 <span data-l="pt">manual</span><span data-l="en">manual</span></a>
-      <a href="https://ko-fi.com/openmentor" class="donate" target="_blank" rel="noopener"><span data-l="pt">Apoiar ☕</span><span data-l="en">Support us ☕</span></a>
+      <a href="https://ko-fi.com/glamcoder" class="donate" target="_blank" rel="noopener"><span data-l="pt">Apoiar ☕</span><span data-l="en">Support us ☕</span></a>
     </nav>
     <button class="lang" id="lang" type="button"></button>
   </div>
@@ -29,12 +30,12 @@
 <div class="doc hero">
   <p class="kick" data-l="pt">Manual do usuário · M-VAVE FM-1</p>
   <p class="kick" data-l="en">User manual · M-VAVE FM-1</p>
-  <h1 data-l="pt">FMini-1 no <span>FM-1</span></h1>
-  <h1 data-l="en">FMini-1 on the <span>FM-1</span></h1>
+  <h1 data-l="pt">Fmini-1 Pro no <span>FM-1</span></h1>
+  <h1 data-l="en">Fmini-1 Pro on the <span>FM-1</span></h1>
   <p class="lead" data-l="pt">Um Minimoog (modelo D) emulado no FM-1: três osciladores, ruído, filtro ladder, dois envelopes, LFO, efeitos, arpejador, sequenciador e 200 presets. Este manual explica cada botão, cada página da tela e cada parâmetro.</p>
   <p class="lead" data-l="en">A Minimoog Model D emulation on the FM-1: three oscillators, noise, a ladder filter, two envelopes, an LFO, effects, an arpeggiator, a sequencer and 200 presets. This manual explains every button, every screen page and every parameter.</p>
-  <div class="note" data-l="pt"><strong>Sobre este manual.</strong> Ele descreve o firmware FMini-1 para o FM-1 (a versão atual está no site). Para o SMK-37 há um <a href="../smk37/">manual próprio</a>. Os nomes dos parâmetros são os da tela.</div>
-  <div class="note" data-l="en"><strong>About this manual.</strong> It describes the FMini-1 firmware for the FM-1 (the current version is on the site). The SMK-37 has <a href="../smk37/">its own manual</a>. Parameter names are the ones on the screen.</div>
+  <div class="note" data-l="pt"><strong>Sobre este manual.</strong> Ele descreve o firmware Fmini-1 Pro para o FM-1 (a versão atual está no site). Para o SMK-37 há um <a href="../smk37/">manual próprio</a>. Os nomes dos parâmetros são os da tela.</div>
+  <div class="note" data-l="en"><strong>About this manual.</strong> It describes the Fmini-1 Pro firmware for the FM-1 (the current version is on the site). The SMK-37 has <a href="../smk37/">its own manual</a>. Parameter names are the ones on the screen.</div>
   <ul class="toc">
     <li><a href="#inicio">1 · <span data-l="pt">Antes de começar</span><span data-l="en">Before you start</span></a></li>
     <li><a href="#instalar">2 · <span data-l="pt">Instalação</span><span data-l="en">Installation</span></a></li>
@@ -56,12 +57,12 @@
 <section class="sec" id="inicio">
   <h2><span class="n">1</span><span data-l="pt">Antes de começar</span><span data-l="en">Before you start</span></h2>
   <div data-l="pt">
-    <p class="intro">O FM-1 é um controlador de 27 teclas (F3 a G5) com uma tela, quatro knobs de página, quatro knobs de controle e 14 botões. O FMini-1 o transforma num sintetizador monofônico ou polifônico de subtrativa analógica, com a mesma topologia de um Minimoog: três osciladores, um gerador de ruído, um filtro ladder de quatro polos, dois envelopes (um para o filtro e um para o volume), um LFO e quatro efeitos.</p>
+    <p class="intro">O FM-1 é um controlador de 27 teclas (F3 a G5) com uma tela, quatro knobs de página, quatro knobs de controle e 14 botões. O Fmini-1 Pro o transforma num sintetizador monofônico ou polifônico de subtrativa analógica, com a mesma topologia de um Minimoog: três osciladores, um gerador de ruído, um filtro ladder de quatro polos, dois envelopes (um para o filtro e um para o volume), um LFO e quatro efeitos.</p>
     <p>Você não precisa de nada além do FM-1 e de um cabo USB. Para tocar sons de outro equipamento, use a saída de áudio do FM-1 (ou ligue o FM-1 por USB ao computador para MIDI).</p>
     <div class="note"><strong>Primeira vez.</strong> Ligue o FM-1. A tela mostra a abertura (o logo e a versão). O preset 000 (MINI LEAD) carrega. Gire o knob MASTER para ouvir o som.</div>
   </div>
   <div data-l="en">
-    <p class="intro">The FM-1 is a 27-key controller (F3 to G5) with a screen, four page knobs, four control knobs and 14 buttons. FMini-1 turns it into a monophonic or polyphonic analogue subtractive synth with the Minimoog's topology: three oscillators, a noise generator, a four-pole ladder filter, two envelopes (one for the filter, one for the loudness), an LFO and four effects.</p>
+    <p class="intro">The FM-1 is a 27-key controller (F3 to G5) with a screen, four page knobs, four control knobs and 14 buttons. Fmini-1 Pro turns it into a monophonic or polyphonic analogue subtractive synth with the Minimoog's topology: three oscillators, a noise generator, a four-pole ladder filter, two envelopes (one for the filter, one for the loudness), an LFO and four effects.</p>
     <p>You need nothing but the FM-1 and a USB cable. To play through other equipment, use the FM-1's audio output (or connect the FM-1 by USB to a computer for MIDI).</p>
     <div class="note"><strong>First time.</strong> Switch the FM-1 on. The screen shows the splash (logo and version). Then preset 000 (MINI LEAD) loads. Turn MASTER to hear the sound.</div>
   </div>
@@ -95,8 +96,8 @@
 
 <section class="sec" id="painel">
   <h2><span class="n">3</span><span data-l="pt">O painel</span><span data-l="en">The panel</span></h2>
-  <p class="intro" data-l="pt">A foto mostra o aparelho real, com os números e os nomes dos controles do FMini-1 por cima. As teclas pretas e brancas não têm impressão no FMini-1 (na foto aparecem os rótulos de fábrica).</p>
-  <p class="intro" data-l="en">The photo shows the real unit, with the FMini-1 control numbers and names over it. The keys carry no printing in FMini-1 (the photo shows the stock labels).</p>
+  <p class="intro" data-l="pt">A foto mostra o aparelho real, com os números e os nomes dos controles do Fmini-1 Pro por cima. As teclas pretas e brancas não têm impressão no Fmini-1 Pro (na foto aparecem os rótulos de fábrica).</p>
+  <p class="intro" data-l="en">The photo shows the real unit, with the Fmini-1 Pro control numbers and names over it. The keys carry no printing in Fmini-1 Pro (the photo shows the stock labels).</p>
 
   <figure>
     <div class="frame">
@@ -508,7 +509,7 @@
       <tr><td class="k">TRANSPOSE</td><td>Transpõe o teclado em semitons.</td></tr>
       <tr><td class="k">NOTE PRIORITY</td><td>Qual nota vale quando você toca mais de uma em MONO: LAST (a última tocada, o padrão), LOW (a mais grave) ou HIGH (a mais aguda).</td></tr>
       <tr><td class="k">FACTORY RESET</td><td>Volta aos presets de fábrica e às configurações globais. Pede confirmação.</td></tr>
-      <tr><td class="k">SUPPORT FMINI-1</td><td>Como apoiar o projeto.</td></tr>
+      <tr><td class="k">SUPPORT Fmini-1 Pro</td><td>Como apoiar o projeto.</td></tr>
       <tr><td class="k">ABOUT</td><td>Versão do firmware e créditos. Também se abre segurando GLO por meio segundo.</td></tr>
     </table></div>
     <figure>
@@ -543,7 +544,7 @@
       <tr><td class="k">TRANSPOSE</td><td>Transposes the keyboard in semitones.</td></tr>
       <tr><td class="k">NOTE PRIORITY</td><td>Which note counts when you play several in MONO: LAST (the last one played, the default), LOW (the lowest) or HIGH (the highest).</td></tr>
       <tr><td class="k">FACTORY RESET</td><td>Back to the factory presets and the global settings. It asks for confirmation.</td></tr>
-      <tr><td class="k">SUPPORT FMINI-1</td><td>How to support the project.</td></tr>
+      <tr><td class="k">SUPPORT Fmini-1 Pro</td><td>How to support the project.</td></tr>
       <tr><td class="k">ABOUT</td><td>Firmware version and credits. Also opens by holding GLO for half a second.</td></tr>
     </table></div>
     <figure>
@@ -723,7 +724,7 @@
     <p>Em MONO, a prioridade de notas está em GLO &gt; NOTE PRIORITY. Com ARP em HOLD, o arpejo continua até você desligá-lo: segure ARP.</p>
     <h3>O MIDI não responde</h3>
     <p>Confira MIDI IN (USB, MIDI ou ambos) e os canais em GLO &gt; MIDI SETTINGS. Com MIDI IN MONITOR você vê se as mensagens chegam.</p>
-    <div class="note warn"><strong>Aviso.</strong> FMini-1 não é afiliado nem endossado pela M-VAVE. M-VAVE e FM-1 são marcas de seus donos. Para sugestões, use o repositório do projeto.</div>
+    <div class="note warn"><strong>Aviso.</strong> Fmini-1 Pro não é afiliado nem endossado pela M-VAVE. M-VAVE e FM-1 são marcas de seus donos. Para sugestões, use o repositório do projeto.</div>
   </div>
   <div data-l="en">
     <h3>I hear nothing</h3>
@@ -739,7 +740,7 @@
     <p>In MONO, note priority is in GLO &gt; NOTE PRIORITY. With ARP on HOLD, the arpeggio keeps playing until you turn it off: hold ARP.</p>
     <h3>MIDI does not respond</h3>
     <p>Check MIDI IN (USB, MIDI or both) and the channels in GLO &gt; MIDI SETTINGS. MIDI IN MONITOR shows whether the messages arrive.</p>
-    <div class="note warn"><strong>Notice.</strong> FMini-1 is not affiliated with or endorsed by M-VAVE. M-VAVE and the FM-1 are trademarks of their owners. For suggestions, use the project's repository.</div>
+    <div class="note warn"><strong>Notice.</strong> Fmini-1 Pro is not affiliated with or endorsed by M-VAVE. M-VAVE and the FM-1 are trademarks of their owners. For suggestions, use the project's repository.</div>
   </div>
 </section>
 
@@ -765,8 +766,8 @@
 
 <section class="sec" id="creditos">
   <h2><span data-l="pt">Créditos</span><span data-l="en">Credits</span></h2>
-  <div data-l="pt"><p class="intro">FMini-1 foi feito por Guilherme Ruppert, um fork do <a href="https://github.com/hugelton/Felucca">Felucca</a> de Leo Kuroshita (Hügelton Instruments), sob GPL-3.0. O código e os créditos completos estão no <a href="https://github.com/ruppert/fmini-1">repositório</a>.</p></div>
-  <div data-l="en"><p class="intro">FMini-1 was made by Guilherme Ruppert, a fork of <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (Hügelton Instruments), under GPL-3.0. The code and the full credits are in the <a href="https://github.com/ruppert/fmini-1">repository</a>.</p></div>
+  <div data-l="pt"><p class="intro">Fmini-1 Pro é de Georgiy Mogelashvili (@glamcoder), baseado no FMini-1 de Guilherme Ruppert e no <a href="https://github.com/hugelton/Felucca">Felucca</a> de Leo Kuroshita (Hügelton Instruments), sob GPL-3.0. O código e os créditos completos estão no <a href="https://github.com/glamcoder/fmini-1-pro">repositório</a>.</p></div>
+  <div data-l="en"><p class="intro">Fmini-1 Pro is by Georgiy Mogelashvili (@glamcoder), based on FMini-1 by Guilherme Ruppert and <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (Hügelton Instruments), under GPL-3.0. The code and the full credits are in the <a href="https://github.com/glamcoder/fmini-1-pro">repository</a>.</p></div>
   <a class="backtop" href="#topo" data-l="pt">↑ voltar ao topo</a><a class="backtop" href="#topo" data-l="en">↑ back to the top</a>
 </section>
 
@@ -774,12 +775,12 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span data-l="pt">Manual do FMini-1 para o FM-1.</span><span data-l="en">FMini-1 manual for the FM-1.</span>
+    <span data-l="pt">Manual do Fmini-1 Pro para o FM-1.</span><span data-l="en">Fmini-1 Pro manual for the FM-1.</span>
     <nav>
       <a href="../../" data-l="pt">Site oficial</a><a href="../../" data-l="en">Official site</a>
       <a href="../smk37/">Manual do SMK-37</a>
-      <a href="https://github.com/ruppert/fmini-1" data-l="pt">Código</a><a href="https://github.com/ruppert/fmini-1" data-l="en">Source</a>
-      <a href="https://ko-fi.com/openmentor" target="_blank" rel="noopener" data-l="pt">Apoiar ☕</a><a href="https://ko-fi.com/openmentor" target="_blank" rel="noopener" data-l="en">Support us ☕</a>
+      <a href="https://github.com/glamcoder/fmini-1-pro" data-l="pt">Código</a><a href="https://github.com/glamcoder/fmini-1-pro" data-l="en">Source</a>
+      <a href="https://ko-fi.com/glamcoder" target="_blank" rel="noopener" data-l="pt">Apoiar ☕</a><a href="https://ko-fi.com/glamcoder" target="_blank" rel="noopener" data-l="en">Support us ☕</a>
     </nav>
   </div>
 </footer>

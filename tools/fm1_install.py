@@ -207,8 +207,16 @@ def deinterleave(raw):
     return logical_image(raw, BLOCKS)
 
 
+PRO_MODELS = {
+    "Fmini1Pro-FM1": "FM-1",
+    "Fmini1Pro-S37P": "SMK-37 Pro",
+    "Fmini1Pro-S37E": "SMK-37 Elite",
+    "Fmini1Pro-P37": "MKE-P37",
+}
+
 def model_of(text):
-    return text.split("_")[0].removeprefix("ota-")
+    model = text.split("_", 1)[0].removeprefix("ota-")
+    return PRO_MODELS.get(model, model)
 
 
 def same_model(a, b):
@@ -398,7 +406,7 @@ class Updater:
                                f"{served} requests; nothing was written")
         step("loader")
         time.sleep(DELAY["loader"])
-        ota = self.wait_for(lambda i: i.loader, DELAY["wait_loader"])
+        ota = self.wait_for(lambda i: i.loader and same_model(i.text, dev.id.text), DELAY["wait_loader"])
         if not ota:
             raise InstallError("noloader", "the update loader did not appear. Replug the USB cable and "
                                            "run the install again: the FM-1 stays in update mode until it is done")
@@ -421,7 +429,7 @@ class Updater:
     def verify(self, product, step):
         step("reboot")
         time.sleep(DELAY["reboot"])
-        back = self.wait_for(lambda i: not i.loader, DELAY["wait_reboot"])
+        back = self.wait_for(lambda i: not i.loader and same_model(i.text, product), DELAY["wait_reboot"])
         if not back:
             raise InstallError("noreturn", "the FM-1 did not come back: power-cycle it")
         back.link.close()

@@ -457,15 +457,17 @@ static uint8_t usb_cdc_on = FELUCCA_CDC_DEFAULT != 0;      /* the console is pre
 static uint8_t uac_out_alt;                                /* its alt setting (step 1: no stream yet) */
 #endif
 static const uint8_t STR0[4] = {4, 3, 0x09, 0x04};
-static const uint8_t STR1[] = {36, 3, 'G', 0, 'u', 0, 'i', 0, 'l', 0, 'h', 0, 'e', 0, 'r', 0, 'm', 0, 'e', 0, ' ', 0, 'R', 0, 'u', 0, 'p', 0, 'p', 0, 'e', 0, 'r', 0, 't', 0};   /* the manufacturer */
+static const uint8_t STR1[] = {42, 3, 'G', 0, 'e', 0, 'o', 0, 'r', 0, 'g', 0, 'i', 0, 'y', 0, ' ', 0, 'M', 0, 'o', 0, 'g', 0, 'e', 0, 'l', 0, 'a', 0, 's', 0, 'h', 0, 'v', 0, 'i', 0, 'l', 0, 'i', 0};
 #ifdef FELUCCA_LOADER
-static const uint8_t STR2[] = {30, 3, 'F', 0, 'M', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'U', 0, 'p', 0, 'd', 0, 'a', 0, 't', 0, 'e', 0};
+static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, 'U', 0, 'p', 0, 'd', 0, 'a', 0, 't', 0, 'e', 0};
+#elif BOARD_SMK37 && FMINI_SMK_VARIANT == 1
+static const uint8_t STR2[] = {54, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0, ' ', 0, 'E', 0, 'l', 0, 'i', 0, 't', 0, 'e', 0, ')', 0};
+#elif BOARD_SMK37 && FMINI_SMK_VARIANT == 2
+static const uint8_t STR2[] = {44, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'M', 0, 'K', 0, 'E', 0, '-', 0, 'P', 0, '3', 0, '7', 0, ')', 0};
+#elif BOARD_SMK37
+static const uint8_t STR2[] = {50, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ')', 0};
 #else
-#if BOARD_SMK37
-static const uint8_t STR2[] = {14, 3, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0};   /* SMK-37 (the MIDI / audio device's name on the SMK-37) */
-#else
-static const uint8_t STR2[] = {20, 3, 'F', 0, 'M', 0, '-', 0, '1', 0, ' ', 0, 'M', 0, 'i', 0, 'd', 0, 'i', 0};   /* FM-1 Midi (the MIDI / audio device's name) */
-#endif
+static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ')', 0};
 #endif
 
 #if BOARD_SMK37

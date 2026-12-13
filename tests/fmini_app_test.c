@@ -159,13 +159,13 @@ int main(int argc, char **argv)
     }
     fa_splash();
     dump(dir, 9);
-    {   /* the power-on splash carries the version, bottom right, as ABOUT does: the same picture, and not the bare one */
+    {   /* The splash has the live version. ABOUT opens the separate credits screen. */
         uint32_t i, diff = 0, same = 1;
         static uint16_t sp[240u * 240u];
         for (i = 0; i < 240u * 240u; i++) sp[i] = host_screen[i];
         fa_gl = 3; fa_sig_prev = 0; ui.force = 1; fa_draw(); fa_gl = 0;
         for (i = 0; i < 240u * 240u; i++) if (sp[i] != host_screen[i]) same = 0;
-        if (!same) { printf("splash != ABOUT\n"); return 1; }
+        if (same) { printf("ABOUT did not open the credits screen\n"); return 1; }
         for (i = 0; i < 240u * 240u; i++) {
             uint32_t x = i % 240u, y = i / 240u;
             if (y >= 218u && y < 232u && x >= 232u - text_w(&AF_S, FMINI_VERSION) && x < 232u && sp[i] != swap16(FMINI_SPLASH_PAL[FMINI_SPLASH[i]])) diff++;

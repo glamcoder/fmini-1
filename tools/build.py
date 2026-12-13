@@ -1,24 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build Felucca: the app, the update loader and an installable .fwsc package.
+"""Build the Fmini-1 Pro app, loader and installable firmware package.
 
-  tools/build.py [--release X.Y[-suffix]] [--board fm1|smk37] [--model pro|elite|mke]
-
-Outputs in build/: felucca.bin (app), loader/ota.bin (update loader),
-felucca.fwsc (package). A release build (--release X.Y) writes felucca-X.Y.fwsc and a folder
-release-X.Y/ with the package, the app, SHA256SUMS, the sample attribution and the licence files.
-See BUILDING.md for the toolchain and the SDK.
-
-BOARD=smk37 (or --board smk37) builds Felucca for the SMK-37 Pro: -DBOARD_SMK37=1 for the app and
-the loader, identity SMK-37 Pro_900 (release SMK-37 Pro_9XY), the SMK flash layout (fm1pkg_make.py), and the
-package build/felucca-smk37.fwsc (felucca-smk37-X.Y.fwsc for a release). The default stays the FM-1.
-MODEL=elite / mke (or --model) with smk37: the same build under the SMK-37 Elite's or the MKE-P37's model
-name (identity SMK-37 Elite_900 / MKE-P37_900, the loader's and the update record's name too; -DSMK_MODEL),
-so the stock updater still takes that unit's factory package; build/felucca-smk37-elite.fwsc, -mke.fwsc.
-
-The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
-macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
+Use --board smk37 with --model pro, elite or mke to select the hardware variant.
+The default board is FM-1. --release X.Y.Z adds a distribution directory using
+the same version and firmware bytes as the regular build. See BUILDING.md.
 """
 import argparse
 import hashlib
@@ -56,15 +43,14 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_900"                # package identity; release builds are FM-1_9XY
+PRODUCT = "Fmini1Pro-FM1_900"                # Pro app/package identity for the default board
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
-BOARD_PREFIX = {"fm1": "FM-1_9", "smk37": "SMK-37 Pro_9"}   # identity of a release build: prefix + X + Y
+BOARD_PREFIX = {"fm1": "Fmini1Pro-FM1", "smk37": "Fmini1Pro-S37P"}   # a distinct transport model for each board
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}       # the FM-1 build gets no new flag (byte-identical)
-BOARD_STEM = {"fm1": "fmini-1-fm1", "smk37": "fmini-1-smk37"}   # package name: <stem>[-elite|-mke]-<version>.fwsc
+BOARD_STEM = {"fm1": "fmini-1-pro-fm1", "smk37": "fmini-1-pro-smk37"}   # package name: <stem>[-elite|-mke]-<version>.fwsc
 # smk37: the keyboard's model name (MODEL env or --model); one hardware, three names. pro adds no flag
 MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}
-VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/felucca.c)
-STEM = "fmini-1-fm1"                # output stem: fmini-1-fm1-<version> (set by main)
+STEM = "fmini-1-pro-fm1"                # output stem: fmini-1-pro-fm1-<version> (set by main)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (1.6.1): the second core is built in, its entry and
 # stacks (firmware/hal/fm1_cpu1.S) linked and its waiting loop (.c1_text) checked; MENU > SYSTEM > 2ND CORE starts it
 # (OFF by default: one core, as 1.6). FELUCCA_CPU2=0: none of it is built (1.6's one-core code and RAM)
@@ -165,7 +151,7 @@ def ldr_wrap(image):
 def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
-    flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src"]
+    flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", f'-DFELUCCA_ID="ota-{PRODUCT}"']
     tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
            ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"))
     elf = LDR / "loader.elf"
@@ -216,8 +202,6 @@ def build_app():
     if v in ("0", "1", "2", "3"):
         flags.append(f"-DFELUCCA_USB_LAYOUT={v}")
     flags.append(f'-DFELUCCA_ID="{PRODUCT}"')
-    if VERSION:
-        flags.append(f'-DFELUCCA_VERSION="{VERSION}"')
     # felucca.c goes to LLVM IR without the optimizer, the main-loop functions (UI, stores, editor) are
     # marked minsize (tools/size_fns.py), then the IR is compiled at -Os. FELUCCA_SIZE=0: -Os everywhere
     size = os.environ.get("FELUCCA_SIZE") != "0"
@@ -393,9 +377,9 @@ def mmio_check():
 
 
 def main():
-    global PRODUCT, VERSION, BOARD, APP_SLOT
+    global PRODUCT, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_9XY, version string vX.Y")
+    ap.add_argument("--release", metavar="X.Y.Z", help="stage distribution files for FMINI_VERSION")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -412,22 +396,17 @@ def main():
     fm1pkg_make.set_board(BOARD)
     APP_SLOT = fm1pkg_make.APP_SLOT
     stem = BOARD_STEM[BOARD]
-    PRODUCT = fm1pkg_make.BOARDS[BOARD][2]
+    identity = BOARD_PREFIX[BOARD]
     if model != "pro":              # another model name: identity, loader and update record (fm1_cc.h SMK_MODEL)
-        BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
-        PRODUCT = PRODUCT.replace(MODELS["pro"], MODELS[model])
-        BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
+        BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"', "-DFMINI_SMK_VARIANT=" + ("1" if model == "elite" else "2")]
+        identity = {"elite": "Fmini1Pro-S37E", "mke": "Fmini1Pro-P37"}[model]
         stem += "-" + model
+    PRODUCT = identity + "_900"
     core_h = (FW / "src" / "core.h").read_text()
     m0 = re.search(r'#define FMINI_VERSION "v(\d+\.\d+\.\d+)"', core_h)   # (one version for the FM-1 and the SMK-37)
-    STEM = f"{stem}-" + (m0[1] if m0 else "dev")   # fmini-1-fm1-<version>, fmini-1-smk37[-elite|-mke]-<version>
-    if a.release:                   # one digit each: the identity has room for two (X.Y.Z and X.Y.Z.W keep X.Y's)
-        m = re.fullmatch(r"(\d)\.(\d)(?:\.\d){0,2}(-[A-Za-z0-9]+)?", a.release)
-        if not m:
-            raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z, X.Y.Z.W or X.Y-suffix, one digit each")
-        PRODUCT = BOARD_PREFIX[BOARD] + m[1] + m[2]
-        VERSION = "v" + a.release.lower()      # e.g. v1.0, v1.1-rc1
-        STEM = f"{stem}-{a.release}"
+    STEM = f"{stem}-" + (m0[1] if m0 else "dev")   # fmini-1-pro-fm1-<version>, fmini-1-pro-smk37[-elite|-mke]-<version>
+    if a.release and (not m0 or a.release != m0[1]):
+        raise SystemExit("--release must match FMINI_VERSION in firmware/src/core.h")
     name = STEM + ".fwsc"
     if not (FW / "engines" / "src" / "felucca_engine.h").exists():
         raise SystemExit("firmware/engines is empty: the Felucca-Engines submodule "
@@ -471,10 +450,10 @@ def main():
             shutil.copy(f, rel / "LICENSES" / f.name)
         if not (rel / "LICENSES" / "MIT-Felucca-Engines.txt").exists():     # ANALOG LOFI TRIO WHEEL NOISE (engines/)
             raise SystemExit("release: LICENSES/MIT-Felucca-Engines.txt is missing")
-        for doc in ("LICENSE", "LICENSING.md"):
+        for doc in ("LICENSE", "LICENSING.md", "CREDITS.md"):
             shutil.copy(SRC / doc, rel / doc)
-        if att.exists():
-            shutil.copy(att, rel / "ATTRIBUTION.txt")
+        attribution = SRC / "assets" / "samples-cc0" / "ATTRIBUTION.txt"
+        shutil.copy(attribution, rel / "ATTRIBUTION.txt")
         print(f"release  {rel}/")
     return 0
 

@@ -2,9 +2,8 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Felucca update loader (device side). Runs from RAM, started by the SPL from
  * an update record, with interrupts off: USB is polled from the main loop.
- * It is a USB-MIDI device "Felucca Update" (1209:0002) that answers the
- * M-UPGRADE update protocol as "ota-FM-1_900" (SMK: "ota-SMK-37 Pro_900", or the
- * SMK_MODEL build's name; hosts look for "ota-"), and
+ * It is a USB-MIDI device "Fmini-1 Pro Update" (1209:0002) that answers the
+ * M-UPGRADE update protocol with its Pro model identity (hosts look for "ota-"), and
  * writes the app area only (ldr_core.c). The UBOOT soft key works here too.
  * Single compilation unit. */
 #include <stdint.h>
@@ -14,10 +13,12 @@
 #define FELUCCA_OTA_DRYRUN 0
 #define FELUCCA_USB_PID 0x0002
 #include "fm1_cc.h"                             /* BOARD_SMK37 */
+#ifndef FELUCCA_ID
 #if BOARD_SMK37
-#define FELUCCA_ID "ota-" SMK_MODEL "_900"
+#define FELUCCA_ID "ota-Fmini1Pro-S37P_900"
 #else
-#define FELUCCA_ID "ota-FM-1_900"
+#define FELUCCA_ID "ota-Fmini1Pro-FM1_900"
+#endif
 #endif
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #include "fm1_time.h"

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FMini-1 Editor</title>
+<link rel="icon" href="../favicon.png">
+<title>Fmini-1 Pro Editor</title>
 <!-- SPDX-License-Identifier: GPL-3.0-only
-     FMini-1 patch editor: one self-contained page, Web MIDI + SysEx (Chrome / Edge / Android).
+     Fmini-1 Pro patch editor: one self-contained page, Web MIDI + SysEx (Chrome / Edge / Android).
      Protocol: web/EDITOR_PROTOCOL.md (cmds 2 GET, 3 SET, 4 DUMP, 5 DESC, 8 PRESET, 10 NAMES, 27 TRACK, 82/83 FMINI_GET/PUT). -->
 <style>
   :root {
-    --bg: #0d0c10; --surface: #15131a; --surface2: #1c1922; --line: #2a2631; --fg: #f4f0ea; --dim: #a29cab; --mute: #6f6a78;
-    --or: #ff7a1a; --or2: #ff9a4d; --ok: #7bd88f; --bad: #ff7a6a; --wood: #3a2616;
+    --bg: #ebe8dd; --surface: #f6f3eb; --surface2: #dfdccf; --line: #777569; --fg: #222522; --dim: #474b43; --mute: #57594e;
+    --or: #3659c9; --or2: #2547ad; --ok: #23724a; --bad: #9f3323; --wood: #dfdccf;
     --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
@@ -22,7 +23,7 @@
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
 
   /* the site's bar (the same as the emulators', emu/ and emu/smk/) */
-  header.nav { position: sticky; top: 0; z-index: 30; background: rgba(13,12,16,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header.nav { position: sticky; top: 0; z-index: 30; background: rgba(235,232,221,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   header.nav .wrap { display: flex; align-items: center; gap: 14px; height: 56px; max-width: 1240px; padding: 0 20px; box-sizing: border-box; }
   .brand { font-weight: 900; font-style: italic; letter-spacing: -.04em; font-size: 22px; color: var(--fg); text-decoration: none; }
   .brand i { color: var(--or); font-style: italic; }
@@ -30,10 +31,10 @@
   header.nav nav { display: flex; gap: 6px; margin-left: auto; }
   header.nav nav a { color: var(--dim); text-decoration: none; font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; }
   header.nav nav a:hover { color: var(--fg); border-color: var(--mute); }
-  header.nav nav a.keep { color: #1a0e05; background: var(--or); border-color: var(--or); }
+  header.nav nav a.keep { color: #fff; background: var(--or); border-color: var(--or); }
   header.nav nav a.keep:hover { background: var(--or2); }
   header.nav nav a.donate { color: var(--or2); border-color: var(--or); }
-  header.nav nav a.donate:hover { background: #2a1a0e; color: var(--or2); }
+  header.nav nav a.donate:hover { background: #dfdccf; color: var(--or2); }
   .lang { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; flex: none; }
   .lang:hover { color: var(--fg); border-color: var(--mute); }
   @media (max-width: 560px) { .brand small { display: none; } header.nav nav a { padding: 7px 9px; font-size: 12.5px; } }
@@ -43,7 +44,7 @@
   .grow { flex: 1; }
   .btn { background: var(--surface2); color: var(--fg, #f4f0ea); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
   .btn:hover { border-color: var(--mute); }
-  .btn.pri { background: var(--or); color: #1a0e05; border-color: var(--or); font-weight: 700; }
+  .btn.pri { background: var(--or); color: #fff; border-color: var(--or); font-weight: 700; }
   .btn[disabled] { opacity: .45; cursor: default; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mute); margin-right: 7px; }
   .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
@@ -74,7 +75,7 @@
   .ocell .onum { color: var(--dim); font-variant-numeric: tabular-nums; }
   .ocell .oname { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
   .ocell.omoved { border-left: 3px solid var(--or2); }
-  .ocell.osel { border-color: var(--or); background: #2a1a0e; }
+  .ocell.osel { border-color: var(--or); background: #dfdccf; }
   .ogrid.dragging, .ogrid.dragging .ocell { cursor: grabbing; }
   .ogrid.dragging .ocell.osel { opacity: .75; }
 
@@ -108,7 +109,7 @@
   .seg .t { font-size: 11.5px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
   .seg .opts { display: flex; flex-wrap: wrap; gap: 4px; }
   .seg button { background: #0f0e0d; border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer; font: 600 12px var(--mono); color: var(--dim); }
-  .seg button[aria-pressed="true"] { background: var(--or); border-color: var(--or); color: #1a0e05; }
+  .seg button[aria-pressed="true"] { background: var(--or); border-color: var(--or); color: #fff; }
   .sel { display: flex; flex-direction: column; gap: 7px; width: 120px; }
   .sel .t { font-size: 11.5px; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
   #resetsel, #resetsel option { color: #000; background: #fff; }
@@ -129,7 +130,7 @@
   .mini:hover { border-color: var(--mute); }
   .mini.warn:hover { border-color: var(--bad); color: var(--bad); }
   .libname { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  #busy { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--or); color: #1a0e05; font-weight: 700; padding: 10px 18px; border-radius: 10px; box-shadow: 0 6px 28px #000a; z-index: 9; max-width: 92vw; text-align: center; }
+  #busy { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--or); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 10px; box-shadow: 0 6px 28px #000a; z-index: 9; max-width: 92vw; text-align: center; }
   #busy[hidden] { display: none; }
   .busy .bar, .busy nav.tabs, .busy main.panel, .busy .tools { pointer-events: none; opacity: .5; }
   footer { color: var(--mute); font-size: 12.5px; padding: 0 0 30px; }
@@ -143,6 +144,10 @@
   header.nav nav a { white-space: nowrap; padding: 7px 8px; font-size: 12px; }
   .lang { padding: 8px 9px; }
 }
+
+.brand { font-style: normal; }
+.brand::before { content: ""; display: inline-block; width: 1.1em; height: .7em; margin-right: .38em; background: linear-gradient(to bottom, #3659c9 0 42%, transparent 42% 58%, #d84c38 58% 100%); clip-path: polygon(31% 0, 100% 0, 79% 43%, 65% 58%, 48% 100%, 0 100%, 20% 58%, 18% 44%); }
+:focus-visible { outline: 2px solid #3659c9; outline-offset: 3px; }
 </style>
 </head>
 <body class="off">
@@ -151,8 +156,8 @@
 </defs></svg>
 
 <header class="nav"><div class="wrap">
-  <a class="brand" href="../"><i>FM</i>ini-<i>1</i><small data-t="editor">Editor</small></a>
-  <nav><a href="../" class="keep" data-t="n_site">FMini-1 website</a><a href="https://ko-fi.com/openmentor" class="donate" target="_blank" rel="noopener" data-t="n_don">Support Us &#9749;</a></nav>
+  <a class="brand" href="../">Fmini-1 Pro<small data-t="editor">Editor</small></a>
+  <nav><a href="../" class="keep" data-t="n_site">Fmini-1 Pro website</a><a href="https://ko-fi.com/glamcoder" class="donate" target="_blank" rel="noopener" data-t="n_don">Support Us &#9749;</a></nav>
   <button class="lang" id="lang" type="button" aria-label="Language"></button>
 </div></header>
 <div class="connbar"><div class="wrap">
@@ -187,7 +192,7 @@
 
 <footer><div class="wrap">
   <div data-t="foot1"></div>
-  <div><a href="https://ruppert.github.io/fmini-1/" data-t="home"></a> · <a href="https://github.com/ruppert/fmini-1" rel="noopener">GitHub</a> · <a href="https://ko-fi.com/openmentor" target="_blank" rel="noopener" data-t="donate"></a></div>
+  <div><a href="https://fmini1-pro.glamcoder.org/" data-t="home"></a> · <a href="https://github.com/glamcoder/fmini-1-pro" rel="noopener">GitHub</a> · <a href="https://ko-fi.com/glamcoder" target="_blank" rel="noopener" data-t="donate"></a></div>
 </div></footer>
 
 <script>
@@ -195,23 +200,24 @@
 /* ------------------------------------------------------------------ texts --- */
 const TX = {
   pt: { editor: "Editor", connect: "Conectar", disconnect: "Desconectar", connecting: "Conectando…", disc: "Desconectado",
-    conn: "Conectado — FMini-1", save: "Salvar som", open: "Abrir som", home: "Site do FMini-1", donate: "Apoie o projeto (Ko-fi)",
+    conn: "Conectado — Fmini-1 Pro", save: "Salvar som", open: "Abrir som", home: "Site do Fmini-1 Pro", donate: "Apoie o projeto (Ko-fi)",
     foot1: "Funciona no Chrome, Edge e Android (Web MIDI com SysEx). Os ajustes valem para o som que está tocando; para guardar, use o SAVE do próprio aparelho (no SMK-37, a tecla BT).",
     nomidi: "Este navegador não tem Web MIDI com SysEx. Use o Chrome ou o Edge (computador) ou o Chrome no Android.",
     denied: "O navegador negou o acesso MIDI. Libere “MIDI” nas permissões do site e tente de novo.",
     none: "Nenhum FM-1 ou SMK-37 encontrado. Conecte o cabo USB, feche outros programas que usam a porta MIDI e toque em Conectar.",
     pick: "Escolha a porta MIDI do seu FM-1 ou SMK-37 na lista ao lado e toque em Conectar.",
-    noedit: "Este firmware não parece ser o FMini-1. O editor é só para o FM-1 e o SMK-37.",
-    oldfw: "Este FMini-1 tem um firmware antigo. Atualize pelo instalador atual e conecte de novo.",
+    noedit: "Este firmware não parece ser o Fmini-1 Pro. O editor é só para o FM-1 e o SMK-37.",
+    oldfw: "Este Fmini-1 Pro tem um firmware antigo. Atualize pelo instalador atual e conecte de novo.",
     getlink: "Abrir o instalador atual",
-    fwnew: "Há uma versão nova do firmware do FMini-1 (v%l). Seu aparelho tem %c. Atualize pelo instalador do site.", fwold: "uma versão anterior", fwok: "Abrir o instalador", fwclose: "Fechar", noext: "Atualização disponível: instale o FMini-1 v1.6.1 ou mais novo para editar a oitava e guardar tempo, oitava e efeitos na biblioteca.",
+    fwnew: "Há uma versão nova do firmware do Fmini-1 Pro (v%l). Seu aparelho tem %c. Atualize pelo instalador do site.", fwold: "uma versão anterior", fwok: "Abrir o instalador", fwclose: "Fechar", noext: "Atualização disponível: instale o Fmini-1 Pro v1.6.1 ou mais novo para editar a oitava e guardar tempo, oitava e efeitos na biblioteca.",
     noenv: "Atualização necessária: este firmware não tem o editor de osciladores e chaves. Instale a versão mais nova pelo site para editar tudo.",
-    nonames: "Atualização disponível: este firmware envia só os nomes dos %n primeiros presets. Instale o FMini-1 v1.7.2 ou mais novo para ver todos.",
+    fwlegacy: "Seu dispositivo usa o FMini-1 original. Você pode instalar o Fmini-1 Pro pelo site.",
+    nonames: "Atualização disponível: este firmware envia só os nomes dos %n primeiros presets. Instale o Fmini-1 Pro v1.7.2 ou mais novo para ver todos.",
     noeng: "A trilha 1 não está com o motor FMINI.", lost: "A conexão com o aparelho foi perdida.", timeout: "O aparelho não respondeu.",
     badfile: "Arquivo de som inválido.", rnd: "Aleatorizar", amt: "Variação", abcopy: "Copiar A → B", abcopyb: "Copiar B → A", abtip: "Alterna entre dois ajustes para comparar",
     lib: "PRESETS", libload: "Carregar", libempty: "— vazio —", libtitle: "Backup", indiv: "Restaurar Presets individuais:",
     order: "Ordem dos presets", ordhint: "Arraste um preset para a nova posição. Para mover uma sequência, clique no primeiro e Shift+clique no último, e arraste. Salvar no dispositivo grava os 200 nessa ordem (confirme no painel). A categoria de cada um (o filtro do aparelho) continua a da posição antiga.",
-    n_site: "Site do FMini-1", n_don: "Apoiar ☕",
+    n_site: "Site do Fmini-1 Pro", n_don: "Apoiar ☕",
     mng: "Gerenciar Presets", ordbtn: "Alterar ordem", ordclose: "Fechar", orddiscard: "Descartar a nova ordem?",
     ordsave: "Salvar no dispositivo", ordundo: "Desfazer ordem", askorder: "Gravar os 200 presets nesta ordem no aparelho? Os presets atuais serão substituídos.",
     busyorder: "Gravando os 200 presets na nova ordem… não desconecte o USB.", orderdone: "Ordem gravada no aparelho.", ordnochange: "A ordem não mudou.",
@@ -224,23 +230,24 @@ const TX = {
     restdone: "Presets restaurados.", refused: "Restauração recusada no aparelho (ou sem resposta).", restfail: "Falhou ao gravar no aparelho. Os presets gravados até aqui ficaram; refaça a restauração.",
     badbkp: "Arquivo de backup inválido.", recfail: "O aparelho não devolveu um preset.", busyread: "Lendo…", loaded: "Som carregado no aparelho.", saved: "Som salvo em arquivo." },
   en: { editor: "Editor", connect: "Connect", disconnect: "Disconnect", connecting: "Connecting…", disc: "Disconnected",
-    conn: "Connected — FMini-1", save: "Save sound", open: "Open sound", home: "FMini-1 site", donate: "Support the project (Ko-fi)",
+    conn: "Connected — Fmini-1 Pro", save: "Save sound", open: "Open sound", home: "Fmini-1 Pro site", donate: "Support the project (Ko-fi)",
     foot1: "Works in Chrome, Edge and Android (Web MIDI with SysEx). Edits change the sound that is playing; to keep it, use the device's own SAVE (BT on the SMK-37).",
     nomidi: "This browser has no Web MIDI with SysEx. Use Chrome or Edge (desktop) or Chrome on Android.",
     denied: "The browser denied MIDI access. Allow “MIDI” in the site permissions and try again.",
     none: "No FM-1 or SMK-37 found. Plug in the USB cable, close other programs using the MIDI port and press Connect.",
     pick: "Pick your FM-1's or SMK-37's MIDI port in the list and press Connect.",
-    noedit: "This firmware does not look like the FMini-1. The editor is for the FM-1 and the SMK-37 only.",
-    oldfw: "This FMini-1 runs an old firmware. Update it with the current installer and connect again.",
+    noedit: "This firmware does not look like the Fmini-1 Pro. The editor is for the FM-1 and the SMK-37 only.",
+    oldfw: "This Fmini-1 Pro runs an old firmware. Update it with the current installer and connect again.",
     getlink: "Open the current installer",
-    fwnew: "A new FMini-1 firmware is out (v%l). Your device has %c. Update it with the installer on the site.", fwold: "an earlier version", fwok: "Open the installer", fwclose: "Close", noext: "Update available: install FMini-1 v1.6.1 or newer to edit the octave and keep tempo, octave and effects in the library.",
+    fwnew: "A new Fmini-1 Pro firmware is out (v%l). Your device has %c. Update it with the installer on the site.", fwold: "an earlier version", fwok: "Open the installer", fwclose: "Close", noext: "Update available: install Fmini-1 Pro v1.6.1 or newer to edit the octave and keep tempo, octave and effects in the library.",
     noenv: "Update needed: this firmware has no oscillator / switch editing. Install the newest version from the site to edit everything.",
-    nonames: "Update available: this firmware sends only the names of the first %n presets. Install FMini-1 v1.7.2 or newer to see them all.",
+    fwlegacy: "Your device runs the original FMini-1 firmware. You can install Fmini-1 Pro from the website.",
+    nonames: "Update available: this firmware sends only the names of the first %n presets. Install Fmini-1 Pro v1.7.2 or newer to see them all.",
     noeng: "Track 1 is not on the FMINI engine.", lost: "The connection to the device was lost.", timeout: "The device did not answer.",
     badfile: "Invalid sound file.", rnd: "Randomize", amt: "Amount", abcopy: "Copy A → B", abcopyb: "Copy B → A", abtip: "Switch between two settings to compare",
     lib: "PRESETS", libload: "Load", libempty: "— empty —", libtitle: "Backup", indiv: "Restore individual presets:",
     order: "Preset order", ordhint: "Drag a preset to its new place. To move a run, click the first one, Shift+click the last one, and drag. Save to device writes the 200 in that order (confirm on the panel). Each one's category (the device's filter) stays with its old slot.",
-    n_site: "FMini-1 website", n_don: "Support Us ☕",
+    n_site: "Fmini-1 Pro website", n_don: "Support Us ☕",
     mng: "Manage presets", ordbtn: "Change order", ordclose: "Close", orddiscard: "Discard the new order?",
     ordsave: "Save to device", ordundo: "Undo order", askorder: "Write the 200 presets in this order to the device? The current presets will be replaced.",
     busyorder: "Writing the 200 presets in the new order… do not unplug USB.", orderdone: "Order saved to the device.", ordnochange: "The order has not changed.",
@@ -270,7 +277,7 @@ const rv = (a, i) => (a[i] | (a[i + 1] << 7)) - 8192;
 const cstr = (a, i) => { let s = ""; while (i < a.length && a[i]) s += String.fromCharCode(a[i++]); return [s, i + 1]; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* the newest firmware this page knows: keep it equal to FMINI_VER_MAJ/MIN/PATCH in firmware/src/core.h (the device reports its own, tag 0x49) */
-const FW_LATEST = [2, 6, 11], FW_LATEST_TXT = "2.6.11";
+const FW_LATEST = [1, 0, 0], FW_LATEST_TXT = "1.0.0";
 
 const dev = { access: null, inp: null, out: null, waiter: null, chain: Promise.resolve(), open: false };
 
@@ -524,7 +531,7 @@ function closePorts() {
   if (dev.inp) dev.inp.onmidimessage = null; dev.inp = dev.out = null; dev.open = false; dev.waiter = null; dev.chain = Promise.resolve();
 }
 /* the SMK-37's question on its panel: SAVE is its BT key, ALGORITHM its K4 (the port says "SMK-37" since 2.5.13) */
-const waitKey = () => (dev.inp && /smk-37/i.test(dev.inp.name) ? "waitdev_smk" : "waitdev");
+const waitKey = () => (dev.inp && /smk-37|mke-p37/i.test(dev.inp.name) ? "waitdev_smk" : "waitdev");
 const MATCH = /fm-1|fmini|felucca|smk-37/i;   /* the FM-1 ("FM-1 Midi"); the SMK-37 ("SMK-37" since 2.5.13, "FM-1 Midi" before) */
 /* the input and output of one device: two devices can share a name (an FM-1 and an SMK-37 before 2.5.13 are both "FM-1 Midi"), so the
  * n-th input of a name goes with the n-th output of that name, and the list shows "NAME (2)" for the second */
@@ -561,7 +568,7 @@ async function connect() {
     let pick = all.find((x) => x.label === $("port").value);
     if (!pick || (!MATCH.test(pick.i.name) && m.length && !user)) pick = m[0] || pick;
     if (!m.length && all.length > 1 && !user) { $("port").hidden = false; msg(T("pick")); throw 0; }
-    /* the port picked in the list, alone; else the first FMini-1 port, then the others: the first one that answers
+    /* the port picked in the list, alone; else the first Fmini-1 Pro port, then the others: the first one that answers
      * (another device can come first, an FM-1 next to an SMK-37). The list shows the one that answered */
     const cands = user ? [pick] : [pick, ...m.filter((x) => x !== pick)];
     let first = null;
@@ -579,14 +586,14 @@ async function connect() {
       }
     }
     if (first) throw first;
-    setStatus(true, T("conn") + (/smk-37/i.test(dev.inp.name) ? " (SMK-37)" : "")); $("connect").textContent = T("disconnect"); $("connect").disabled = false;
+    setStatus(true, T("conn") + (/smk-37|mke-p37/i.test(dev.inp.name) ? " (SMK-37)" : "")); $("connect").textContent = T("disconnect"); $("connect").disabled = false;
     startPoll();
     fwCheck();
   } catch (e) {
     if (e instanceof Error) {
       closePorts(); msg(T(e.code || (e.message === "timeout" ? "timeout" : "none")), true);
       if (e.code === "oldfw") {                       /* the installer link (the current firmware's page) */
-        const a = document.createElement("a"); a.href = "https://ruppert.github.io/fmini-1/"; a.textContent = " " + T("getlink");
+        const a = document.createElement("a"); a.href = "https://fmini1-pro.glamcoder.org/"; a.textContent = " " + T("getlink");
         $("msg").firstChild.append(a);
       }
     }
@@ -597,16 +604,16 @@ async function connect() {
 function fwCheck() {
   const v = S.fwver;
   const older = !v || v[0] < FW_LATEST[0] || (v[0] === FW_LATEST[0] && (v[1] < FW_LATEST[1] || (v[1] === FW_LATEST[1] && v[2] < FW_LATEST[2])));
-  if (!older) return;
+  if (S.proFamily && !older) return;
   const box = document.createElement("div");
   box.id = "fwpop";
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";
   const card = document.createElement("div");
   card.style.cssText = "background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#999);border-radius:8px;max-width:420px;padding:20px;font:15px/1.4 system-ui,sans-serif";
   const now = v ? "v" + v.join(".") : T("fwold");
-  const p = document.createElement("p"); p.textContent = T("fwnew", { l: FW_LATEST_TXT, c: now });
+  const p = document.createElement("p"); p.textContent = S.proFamily ? T("fwnew", { l: FW_LATEST_TXT, c: now }) : T("fwlegacy");
   const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:14px";
-  const go = document.createElement("a"); go.href = "https://ruppert.github.io/fmini-1/"; go.target = "_blank"; go.rel = "noopener"; go.className = "btn pri"; go.textContent = T("fwok");
+  const go = document.createElement("a"); go.href = "https://fmini1-pro.glamcoder.org/"; go.target = "_blank"; go.rel = "noopener"; go.className = "btn pri"; go.textContent = T("fwok");
   const x = document.createElement("button"); x.className = "btn"; x.textContent = T("fwclose");
   x.onclick = () => box.remove();
   row.append(x, go); card.append(p, row); box.append(card); box.onclick = (e) => { if (e.target === box) box.remove(); };
@@ -631,6 +638,7 @@ async function handshake() {
   S.extras = S.canPatch && a.length >= 6 && a[a.length - 3] === 0x48 && a[a.length - 2] === 1 && a[a.length - 1] === 1;
   /* the firmware version (tag 0x49, 1.14.2): 5 bytes before the 0x47 block; null on firmware before it */
   S.fwver = a.length >= 11 && a[a.length - 11] === 0x49 && a[a.length - 10] === 1 ? [a[a.length - 9], a[a.length - 8], a[a.length - 7]] : null;
+  S.proFamily = a.length >= 14 && a[a.length - 14] === 0x4A && a[a.length - 13] === 1 && a[a.length - 12] === 1;
   if (!S.canPatch) msg(T("noenv")); else if (!S.extras) msg(T("noext"));
   await req(CMD.TRACK, [0]);
   /* descriptors of what the page edits (labels come from the page; ranges and enum names from the device) */
@@ -1022,7 +1030,7 @@ async function backupAll() {
       }
       return out;
     });
-    download({ fmini1bkp: 1, protocol: 4, slots }, "fmini-1-backup.bkp");
+    download({ fmini1bkp: 1, protocol: 4, slots }, "fmini-1-pro-backup.bkp");
     msg(T("bakdone"));
   } catch (e) { msg(T(e.code || "lost"), true); }
 }
@@ -1071,7 +1079,7 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t);
   $("lang").textContent = LANG === "pt" ? "PT" : "EN";
   if (!$("connect").disabled) $("connect").textContent = T(dev.open ? "disconnect" : "connect");
-  if (dev.open) setStatus(true, T("conn") + (dev.inp && /smk-37/i.test(dev.inp.name) ? " (SMK-37)" : "")); else if (!$("connect").disabled) setStatus(false, T("disc"));
+  if (dev.open) setStatus(true, T("conn") + (dev.inp && /smk-37|mke-p37/i.test(dev.inp.name) ? " (SMK-37)" : "")); else if (!$("connect").disabled) setStatus(false, T("disc"));
   $("rnd").textContent = T("rnd"); abShow();
   tabs(); build();
 }

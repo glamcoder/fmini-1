@@ -1,17 +1,19 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
-     FMini-1 site + installer. The installer logic is the Felucca installer's (Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments) -->
+     Fmini-1 Pro site + installer. The installer logic is the Felucca installer's (Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments) -->
 <html lang="pt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="FMini-1: a Minimoog emulation firmware for the M-Vave FM-1 and SMK-37, mono and polyphonic. Analog Circuit Modelling, 3 oscillators, ladder filter, 200 presets, arpeggiator, sequencer, MIDI.">
-<title>FMini-1 — a Minimoog emulation for the M-Vave FM-1 and SMK-37</title>
+<meta name="description" content="Fmini-1 Pro: a Minimoog emulation firmware for the M-Vave FM-1 and SMK-37, mono and polyphonic. Analog Circuit Modelling, 3 oscillators, ladder filter, 200 presets, arpeggiator, sequencer, MIDI.">
+<link rel="icon" href="./favicon.png">
+<meta property="og:image" content="https://fmini1-pro.glamcoder.org/pro-social.png">
+<title>Fmini-1 Pro — a Minimoog emulation for the M-Vave FM-1 and SMK-37</title>
 <style>
   :root {
-    --bg: #0d0c10; --surface: #15131a; --surface2: #1c1922; --line: #2a2631; --fg: #f4f0ea; --dim: #a29cab; --mute: #6f6a78;
-    --or: #ff7a1a; --or2: #ff9a4d; --ok: #7bd88f; --bad: #ff7a6a;
+    --bg: #ebe8dd; --surface: #f6f3eb; --surface2: #dfdccf; --line: #777569; --fg: #222522; --dim: #474b43; --mute: #57594e;
+    --or: #3659c9; --or2: #2547ad; --ok: #23724a; --bad: #9f3323;
     --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
@@ -22,17 +24,17 @@
   img { max-width: 100%; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
-  .announce { background: var(--or); color: #1a0e05; text-align: center; font-size: 13.5px; font-weight: 600; padding: 9px 16px; }
+  .announce { background: var(--or); color: #fff; text-align: center; font-size: 13.5px; font-weight: 600; padding: 9px 16px; }
   .announce .ver { display: inline-block; font: 700 12px/1 var(--mono); background: #1a0e05; color: var(--or2); border-radius: 4px; padding: 3px 6px; margin-left: 6px; }
 
-  header.nav { position: sticky; top: 0; z-index: 20; background: rgba(13,12,16,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header.nav { position: sticky; top: 0; z-index: 20; background: rgba(235,232,221,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
   header.nav .wrap { display: flex; align-items: center; gap: 18px; height: 60px; }
   .brand { font-weight: 900; font-style: italic; letter-spacing: -.04em; font-size: 23px; color: var(--fg); text-decoration: none; }
   .brand i { color: var(--or); }
   header.nav nav { display: flex; gap: 2px; margin-left: auto; }
   header.nav nav a { color: var(--dim); text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
   header.nav nav a:hover { color: var(--fg); background: var(--surface2); }
-  header.nav nav a.keep { color: #1a0e05; background: var(--or); font-weight: 700; margin-left: 6px; }
+  header.nav nav a.keep { color: #fff; background: var(--or); font-weight: 700; margin-left: 6px; }
   header.nav nav a.keep:hover { background: var(--or2); }
   .lang { font: 600 12px/1 var(--mono); color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; }
   .lang:hover { color: var(--fg); border-color: var(--mute); }
@@ -56,13 +58,20 @@
     header.nav nav a.keep { margin-left: 2px; }
     header.nav nav a.try, header.nav nav button.try { color: var(--fg); border: 1px solid var(--line); padding: 8px 9px; font-size: 13px; }
   }
-  @media (max-width: 430px) { header.nav nav .try .tl { display: none; } header.nav nav .try .ts { display: inline; } }
+  @media (max-width: 430px) {
+    header.nav .wrap { gap: 6px; padding-inline: 12px; }
+    header.nav .brand { white-space: nowrap; font-size: 15px; }
+    header.nav nav a.donate { display: none; }
+    header.nav nav .try .tl { display: none; }
+    header.nav nav .try .ts { display: inline; }
+    header.nav nav a.keep, header.nav nav button.try, header.nav .lang { padding-inline: 7px; }
+  }
   .tipbg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .tipbg[hidden] { display: none; }
   .tipbox { background: var(--surface2, #1b1917); border: 1px solid var(--line); border-radius: 14px; padding: 22px; max-width: 380px; color: var(--fg); }
   .tipbox h3 { margin: 0 0 8px; font-size: 18px; }
   .tipbox p { margin: 0 0 16px; color: var(--dim); line-height: 1.45; }
-  .tipgo { display: inline-block; background: var(--or); color: #1a0e05; font-weight: 700; text-decoration: none; padding: 10px 16px; border-radius: 10px; margin-right: 8px; }
+  .tipgo { display: inline-block; background: var(--or); color: #fff; font-weight: 700; text-decoration: none; padding: 10px 16px; border-radius: 10px; margin-right: 8px; }
   .tipx { background: none; border: 1px solid var(--line); color: var(--dim); padding: 10px 14px; border-radius: 10px; cursor: pointer; font: inherit; }
 
   /* hero */
@@ -75,7 +84,7 @@
   .sub { margin: 16px 0 0; max-width: 640px; color: var(--dim); }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 0; }
   .btn { display: inline-block; text-decoration: none; font: 700 15px/1 var(--sans); border-radius: 10px; padding: 16px 24px; cursor: pointer; border: 0; }
-  .btn.pri { color: #1a0e05; background: var(--or); }
+  .btn.pri { color: #fff; background: var(--or); }
   .btn.pri:hover { background: var(--or2); }
   .btn.sec2 { color: var(--fg); background: var(--surface2); border: 1px solid var(--line); }
   .btn.sec2:hover { border-color: var(--mute); }
@@ -85,51 +94,25 @@
   .photo img { display: block; width: 100%; height: auto; }
 
 
-  /* hero: the Minimoog beside the title, then it shrinks into the FM-1's screen as the page scrolls */
-  .hero2 { position: relative; height: calc(100svh - 60px); }
-  .stage { position: relative; height: 100%; overflow: hidden; }
-  .copy1 { position: absolute; z-index: 3; left: max(24px, calc((100% - 1032px) / 2)); top: 50%; transform: translateY(-50%); width: min(500px, 46%); will-change: opacity, transform; }
-  .kick { margin: 0 0 18px; font: 500 13px/1.4 var(--mono); color: var(--dim); }
-  .kick .ver { display: inline-block; margin-left: 8px; font: 700 11.5px/1 var(--mono); background: var(--or); color: #1a0e05; border-radius: 4px; padding: 4px 6px; }
-  .copy1 .logo { font-size: clamp(56px, 8.4vw, 118px); }
-  .copy1 .tag { font-size: clamp(20px, 2.4vw, 28px); margin-top: 22px; }
-  .copy1 .sub { font-size: 16px; }
-  .copy1 .cta { margin-top: 26px; }
-  .cta-ver { margin: 10px 0 0; font: 500 11px/1 var(--mono); color: var(--mute); letter-spacing: .03em; }
-  .copy2 .cta-ver { text-align: center; }
-  .mm { position: absolute; z-index: 2; left: 0; top: 0; width: 100px; height: auto; max-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 88%, transparent); mask-composite: intersect; will-change: left, top, width, opacity; pointer-events: none; }
-  .fm { position: absolute; z-index: 1; margin: 0; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
-  .fm .body { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 50px rgba(0,0,0,.6)); }
-  .fm .lcd { position: absolute; left: 30.73%; top: 15.23%; width: 16.76%; height: 28.3%; background: #000; overflow: hidden; border-radius: 1.5%; opacity: 0;
-             box-shadow: 0 0 18px rgba(255,122,26,.18); cursor: pointer; }
-  .fm .lcd .scr { position: absolute; inset: 0; }
-  .fm.smk .lcd { left: 13.702%; top: 11.423%; width: 17.107%; height: 38.713%; border-radius: 1.2%; }
-  .fm .lcd img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .6s ease; }
-  .copy2 { position: absolute; z-index: 3; left: 0; right: 0; text-align: center; opacity: 0; pointer-events: none; padding: 0 24px; }
-  .copy2 h2 { margin: 0 auto; font-size: clamp(26px, 4vw, 40px); }
-  .copy2 p { margin: 10px auto 0; color: var(--dim); max-width: 560px; }
-  .copy2 .cta { justify-content: center; margin-top: 20px; }
-  .cta .heroTry .car { font-size: 10px; margin-left: 8px; opacity: .7; }
-  .cta .trymenu { left: 0; right: auto; min-width: 230px; }
-  .cta .trymenu a { display: flex; align-items: baseline; gap: 10px; color: var(--fg); text-decoration: none; padding: 10px 12px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
-  .cta .trymenu a small { color: var(--mute); font: 500 11.5px/1 var(--mono); }
-  .cta .trymenu a:hover { background: var(--surface2); }
-  .hint { position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; bottom: 14px; text-align: center; font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
-  .hint i { display: block; width: 1px; height: 26px; margin: 8px auto 0; background: linear-gradient(var(--mute), transparent); animation: hint 1.6s ease-in-out infinite; }
-  @keyframes hint { 50% { transform: translateY(6px); opacity: .4; } }
-  @media (max-width: 820px) {
-    .copy1 { top: 18px; transform: none; width: auto; right: 24px; left: 24px; }
-    .copy1 .sub, .copy1 .tags, .copy1 .by { display: none; }
-    .copy1 .kick { margin-bottom: 10px; }
-    .copy1 .logo { font-size: clamp(48px, 15vw, 80px); }
-    .copy1 .tag { margin-top: 12px; font-size: 19px; }
-    .copy1 .cta { margin-top: 18px; }
+  .stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 48px; padding-block: 62px 46px; }
+  .stage .logo { font: 900 clamp(40px, 6vw, 82px)/.98 var(--sans); letter-spacing: -.055em; }
+  .stage .by { font-size: 15px; }
+  .stage .tag { margin-top: 21px; }
+  .cta-ver { color: var(--dim); font-size: 13px; }
+  .cta .trymenu { left: 0; right: auto; }
+  .devices { display: grid; gap: 24px; }
+  .fm { position: relative; margin: 0; }
+  .fm .body { display: block; width: 100%; }
+  .fm .lcd { position: absolute; left: 30.73%; top: 15.23%; width: 16.76%; height: 28.3%; overflow: hidden; }
+  .fm.smk .lcd { left: 13.702%; top: 11.423%; width: 17.107%; height: 38.713%; }
+  .fm .lcd img { display: block; width: 100%; height: 100%; }
+  @media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; gap: 26px; padding-block: 34px 28px; }
+    .devices { padding-inline: 8px; }
   }
-  body.rm .hint { display: none; }
 
   /* sections */
   section.s { padding: 104px 0 0; }
-  video.adv { display: block; width: 100%; margin-top: 28px; border-radius: 16px; border: 1px solid var(--line); background: #000; }
   .eyebrow { font: 600 12.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--or); margin: 0 0 14px; }
   h2 { margin: 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; max-width: 760px; }
   .lead { margin: 16px 0 0; color: var(--dim); max-width: 700px; font-size: 18px; }
@@ -153,7 +136,7 @@
   .smp-id span { font: 600 13px/1 var(--mono); color: var(--or); }
   .smp-id b { font-size: 17px; font-weight: 700; }
   .player { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 10px; padding: 9px 12px; margin-top: auto; }
-  .pbtn { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--or); color: #1a0e05; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .pbtn { flex: 0 0 46px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--or); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
   .pbtn:hover { background: var(--or2); }
   .pbtn svg { width: 20px; height: 20px; fill: currentColor; grid-area: 1 / 1; }
   .pbtn .i-stop { display: none; }
@@ -174,7 +157,7 @@
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; }
   .tabs button { font: 600 12.5px/1 var(--mono); color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; cursor: pointer; }
   .tabs button:hover { color: var(--fg); border-color: var(--mute); }
-  .tabs button[aria-selected=true] { color: #1a0e05; background: var(--or); border-color: var(--or); }
+  .tabs button[aria-selected=true] { color: #fff; background: var(--or); border-color: var(--or); }
   .viewer h3 { margin: 0 0 10px; font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; letter-spacing: -.02em; font-weight: 700; }
   .viewer p { margin: 0 0 14px; color: var(--dim); }
   .viewer ul { margin: 0; padding-left: 18px; color: var(--dim); font-size: 15.5px; }
@@ -211,11 +194,11 @@
   @media (max-width: 560px) { .card { padding: 20px; } }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; margin: 0 0 18px; padding: 0; }
   .steps b { display: flex; align-items: center; gap: 10px; font-size: 16px; }
-  .steps b i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--or); color: #1a0e05; font: 800 13px/1 var(--sans); font-style: normal; }
+  .steps b i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--or); color: #fff; font: 800 13px/1 var(--sans); font-style: normal; }
   .steps span.d { display: block; color: var(--dim); font-size: 14.5px; line-height: 1.5; margin-top: 5px; }
   @media (max-width: 700px) { .steps { grid-template-columns: 1fr; gap: 12px; } }
 
-  #go { width: 100%; font: 800 18px/1 var(--sans); color: #1a0e05; border: 0; border-radius: 12px; padding: 16px 20px; cursor: pointer; background: var(--or); transition: transform .08s, background .15s; }
+  #go { width: 100%; font: 800 18px/1 var(--sans); color: #fff; border: 0; border-radius: 12px; padding: 16px 20px; cursor: pointer; background: var(--or); transition: transform .08s, background .15s; }
   #go small { font: 600 .62em/1 var(--mono); opacity: .75; margin-left: 4px; }
   #go:hover:not(:disabled) { background: var(--or2); }
   #go:active:not(:disabled) { transform: translateY(1px); }
@@ -227,7 +210,7 @@
   .portpick select { height: auto; }
   .portpick button.ghost { background: transparent; color: var(--dim); border: 1px solid var(--line); font-weight: 600; }
   .portpick select, .portpick button { display: block; width: 100%; margin-top: 10px; font: 600 14px/1 var(--sans); padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--fg); }
-  .portpick button { background: var(--or); color: #1a0e05; border: 0; font-weight: 800; cursor: pointer; }
+  .portpick button { background: var(--or); color: #fff; border: 0; font-weight: 800; cursor: pointer; }
   .busywarn { display: none; margin: 18px 0 0; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--or); background: rgba(255,122,26,.12); color: var(--fg); font-size: 15px; line-height: 1.45; }
   .busywarn b { display: block; color: var(--or2); font-size: 16px; margin-bottom: 4px; }
   body.busy .busywarn { display: block; }
@@ -297,13 +280,17 @@
   footer .mk i { color: var(--or); font-style: italic; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .fill::after { animation: none !important; } }
+
+.brand { font-style: normal; }
+.brand::before { content: ""; display: inline-block; width: 1.1em; height: .7em; margin-right: .38em; background: linear-gradient(to bottom, #3659c9 0 42%, transparent 42% 58%, #d84c38 58% 100%); clip-path: polygon(31% 0, 100% 0, 79% 43%, 65% 58%, 48% 100%, 0 100%, 20% 58%, 18% 44%); }
+:focus-visible { outline: 2px solid #3659c9; outline-offset: 3px; }
 </style>
 </head>
 <body>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="FMini-1"><i>FM</i>ini-<i>1</i></a>
+    <a class="brand" href="#top" aria-label="Fmini-1 Pro">Fmini-1 Pro</a>
     <nav>
       <a href="#features" data-t="nav_f"></a>
       <a href="#screens" data-t="nav_s"></a>
@@ -313,7 +300,7 @@
         <div class="trymenu" id="manmenu" hidden><a href="manual/fm1/">FM-1</a><a href="manual/smk37/">SMK-37</a></div></div>
       <div class="trywrap"><button type="button" class="try" id="trybtn" aria-haspopup="true" aria-expanded="false"><span class="tl" data-t="nav_try"></span><span class="ts" data-t="nav_try_s"></span><span class="car">▾</span></button>
         <div class="trymenu" id="trymenu" hidden><a href="emu/">FM-1 <small data-t="try_fm1"></small></a><a href="emu/smk/">SMK-37 <small data-t="try_smk"></small></a></div></div>
-      <a href="https://ko-fi.com/openmentor" class="try donate" target="_blank" rel="noopener"><span class="tl" data-t="donate"></span><span class="ts" data-t="donate_s"></span></a>
+      <a href="https://ko-fi.com/glamcoder" class="try donate" target="_blank" rel="noopener"><span class="tl" data-t="donate"></span><span class="ts" data-t="donate_s"></span></a>
       <a href="#install" class="keep" data-t="nav_i"></a>
     </nav>
     <button class="lang" id="lang" aria-label="Language"></button>
@@ -321,49 +308,29 @@
 </header>
 
 <main>
-  <section class="hero2" id="top">
-    <div class="stage" id="stage">
-      <div class="copy1" id="copy1">
-        <p class="kick"><span data-t="announce"></span><span class="ver" id="ver">v1.1.0</span></p>
-        <h1 class="logo"><span class="f">FM</span>ini-<span class="f">1</span></h1>
-        <p class="by">by Ruppert</p>
-        <p class="tag" data-t="tagline"></p>
-        <p class="sub" data-t="sub"></p>
-        <div class="cta">
-          <a class="btn pri" href="#install" data-t="cta_install"></a>
-          <div class="trywrap heroTry"><button type="button" class="btn sec2" id="herotry" aria-haspopup="true" aria-expanded="false"><span data-t="cta_try"></span><span class="car">▾</span></button>
-            <div class="trymenu" id="heromenu" hidden><a href="emu/">FM-1 <small data-t="try_fm1"></small></a><a href="emu/smk/">SMK-37 <small data-t="try_smk"></small></a></div></div>
+  <section class="stage wrap" id="top">
+    <div>
+      <h1 class="logo">Fmini-1 Pro</h1>
+      <p class="by">Georgiy Mogelashvili (@glamcoder)</p>
+      <p class="tag" data-t="announce"></p>
+      <div class="cta">
+        <a class="btn pri" href="#install" data-t="cta_install"></a>
+        <div class="trywrap heroTry"><button type="button" class="btn sec2" id="herotry" aria-haspopup="true" aria-expanded="false"><span data-t="cta_try"></span><span class="car">▾</span></button>
+          <div class="trymenu" id="heromenu" hidden><a href="emu/">FM-1 <small data-t="try_fm1"></small></a><a href="emu/smk/">SMK-37 <small data-t="try_smk"></small></a></div>
         </div>
-        <p class="cta-ver curver"></p>
-        <ul class="tags"><li>3 OSC</li><li data-t="chip_f"></li><li data-t="chip_p"></li><li>ARP</li><li>SEQ</li><li>MIDI</li><li data-t="chip_bt"></li></ul>
       </div>
-      <img class="mm" id="mm" alt="Minimoog" src="/*HERO*/">
-      <figure class="fm" id="fm">
-        <img class="body" id="fm-body" alt="M-VAVE FM-1" src="">
-        <div class="lcd" id="lcd"><div class="scr" id="scr"><img id="lcd-a" alt=""><img id="lcd-b" alt=""></div></div>
-      </figure>
-      <figure class="fm smk" id="smkfig">
-        <img class="body" id="smk-body" alt="M-VAVE SMK-37" src="">
-        <div class="lcd" id="lcd2"><div class="scr" id="scr2"><img id="lcd2-a" alt=""><img id="lcd2-b" alt=""></div></div>
-      </figure>
-      <img class="mm" id="mm2" alt="" aria-hidden="true">
-      <div class="copy2" id="copy2">
-        <h2 data-t="hero2_t"></h2>
-        <p data-t="hero2_s"></p>
-        <div class="cta">
-          <a class="btn pri" href="#install" data-t="cta_install"></a>
-          <a class="btn sec2" href="#screens" data-t="cta_screens"></a>
-        </div>
-        <p class="cta-ver curver"></p>
-      </div>
-      <div class="hint" id="hint" aria-hidden="true"><span data-t="hint"></span><i></i></div>
+      <p class="cta-ver curver"></p>
     </div>
-  </section>
-
-  <section class="s wrap" id="video">
-    <p class="eyebrow" data-t="e_video"></p>
-    <h2 data-t="h_video"></h2>
-    <video class="adv" controls playsinline preload="metadata" poster="fmini-ad-poster.jpg"><source src="fmini-ad.mp4" type="video/mp4"></video>
+    <div class="devices">
+      <figure class="fm">
+        <img class="body" id="fm-body" alt="M-VAVE FM-1 running Fmini-1 Pro">
+        <div class="lcd"><img id="fm-screen" alt=""></div>
+      </figure>
+      <figure class="fm smk">
+        <img class="body" id="smk-body" alt="M-VAVE SMK-37 running Fmini-1 Pro">
+        <div class="lcd"><img id="smk-screen" alt=""></div>
+      </figure>
+    </div>
   </section>
 
   <section class="s wrap" id="features">
@@ -494,7 +461,7 @@
     <p class="eyebrow" data-t="e_support"></p>
     <h2 data-t="h_support"></h2>
     <p class="lead" data-t="l_support"></p>
-    <p><a class="btn pri" href="https://ko-fi.com/openmentor" target="_blank" rel="noopener" data-t="btn_support"></a></p>
+    <p><a class="btn pri" href="https://ko-fi.com/glamcoder" target="_blank" rel="noopener" data-t="btn_support"></a></p>
   </section>
 
   <section class="s wrap" id="install">
@@ -546,13 +513,13 @@
 
 <footer>
   <div class="wrap">
-    <span class="mk"><i>FM</i>ini-<i>1</i> <small style="font-weight:600;font-size:13px;letter-spacing:0;color:var(--dim)">by Ruppert</small></span>
-    <span class="credits"><span data-t="cr_made"></span> <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">Felucca</a><span data-t="cr_made2"></span><br><span data-t="cr_moog"></span><br><span data-t="cr_ai"></span></span><br><br>
-    FMini-1 by Ruppert, a custom firmware based on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>, with its CrispyZebra waveforms, drum voices, Sample Pack and Fukiai icons (MIT).<br>
+    <span class="mk">Fmini-1 Pro</span>
+    <span class="credits"><a href="https://github.com/glamcoder">Georgiy Mogelashvili (@glamcoder)</a> · <a href="https://github.com/ruppert/fmini-1">FMini-1 by Guilherme Ruppert</a><br><span data-t="cr_made"></span> <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">Felucca</a><span data-t="cr_made2"></span><br><span data-t="cr_moog"></span><br><span data-t="cr_ai"></span></span><br><br>
+    Fmini-1 Pro builds on FMini-1 by Guilherme Ruppert and Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>, with its CrispyZebra waveforms, drum voices, Sample Pack and Fukiai icons (MIT).<br>
     Font: Inter Tight (The Inter Project Authors, SIL OFL 1.1). Samples: Versilian Studios VSCO-2 Community Edition and VCSL (CC0 1.0).<br>
-    FM6 engine: msfa from Dexed (Google Inc., Pascal Gauthier, Apache-2.0). The package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0). Licences: <a href="https://github.com/hugelton/Felucca/blob/main/LICENSING.md">LICENSING</a>, <a href="https://github.com/hugelton/Felucca/blob/main/LICENSE">GPL-3.0</a>, <a href="https://github.com/hugelton/Felucca/tree/main/LICENSES/">all</a>.<br>
+    FM6 engine: msfa from Dexed (Google Inc., Pascal Gauthier, Apache-2.0). The package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0). Licences: <a href="./licenses/LICENSING.md">LICENSING</a>, <a href="./licenses/LICENSE">GPL-3.0</a>, <a href="./licenses/">all</a>.<br>
     M-VAVE and FM-1 are trademarks of their respective owners.<br>
-    <span data-t="license"></span> <a href="https://github.com/hugelton/Felucca" target="_blank" rel="noopener">github.com/hugelton/Felucca</a>
+    <span data-t="license"></span> <a href="./source/">Corresponding source</a> · <a href="https://github.com/glamcoder/fmini-1-pro">GitHub</a>
   </div>
 </footer>
 <script type="module">
@@ -565,13 +532,13 @@ const TEXT = {
     warn: "Não desconecte o cabo USB durante a gravação.",
     install: "Instalar", other: "English",
     smknote: "SMK-37 (Pro, Elite e MKE-P37): a primeira inicialização apaga as configurações do firmware original. Para voltar ao original, use o firmware e o atualizador da M-Vave para o seu modelo.",
-    det: "Dispositivo detectado: ", det_ota: " (em modo de atualização)", det_fw: " · instalando o FMini-1 ",
+    det: "Dispositivo detectado: ", det_ota: " (em modo de atualização)", det_fw: " · instalando o Fmini-1 Pro ",
     editor: "Editor",
     direct: "Ligue o cabo USB direto no computador. Não precisa de Probe nem de Transporter.",
-    beta: "O FMini-1 é uma versão experimental. O autor não se responsabiliza se o seu FM-1 ou SMK-37 for danificado ou se comportar de forma estranha por causa deste firmware personalizado. Use por sua conta e risco.",
+    beta: "O Fmini-1 Pro é uma versão experimental. O autor não se responsabiliza se o seu FM-1 ou SMK-37 for danificado ou se comportar de forma estranha por causa deste firmware personalizado. Use por sua conta e risco.",
     nomidi: "Este navegador não consegue. Abra a página no Chrome ou no Edge.", loadfail: "Não foi possível carregar: ",
     start: "Iniciando", verify: "Verificando", loader: "Entrando no modo de atualização", write: "Gravando",
-    reboot: "Reiniciando", done: "Pronto! Seu teclado agora é um FMini-1", e_support: "Apoio", h_support: "Suporte o projeto", l_support: "Foram mais de cem horas de trabalho voluntário (mesmo com a ajuda de IA). E sigo corrigindo bugs e implementando novas funções. Seria ótimo se você me apoiasse para continuar este trabalho!!!", btn_support: "Doar", tip_t: "Firmware instalado!", tip_b: "Se você gostar dele, considere dar uma ajuda para o projeto para continuar o aprimoramento dele. Obrigado!", tip_go: "Contribuir", tip_x: "Fechar", donate: "Apoiar", donate_s: "☕", stopped: "Interrompido. Desconecte e reconecte o USB e aperte Instalar de novo.",
+    reboot: "Reiniciando", done: "Pronto! Seu teclado está executando o Fmini-1 Pro", e_support: "Apoio", h_support: "Suporte o projeto", l_support: "Apoie o desenvolvimento do Fmini-1 Pro por Georgiy Mogelashvili (@glamcoder).", btn_support: "Doar", tip_t: "Firmware instalado!", tip_b: "Se você gostar dele, considere dar uma ajuda para o projeto para continuar o aprimoramento dele. Obrigado!", tip_go: "Contribuir", tip_x: "Fechar", donate: "Apoiar", donate_s: "☕", stopped: "Interrompido. Desconecte e reconecte o USB e aperte Instalar de novo.",
     error: "Erro: ",
     denied: "O acesso ao MIDI (SysEx) não foi permitido. Permita o MIDI nas configurações do site (barra de endereço) e aperte Instalar de novo.",
     notfound: "Nenhum FM-1 ou SMK-37 encontrado. Confira o cabo USB (precisa ser de dados), feche outros apps que usam MIDI e aperte Instalar de novo.",
@@ -588,7 +555,7 @@ const TEXT = {
     license: "GPL-3.0, sem garantia. Código-fonte:",
     ready: "Pronto. Conecte o FM-1 ou o SMK-37 e aperte Instalar.",
     step1: "Conectar", step2: "Instalar", step3: "Tocar",
-    s1: "Ligue o FM-1 ou o SMK-37 ao computador com um cabo USB de dados.", s2: "Aperte Instalar: o aparelho é detectado e o firmware certo é gravado. Mantenha o cabo conectado até aparecer Pronto.", s3: "O teclado reinicia como FMini-1, com a tela de abertura.",
+    s1: "Ligue o FM-1 ou o SMK-37 ao computador com um cabo USB de dados.", s2: "Aperte Instalar: o aparelho é detectado e o firmware certo é gravado. Mantenha o cabo conectado até aparecer Pronto.", s3: "O teclado reinicia como Fmini-1 Pro, com a tela de abertura.",
     ph_verify: "Verificar", ph_loader: "Modo de atualização", ph_write: "Gravar", ph_reboot: "Reiniciar", ph_done: "Pronto",
     tagline: "Emulação do Minimoog para o FM-1 e o SMK-37 (mono/poly)",
     feat: "3 osciladores · filtro ladder · 200 presets · arpejador · MIDI",
@@ -601,13 +568,13 @@ const TEXT = {
     warn: "Do not unplug the USB cable while writing.",
     install: "Install", other: "Português",
     smknote: "SMK-37 (Pro, Elite and MKE-P37): the first start clears the stock firmware's settings. To go back to the stock firmware, use M-Vave's firmware and updater for your model.",
-    det: "Detected device: ", det_ota: " (in update mode)", det_fw: " · installing FMini-1 ",
+    det: "Detected device: ", det_ota: " (in update mode)", det_fw: " · installing Fmini-1 Pro ",
     editor: "Editor (after installing: edit sounds and sequences from the computer)",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
-    beta: "FMini-1 is an experimental release. The author accepts no responsibility if your FM-1 or SMK-37 is damaged or misbehaves because of this custom firmware. Use it at your own risk.",
+    beta: "Fmini-1 Pro is an experimental release. The author accepts no responsibility if your FM-1 or SMK-37 is damaged or misbehaves because of this custom firmware. Use it at your own risk.",
     nomidi: "This browser cannot do it. Open the page in Chrome or Edge.", loadfail: "Could not load: ",
     start: "Starting", verify: "Verifying", loader: "Switching to update mode", write: "Writing",
-    reboot: "Restarting", done: "Done! Your keyboard is now an FMini-1", e_support: "Support", h_support: "Buy me a Coffee", l_support: "It took over a hundred hours for this voluntary work (even with the help of AI). And I am still fixing bugs and implementing new features. It would be great if you support me to continue this work!!!", btn_support: "Tip", tip_t: "Firmware installed!", tip_b: "If you like it, consider a tip to support the project. Thank you!", tip_go: "Donate", tip_x: "Close", donate: "Support", donate_s: "☕", stopped: "Stopped. Replug the USB cable and press Install again.",
+    reboot: "Restarting", done: "Done! Your keyboard is running Fmini-1 Pro", e_support: "Support", h_support: "Buy me a Coffee", l_support: "Support development of Fmini-1 Pro by Georgiy Mogelashvili (@glamcoder).", btn_support: "Tip", tip_t: "Firmware installed!", tip_b: "If you like it, consider a tip to support the project. Thank you!", tip_go: "Donate", tip_x: "Close", donate: "Support", donate_s: "☕", stopped: "Stopped. Replug the USB cable and press Install again.",
     error: "Error: ",
     denied: "MIDI (SysEx) access was not allowed. Allow MIDI in the site settings (address bar) and press Install again.",
     notfound: "No FM-1 or SMK-37 found. Check the USB cable (a data cable), close other apps that use MIDI, and press Install again.",
@@ -624,7 +591,7 @@ const TEXT = {
     license: "GPL-3.0, no warranty. Source:",
     ready: "Ready. Connect your FM-1 or SMK-37 and press Install.",
     step1: "Connect", step2: "Install", step3: "Play",
-    s1: "Plug the FM-1 or the SMK-37 into the computer with a USB data cable.", s2: "Press Install: the device is detected and the right firmware is written. Keep the cable connected until it says Done.", s3: "The keyboard restarts as FMini-1 with its splash screen.",
+    s1: "Plug the FM-1 or the SMK-37 into the computer with a USB data cable.", s2: "Press Install: the device is detected and the right firmware is written. Keep the cable connected until it says Done.", s3: "The keyboard restarts as Fmini-1 Pro with its splash screen.",
     ph_verify: "Verify", ph_loader: "Update mode", ph_write: "Write", ph_reboot: "Restart", ph_done: "Done",
     tagline: "A Minimoog emulation for the M-Vave FM-1 and SMK-37 (mono/poly)",
     feat: "3 oscillators · ladder filter · 200 presets · arpeggiator · MIDI",
@@ -636,7 +603,7 @@ const TEXT = {
 const SITE = {
   pt: {
     nav_f: "Som", nav_s: "Telas", nav_ft: "Features", nav_ed: "Editor", nav_i: "Instalar",
-    sub: "Um firmware aberto que transforma o M-VAVE FM-1 e o SMK-37 em sintetizadores monofônicos e polifônicos. O FMini-1 usa a técnica de Analog Circuit Modelling, criada a partir dos esquemas reais do Minimoog para reproduzir com precisão o comportamento do instrumento original: três osciladores, filtro ladder, contornos, efeitos e tudo ao alcance dos botões e knobs do seu teclado.",
+    sub: "Um firmware aberto que transforma o M-VAVE FM-1 e o SMK-37 em sintetizadores monofônicos e polifônicos. O Fmini-1 Pro usa a técnica de Analog Circuit Modelling, criada a partir dos esquemas reais do Minimoog para reproduzir com precisão o comportamento do instrumento original: três osciladores, filtro ladder, contornos, efeitos e tudo ao alcance dos botões e knobs do seu teclado.",
     chip_f: "Filtro ladder", chip_p: "200 presets", chip_bt: "Bluetooth MIDI (FM-1)",
     cta_install: "Instalar agora", cta_try: "Testar no navegador", cta_screens: "Ver as telas",
     h_sound: "O som", l_sound: "Cada bloco do painel do Minimoog tem seu lugar na tela de 240 × 240, a mesma no FM-1 e no SMK-37, com knobs físicos para tocar de verdade.",
@@ -671,11 +638,11 @@ const SITE = {
     ft2t: "Mono e 12 vozes", ft2d: "Monofônico como o Minimoog, ou polifônico com 12 vozes.",
     ft3t: "Emulação perfeita", ft3d: "Três osciladores, mixer com saturação suave e filtro ladder de 24 dB/oitava com auto-oscilação, modelados no Minimoog Model D.",
     ft4t: "Efeitos", ft4d: "5 reverbs (Room, Hall, Plate, Spring, Cloud), 7 delays (Analog, Digital, Tape, Ping-Pong, Multi, Slap, Reverse), 3 chorus (Stereo, Juno, Multi) e drive (Soft, Tube).",
-    ft5t: "MIDI CC para controladores", ft5d: "50 controles com CC próprio, que você pode trocar, e o FMini-1 aprende o CC que o controlador enviar. Entrada USB (e, no FM-1, TRS e Bluetooth MIDI sem fio: conecte um teclado como o ROLI LUMI Keys), filtro de canal, pitch bend e roda de modulação (vibrato).",
+    ft5t: "MIDI CC para controladores", ft5d: "50 controles com CC próprio, que você pode trocar, e o Fmini-1 Pro aprende o CC que o controlador enviar. Entrada USB (e, no FM-1, TRS e Bluetooth MIDI sem fio: conecte um teclado como o ROLI LUMI Keys), filtro de canal, pitch bend e roda de modulação (vibrato).",
     ft6t: "Sequenciador de 64 notas", ft6d: "Grave até 64 notas (REC) e toque (PLAY).",
     ft7t: "Arpegiador", ft7d: "Um toque liga e desliga, segurar ativa o HOLD.",
     ft8t: "Editor web", ft8d: "Edite sons e presets pelo navegador, ligado ao FM-1 por USB-MIDI.",
-    ft9t: "Emuladores online", ft9d: "Experimente o FMini-1 no navegador, no FM-1 ou no SMK-37, sem instalar nada.",
+    ft9t: "Emuladores online", ft9d: "Experimente o Fmini-1 Pro no navegador, no FM-1 ou no SMK-37, sem instalar nada.",
     h_install: "Instalar", l_install: "O instalador roda aqui mesmo, no navegador: reconhece se o aparelho é um FM-1 ou um SMK-37 e grava o firmware certo pelo cabo USB.",
     try_fm1: "emulador", try_smk: "emulador",
     nav_man: "Manual",
@@ -683,7 +650,7 @@ const SITE = {
   },
   en: {
     nav_f: "Sound", nav_s: "Screens", nav_ft: "Features", nav_ed: "Editor", nav_i: "Install",
-    sub: "An open firmware that turns the M-VAVE FM-1 and SMK-37 into monophonic and polyphonic synths. FMini-1 uses Analog Circuit Modelling, built from the actual Minimoog schematics to accurately reproduce the behaviour of the real instrument: three oscillators, a ladder filter, contours and effects, all within reach of your keyboard's buttons and knobs.",
+    sub: "An open firmware that turns the M-VAVE FM-1 and SMK-37 into monophonic and polyphonic synths. Fmini-1 Pro uses Analog Circuit Modelling, built from the actual Minimoog schematics to accurately reproduce the behaviour of the real instrument: three oscillators, a ladder filter, contours and effects, all within reach of your keyboard's buttons and knobs.",
     chip_f: "Ladder filter", chip_p: "200 presets", chip_bt: "Bluetooth MIDI (FM-1)",
     cta_install: "Install now", cta_try: "Try in browser", cta_screens: "See the screens",
     h_sound: "The sound", l_sound: "Each block of the Minimoog panel has its place on the 240 × 240 screen, the same on the FM-1 and the SMK-37, with real knobs to play it for real.",
@@ -718,11 +685,11 @@ const SITE = {
     ft2t: "Mono and 12 voices", ft2d: "Monophonic like the Minimoog, or polyphonic with 12 voices.",
     ft3t: "Minimoog model", ft3d: "Three oscillators, a mixer that overloads softly and a 24 dB/oct ladder filter that self-oscillates, modelled on the Minimoog Model D.",
     ft4t: "Effects", ft4d: "5 reverbs (Room, Hall, Plate, Spring, Cloud), 7 delays (Analog, Digital, Tape, Ping-Pong, Multi, Slap, Reverse), 3 choruses (Stereo, Juno, Multi) and drive (Soft, Tube).",
-    ft5t: "MIDI CC for controllers", ft5d: "50 controls with their own CC, which you can change, and the FMini-1 learns the CC your controller sends. USB input (and on the FM-1, TRS and wireless Bluetooth MIDI: connect a keyboard such as a ROLI LUMI Keys), channel filter, pitch bend and mod wheel (vibrato).",
+    ft5t: "MIDI CC for controllers", ft5d: "50 controls with their own CC, which you can change, and the Fmini-1 Pro learns the CC your controller sends. USB input (and on the FM-1, TRS and wireless Bluetooth MIDI: connect a keyboard such as a ROLI LUMI Keys), channel filter, pitch bend and mod wheel (vibrato).",
     ft6t: "64-note sequencer", ft6d: "Record up to 64 notes (REC) and play them back (PLAY).",
     ft7t: "Arpeggiator", ft7d: "One tap turns it on and off, holding it enables HOLD.",
     ft8t: "Web editor", ft8d: "Edit sounds and presets in the browser, connected to the FM-1 over USB-MIDI.",
-    ft9t: "Online emulators", ft9d: "Try the FMini-1 in your browser, on the FM-1 or the SMK-37, with nothing to install.",
+    ft9t: "Online emulators", ft9d: "Try the Fmini-1 Pro in your browser, on the FM-1 or the SMK-37, with nothing to install.",
     h_install: "Install", l_install: "The installer runs right here, in the browser: it recognises whether the device is an FM-1 or an SMK-37 and writes the right firmware over the USB cable.",
     try_fm1: "emulator", try_smk: "emulator",
     nav_man: "Manual",
@@ -732,9 +699,9 @@ const SITE = {
 for (const l in SITE) Object.assign(TEXT[l], SITE[l]);
 const SITE2 = {
   pt: { announce: "Firmware gratuito e de código aberto para o M-VAVE FM-1 e SMK-37", e_sound: "Som", h_sound: "Três osciladores, um filtro ladder e muito corpo", e_screens: "Telas", h_screens: "Cada página, uma seção do painel",
-        e_feat: "Features", h_feat: "Tudo o que o FMini-1 faz", e_install: "Instalar", h_install: "Instale direto do navegador" },
+        e_feat: "Features", h_feat: "Tudo o que o Fmini-1 Pro faz", e_install: "Instalar", h_install: "Instale direto do navegador" },
   en: { announce: "Free, open-source firmware for the M-VAVE FM-1 and SMK-37", e_sound: "Sound", h_sound: "Three oscillators, a ladder filter and plenty of body", e_screens: "Screens", h_screens: "Every page, one section of the panel",
-        e_feat: "Features", h_feat: "Everything the FMini-1 does", e_install: "Install", h_install: "Install straight from the browser" },
+        e_feat: "Features", h_feat: "Everything the Fmini-1 Pro does", e_install: "Install", h_install: "Install straight from the browser" },
 };
 for (const l in SITE2) Object.assign(TEXT[l], SITE2[l]);
 const SITE3 = {
@@ -743,8 +710,8 @@ const SITE3 = {
 };
 for (const l in SITE3) Object.assign(TEXT[l], SITE3[l]);
 const SITE4 = {
-  pt: { nav_try: "Testar no navegador", nav_try_s: "Testar", e_video: "Vídeo", h_video: "Veja o FMini-1 em ação", cr_made: "O FMini-1 foi feito por Guilherme Ruppert, com base no projeto", cr_made2: ", de Leo Kuroshita (Hügelton Instruments).", cr_moog: "Minimoog é uma marca registrada da Moog Music Inc. e da inMusic MMI Acquisition. Os autores deste projeto não têm qualquer afiliação com essas empresas, mas são clientes orgulhosos de seus produtos e gratos pelo legado do Minimoog.", cr_ai: "Aviso sobre IA: este projeto foi realizado com o auxílio do Claude, um modelo de IA da Anthropic." },
-  en: { nav_try: "Try in browser", nav_try_s: "Try", e_video: "Video", h_video: "See FMini-1 in action", cr_made: "FMini-1 was made by Guilherme Ruppert, based on the", cr_made2: " project by Leo Kuroshita (Hügelton Instruments).", cr_moog: "Minimoog is a registered trademark of Moog Music Inc. and inMusic MMI Acquisition. The authors of this project have no affiliation with these companies, but they are proud customers of their products and grateful for the legacy of the Minimoog.", cr_ai: "AI disclaimer: this project was developed with the assistance of Claude, an AI model by Anthropic." },
+  pt: { nav_try: "Testar no navegador", nav_try_s: "Testar", e_video: "Vídeo", h_video: "Veja o Fmini-1 Pro em ação", cr_made: "O Fmini-1 Pro é de Georgiy Mogelashvili (@glamcoder), baseado no FMini-1 de Guilherme Ruppert e no projeto", cr_made2: ", de Leo Kuroshita (Hügelton Instruments).", cr_moog: "Minimoog é uma marca registrada da Moog Music Inc. e da inMusic MMI Acquisition. Os autores deste projeto não têm qualquer afiliação com essas empresas, mas são clientes orgulhosos de seus produtos e gratos pelo legado do Minimoog.", cr_ai: "Aviso sobre IA: este projeto foi realizado com o auxílio do Claude, um modelo de IA da Anthropic." },
+  en: { nav_try: "Try in browser", nav_try_s: "Try", e_video: "Video", h_video: "See Fmini-1 Pro in action", cr_made: "Fmini-1 Pro is by Georgiy Mogelashvili (@glamcoder), based on FMini-1 by Guilherme Ruppert and the", cr_made2: " project by Leo Kuroshita (Hügelton Instruments).", cr_moog: "Minimoog is a registered trademark of Moog Music Inc. and inMusic MMI Acquisition. The authors of this project have no affiliation with these companies, but they are proud customers of their products and grateful for the legacy of the Minimoog.", cr_ai: "AI disclaimer: this project was developed with the assistance of Claude, an AI model by Anthropic." },
 };
 for (const l in SITE4) Object.assign(TEXT[l], SITE4[l]);
 
@@ -901,7 +868,7 @@ function stopCrawl() { if (crawl) clearInterval(crawl); crawl = null; }
 /* the packages: the FM-1's and the SMK-37's (Pro, Elite, MKE-P37), each for exactly one model (fm1ota.js sameModel) */
 const meta = /*META*/;
 const PKGS = meta.pkgs;                       /* [{product, label, file, version, pkg}] */
-const modelOf = (product) => product.split("_")[0];
+const modelOf = (product) => hardwareModel(product.split("_")[0]);
 const images = {};                            /* product -> the logical image */
 let ready = false;
 document.querySelectorAll(".curver").forEach((e) => { e.textContent = meta.smkVersion && meta.smkVersion !== meta.version ? "FM-1 v" + meta.version + " · SMK-37 v" + meta.smkVersion : "v" + meta.version + " · FM-1 · SMK-37"; });
@@ -993,7 +960,7 @@ async function runInstall(portName, chosen) {
     const dev = await up.find(() => true);
     if (!dev && !portName) { sayK("notfound"); offerPorts(midi); lockInstaller(false); return; }
     const ota = !!dev && /^ota-/i.test(dev.id.model);
-    const model = dev ? dev.id.model.replace(/^ota-/i, "") : chosen;
+    const model = dev ? hardwareModel(dev.id.model) : chosen;
     if (dev) dev.link.close();
     const pk = PKGS.find((p) => modelOf(p.product) === model);
     if (!pk) { sayK("unknown", dev ? dev.id.text : String(model)); lockInstaller(false); return; }
@@ -1028,153 +995,14 @@ $("portno").addEventListener("click", () => $("portpick").close());
 $("go").addEventListener("click", () => runInstall(null, null));
 
 
-/* ---- hero: the Minimoog splits in two as the page scrolls: one dives into the FM-1's screen, the other into the
- * SMK-37's; the two keyboards then show the real screens, each its own page (reduced motion: the finished picture) ---- */
-(() => {
-  const hero = $("top"), stage = $("stage"), mm = $("mm"), mm2 = $("mm2"), fm = $("fm"), smk = $("smkfig"), lcd = $("lcd"), lcd2 = $("lcd2");
-  const copy1 = $("copy1"), copy2 = $("copy2"), hint = $("hint");
-  const A = $("lcd-a"), B = $("lcd-b"), A2 = $("lcd2-a"), B2 = $("lcd2-b");
-  $("fm-body").src = IMG.fm1;
-  $("smk-body").src = IMG.smk37;
-  mm2.src = mm.src;
-  const ROT = ["splash", "ctrl", "osc", "mix", "filt", "fenv", "aenv", "fx"];
-  const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (rm) document.body.classList.add("rm");
-  A.src = IMG.splash; A.style.opacity = 1; B.style.opacity = 0;
-  A2.src = IMG.splash; A2.style.opacity = 1; B2.style.opacity = 0;
-  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-  const ease = (x) => x * x * (3 - 2 * x);
-  /* the two pictures: the FM-1 (859 x 512) and the SMK-37 (1872 x 827); where each screen is in its picture */
-  const MR = 452 / 900, FR = 512 / 859, SR = 827 / 1872;
-  const FL = [0.3073, 0.1523, 0.1676, 0.283], SL = [0.13702, 0.11423, 0.17107, 0.38713];
-  let prog = 0, W = 0, H = 0, mob = false, p = -1, rot = 0, rotAt = 0;
-  let fmW = 0, fmH = 0, fmX = 0, fmY = 0, smW = 0, smH = 0, smX = 0, smY = 0, mmW0 = 0, mmX0 = 0, mmY0 = 0;
-  function layout() {
-    W = stage.clientWidth; H = stage.clientHeight;
-    mob = W < 820;
-    const c2h = copy2.offsetHeight || 200, gap = mob ? 18 : 30;
-    if (mob) {                                   /* a phone: the FM-1 above, the SMK-37 below */
-      fmY = Math.max(12, H * 0.07);
-      fmW = W * 0.8; smW = W * 0.96;
-      const room = H - fmY - c2h - gap - 28, need = fmW * FR + 14 + smW * SR;
-      if (need > room) { const k = room / need; fmW *= k; smW *= k; }
-      fmH = fmW * FR; smH = smW * SR;
-      fmX = (W - fmW) / 2; smX = (W - smW) / 2; smY = fmY + fmH + 14;
-      copy2.style.top = smY + smH + gap + "px";
-    } else {                                     /* side by side, the SMK-37 a little wider */
-      fmY = Math.max(18, H * 0.06);
-      const gx = Math.max(24, W * 0.03), tot = Math.min(W * 0.94, 1560);
-      fmW = Math.min((tot - gx) / 2.3, (H * 0.6) / FR, (H - fmY - c2h - gap - 28) / FR);
-      smW = fmW * 1.3;
-      fmH = fmW * FR; smH = smW * SR;
-      fmX = (W - fmW - gx - smW) / 2; smX = fmX + fmW + gx;
-      smY = fmY + (fmH - smH) / 2;
-      copy2.style.top = fmY + fmH + gap + "px";
-    }
-    fm.style.width = fmW + "px"; fm.style.left = fmX + "px"; fm.style.top = fmY + "px";
-    smk.style.width = smW + "px"; smk.style.left = smX + "px"; smk.style.top = smY + "px";
-    mmW0 = mob ? W * 1.5 : Math.min(W * 0.98, 1500);
-    mmX0 = mob ? -W * 0.2 : Math.max(W * 0.5, W - 1.0 * mmW0 * 0.62);
-    mmY0 = mob ? H * 0.52 : (H - mmW0 * MR) / 2;
-    p = -1; draw(prog);
-  }
-  /* a Minimoog picture from where it starts to the screen of a figure (x, y, w its box; L the screen in it; sc its scale) */
-  function fly(img, q, x, y, w, h, L, sc, fade) {
-    const cx = x + w * (L[0] + L[2] / 2), cy = y + h * (L[1] + L[3] / 2);
-    const tw = w * L[2] * sc * 1.02;
-    const ex = x + w / 2 + (cx - x - w / 2) * sc, ey = y + h / 2 + (cy - y - h / 2) * sc;
-    const ww = mmW0 + (tw - mmW0) * q, hh = ww * MR;
-    const sx = mmX0 + mmW0 / 2, sy = mmY0 + mmW0 * MR / 2;
-    const mx = sx + (ex - sx) * q, my = sy + (ey - sy) * q;
-    img.style.width = ww + "px"; img.style.left = mx - ww / 2 + "px"; img.style.top = my - hh / 2 + "px";
-    img.style.opacity = fade;
-  }
-  function draw(np) {
-    if (np === undefined) np = p < 0 ? prog : p;
-    if (Math.abs(np - p) < 0.0004) return;
-    p = np;
-    const q = ease(clamp((p - 0.08) / 0.72));
-    /* the SMK-37's half leaves a moment later and lands a moment later: the split shows */
-    const q2 = ease(clamp((p - 0.16) / 0.66));
-    const sc = 0.9 + 0.1 * q, sc2 = 0.9 + 0.1 * q2;
-    fm.style.opacity = clamp(q / 0.35);
-    fm.style.transform = "scale(" + sc + ")";
-    smk.style.opacity = clamp(q2 / 0.35);
-    smk.style.transform = "scale(" + sc2 + ")";
-    fly(mm, q, fmX, fmY, fmW, fmH, FL, sc, 1 - clamp((q - 0.88) / 0.12));
-    fly(mm2, q2, smX, smY, smW, smH, SL, sc2, 1 - clamp((q2 - 0.88) / 0.12));
-    lcd.style.opacity = 1; lcd2.style.opacity = 1;
-    $("scr").style.opacity = clamp((p - 0.9) / 0.1);
-    $("scr2").style.opacity = clamp((p - 0.92) / 0.08);
-    copy1.style.opacity = 1 - clamp((p - 0.04) / 0.16);
-    copy1.style.transform = (mob ? "" : "translateY(-50%) ") + "translateX(" + (-clamp(p / 0.2) * 40) + "px)";
-    copy1.style.pointerEvents = p > 0.12 ? "none" : "";
-    copy2.style.opacity = clamp((p - 0.84) / 0.12);
-    copy2.style.pointerEvents = p > 0.9 ? "auto" : "none";
-    hint.style.opacity = 1 - clamp(p / 0.05);
-  }
-  /* the first scroll down plays the film by itself; scrolling up at the top plays it backwards */
-  const DUR = 1600;
-  if (rm) prog = 1;
-  let state = rm ? 2 : 0, t0 = 0, dir = 1;         /* 0 start picture, 1 playing forward, 2 finished, 3 playing backwards */
-  const hold = (e) => { if (state === 1 || state === 3) e.preventDefault(); };
-  function done() {
-    prog = 1; state = 2; draw(1);
-    A.src = IMG.splash; A.style.opacity = 1; B.style.opacity = 0;
-    A2.src = IMG.splash; A2.style.opacity = 1; B2.style.opacity = 0;
-    rot = 0; rotAt = performance.now();
-  }
-  function home() { prog = 0; state = 0; draw(0); }
-  function frame(now) {
-    if (state !== 1 && state !== 3) return;
-    const x = clamp((now - t0) / DUR);
-    prog = dir > 0 ? x : 1 - x; draw(prog);
-    if (x >= 1) { if (dir > 0) done(); else home(); } else requestAnimationFrame(frame);
-  }
-  function play(d) {
-    dir = d; state = d > 0 ? 1 : 3; t0 = performance.now() - (d > 0 ? prog : 1 - prog) * DUR;
-    scrollTo({ top: 0, behavior: "instant" });
-    requestAnimationFrame(frame);
-    setTimeout(() => { if (state === 1) done(); else if (state === 3) home(); }, DUR + 1500);   /* never leave the page held */
-  }
-  let arriveT = 0, prevY = scrollY;                    /* a flick that lands on the top must not bounce straight into the film */
-  const atTop = () => scrollY < 8;
-  const wantDown = () => { if (state === 0 && atTop()) { play(1); return true; } return false; };
-  const wantUp = () => { if (state === 2 && atTop() && !rm && performance.now() - arriveT > 450) { play(-1); return true; } return false; };
-  addEventListener("wheel", (e) => { if ((e.deltaY > 0 && wantDown()) || (e.deltaY < 0 && wantUp())) e.preventDefault(); else hold(e); }, { passive: false });
-  let ty = 0;
-  addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
-  addEventListener("touchmove", (e) => { const dy = ty - e.touches[0].clientY; if ((dy > 8 && wantDown()) || (dy < -8 && wantUp())) e.preventDefault(); else hold(e); }, { passive: false });
-  addEventListener("keydown", (e) => {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (["ArrowDown", "PageDown", " ", "End"].includes(e.key)) { if (wantDown()) e.preventDefault(); else hold(e); }
-    else if (["ArrowUp", "PageUp", "Home"].includes(e.key)) { if (wantUp()) e.preventDefault(); else hold(e); }
-  });
-  addEventListener("scroll", () => { if (scrollY < 1 && prevY >= 1) arriveT = performance.now(); prevY = scrollY; if (state === 0 && scrollY > 8) play(1); else if ((state === 1 || state === 3) && scrollY > 0) scrollTo({ top: 0, behavior: "instant" }); }, { passive: true });
-  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener("click", () => { if (state !== 2) done(); }));
-  addEventListener("resize", layout);
-  if ((!rm && location.hash.length > 1) || scrollY > 40) { state = 2; prog = 1; }   /* a reload further down, or a link to a section: the finished picture */
-  /* the finished keyboards show the real screens, one after the other, the SMK-37 four pages ahead of the FM-1 */
-  function show(a, b, src) {
-    const on = a.style.opacity === "1" ? a : b, off = on === a ? b : a;
-    off.src = src; off.style.opacity = 1; on.style.opacity = 0;
-  }
-  const N = ROT.length - 1;
-  const next = () => {
-    rot = rot + 1 > N ? 1 : rot + 1;
-    show(A, B, IMG[ROT[rot]]);
-    show(A2, B2, IMG[ROT[1 + (rot - 1 + 4) % N]]);
-    rotAt = performance.now();
-  };
-  lcd.addEventListener("click", next);
-  lcd2.addEventListener("click", next);
-  if (!rm) setInterval(() => { if (state === 2 && performance.now() - rotAt >= 1000) next(); }, 100);
-  layout();
-})();
+$("fm-body").src = IMG.fm1;
+$("smk-body").src = IMG.smk37;
+$("fm-screen").src = IMG.splash;
+$("smk-screen").src = IMG.splash;
 </script>
 <div class="tipbg" id="tip" hidden><div class="tipbox" role="dialog" aria-modal="true" aria-labelledby="tipt">
   <h3 id="tipt" data-t="tip_t"></h3><p data-t="tip_b"></p>
-  <a class="tipgo" href="https://ko-fi.com/openmentor" target="_blank" rel="noopener" data-t="tip_go"></a><button class="tipx" id="tipx" data-t="tip_x"></button>
+  <a class="tipgo" href="https://ko-fi.com/glamcoder" target="_blank" rel="noopener" data-t="tip_go"></a><button class="tipx" id="tipx" data-t="tip_x"></button>
 </div></div>
 </body>
 </html>

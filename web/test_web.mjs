@@ -1634,7 +1634,7 @@ function samplesMatch() {
 
 /* ------------------------------------------------------- packages: JS == Python --- */
 async function packages() {
-  const pkg = readdirSync(join(FW_ROOT, "build")).filter(f => /^fmini-1-fm1-.*\.fwsc$/.test(f)).map(f => join(FW_ROOT, "build", f))[0];
+  const pkg = readdirSync(join(FW_ROOT, "build")).filter(f => /^fmini-1-pro-fm1-.*\.fwsc$/.test(f)).map(f => join(FW_ROOT, "build", f))[0];
   if (!existsSync(pkg)) {
     console.log("packages: skipped (run ./build.sh first)");
     return;
@@ -1643,7 +1643,7 @@ async function packages() {
   const logical = py(`import sys; raw = open(sys.argv[1], "rb").read()
 sys.stdout.buffer.write(b"".join(raw[i * 48:i * 48 + 47] for i in range(20)) + raw[960:])`, pkg);
   ok(eq(logicalImage(raw), logical), "fm1pkg.js logicalImage");
-  ok(/^FM-1_9\d\d$/.test(productOf(raw)), "fm1pkg.js productOf");
+  ok(productOf(raw) === "Fmini1Pro-FM1_900", "fm1pkg.js reads the FM-1 Pro package identity");
 }
 
 /* ------------------------------------------------- update protocol (fm1ota.js) --- */
@@ -1795,6 +1795,14 @@ editorTabs();
 editorIcons();
 samplesMatch();
 await packages();
+{
+  const { sameModel } = await import("./fm1ota.js");
+  ok(sameModel("FM-1", "Fmini1Pro-FM1")
+     && sameModel("ota-Fmini1Pro-S37E", "SMK-37 Elite")
+     && !sameModel("ota-Fmini1Pro-S37E", "SMK-37 Pro")
+     && !sameModel("Fmini1Pro-P37", "UNKNOWN"),
+     "fm1ota.js: Pro aliases preserve the exact hardware model");
+}
 await updater();
 console.log(failed ? `WEB TESTS FAILED (${failed})` : "web tests passed");
 if (knownFailed) console.log(`(${knownFailed} known failures, see KNOWN in web/test_web.mjs)`);

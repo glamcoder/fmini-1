@@ -25,14 +25,17 @@
 #define FELUCCA_BLE 0
 #endif
 #define FA_RGB(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
-#define FA_OR FA_RGB(0xE0, 0x75, 0x2B)                   /* orange: values, curves, the active tab */
-#define FA_CR FA_RGB(0xEC, 0xE4, 0xD0)                   /* cream: labels */
-#define FA_MU FA_RGB(0x9A, 0x8F, 0x7E)                   /* muted */
-#define FA_RED FA_RGB(0xD6, 0x38, 0x2B)
-#define FA_BLUE FA_RGB(0x2F, 0x7F, 0xE0)
-#define FA_BOX FA_RGB(0x0F, 0x0E, 0x0D)
-#define FA_LINE FA_RGB(0x3A, 0x35, 0x30)
-#define FA_RULE FA_RGB(0x4A, 0x44, 0x3D)
+#define FA_PAPER FA_RGB(0xEB, 0xE8, 0xDD)
+#define FA_SURFACE FA_RGB(0xF6, 0xF3, 0xEB)
+#define FA_OR FA_RGB(0x36, 0x59, 0xC9)                   /* cobalt focus and signal traces */
+#define FA_CR FA_RGB(0x22, 0x25, 0x22)                   /* ink */
+#define FA_MU FA_RGB(0x57, 0x59, 0x4E)
+#define FA_RED FA_RGB(0xD8, 0x4C, 0x38)
+#define FA_BLUE FA_OR
+#define FA_BOX FA_SURFACE
+#define FA_LINE FA_RGB(0x87, 0x85, 0x76)
+#define FA_RULE FA_RGB(0xA7, 0xA3, 0x94)
+#define FA_TINT FA_RGB(0xDA, 0xDD, 0xEA)
 #define FA_NPAGE 7u
 
 static uint8_t fa_page;                                  /* 0..6 */
@@ -66,82 +69,21 @@ static uint8_t fa_knob_ok;
 static const char *const FA_TAB[FA_NPAGE] = {"CTRL", "OSC", "MIX", "FILT", "F.ENV", "A.ENV", "FX"};
 
 /* ---------------------------------------------------------- colours --- */
-static uint16_t fa_mix(uint16_t a, uint16_t b, uint32_t t)   /* a + (b - a) * t / 256 per channel */
+static uint16_t fa_bg(int32_t y)
 {
-    uint32_t r = ((a >> 11) * (256u - t) + (b >> 11) * t) >> 8, g = (((a >> 5) & 63u) * (256u - t) + ((b >> 5) & 63u) * t) >> 8,
-             bl = ((a & 31u) * (256u - t) + (b & 31u) * t) >> 8;
-    return (uint16_t)(r << 11 | g << 5 | bl);
-}
-static uint16_t fa_bg(int32_t y)                         /* the panel's vertical gradient #24211e -> #141211 */
-{
-    return fa_mix(FA_RGB(0x24, 0x21, 0x1E), FA_RGB(0x14, 0x12, 0x11), (uint32_t)clamp(y, 0, 239) * 256u / 240u);
-}
-static const uint16_t FA_SILVER[5] = {FA_RGB(0xF4, 0xF4, 0xF2), FA_RGB(0x8D, 0x8D, 0x8B), FA_RGB(0xE2, 0xE2, 0xDF),
-                                      FA_RGB(0x6E, 0x6E, 0x6C), FA_RGB(0xCF, 0xCF, 0xCC)};
-static uint16_t fa_silver(uint32_t t)                    /* 0..255 along the gradient (stops .3 .55 .8) */
-{
-    static const uint8_t ST[5] = {0, 77, 140, 204, 255};
-    uint32_t i = 0;
-    while (i < 3u && t > ST[i + 1])
-        i++;
-    return fa_mix(FA_SILVER[i], FA_SILVER[i + 1], (t - ST[i]) * 256u / (uint32_t)(ST[i + 1] - ST[i]));
+    (void)y;
+    return FA_PAPER;
 }
 
-/* the angle of (dx, dy): 0..1023 for a turn, 0 up, clockwise (about 4 degrees at worst) */
-static uint32_t fa_ang(int32_t dx, int32_t dy)
-{
-    int32_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy, t, a;
-    if (!ax && !ay)
-        return 0;
-    if (ay >= ax) {                                       /* up / down sectors: 0 .. 128 from the vertical */
-        t = ax * 128 / ay;
-        a = t;
-        if (dy > 0)
-            a = 512 - a;                                  /* down: 512 - */
-    } else {
-        t = ay * 128 / ax;
-        a = 256 - t;                                      /* right: 256 - ; */
-        if (dy > 0)
-            a = 256 + t;
-    }
-    if (dx < 0)
-        a = 1024 - a;
-    return (uint32_t)a & 1023u;
-}
-
-/* the knob, baked once: shadow, the fluted skirt, the plate, the black ring, the brushed silver cap */
+/* Bake the instrument's flat dial once. Zero stays transparent. */
 static void fa_bake_knob(void)
 {
     int32_t x, y;
     for (y = 0; y < 38; y++)
         for (x = 0; x < 38; x++) {
-            int32_t dx = 2 * x + 1 - 38, dy = 2 * y + 1 - 38, r2 = dx * dx + dy * dy, sh2 = dx * dx + (dy - 2) * (dy - 2);
-            uint32_t ang = fa_ang(dx, dy), ph = (ang * 12u) & 1023u;
-            int32_t wob = (int32_t)(ph < 512u ? ph : 1023u - ph) * 3 / 512 - 1;   /* the 12 flutes: -1 .. +2 half pixels */
-            int32_t rs = 33 + wob;                                                 /* the skirt, in half pixels */
-            uint16_t c = 0;
-            if (sh2 <= (rs + 2) * (rs + 2))
-                c = FA_RGB(0x0B, 0x0A, 0x09);                                      /* the shadow */
-            if (r2 <= rs * rs) {
-                int32_t hx = dx + 7, hy = dy + 13, d2 = hx * hx + hy * hy;          /* the highlight, up and left */
-                uint32_t t = (uint32_t)clamp(d2 * 256 / (50 * 50), 0, 255);
-                c = fa_mix(FA_RGB(0x3D, 0x39, 0x35), FA_RGB(0x0C, 0x0B, 0x0A), t);
-                if (r2 > (rs - 2) * (rs - 2))
-                    c = FA_RGB(0x04, 0x04, 0x04);                                   /* its black edge */
-            }
-            if (r2 <= 28 * 28)
-                c = r2 > 26 * 26 ? FA_RGB(0x2B, 0x28, 0x25) : FA_RGB(0x0D, 0x0C, 0x0B);   /* the plate and its rim */
-            if (r2 <= 20 * 20)
-                c = FA_RGB(0x08, 0x08, 0x08);                                       /* the black ring */
-            if (r2 <= 19 * 19) {                                                    /* the silver cap */
-                uint32_t t = (uint32_t)clamp((dx + dy + 38) * 255 / 76, 0, 255), br = (ang * 28u * 4u) & 1023u;
-                c = fa_silver(t);
-                if (br < 40u && r2 > 3 * 3)
-                    c = fa_mix(c, 0, 40);                                           /* the brushing */
-                if (r2 > 17 * 17)
-                    c = fa_mix(c, 0xFFFF, 60);                                      /* the lit rim */
-            }
-            fa_knob_bmp[y * 38 + x] = c ? (uint16_t)(c | 0x0841u) : 0u;
+            int32_t dx = 2 * x + 1 - 38, dy = 2 * y + 1 - 38;
+            int32_t r2 = dx * dx + dy * dy;
+            fa_knob_bmp[y * 38 + x] = r2 <= 28 * 28 ? FA_SURFACE : r2 <= 33 * 33 ? FA_CR : 0;
         }
     fa_knob_ok = 1;
 }
@@ -257,7 +199,7 @@ static void fa_knob_col(uint32_t pg, uint32_t i, int32_t cx, int hot)
     a = (ratio < 0 ? 0 : ratio) * 270 / 1000 + 225;        /* the pointer: a dot between the cap and the skirt */
     {
         int32_t ai = a % 360 * 1024 / 360, px = cx + SINE[ai & 1023] * 12 / 32768, py = cy - SINE[(ai + 256) & 1023] * 12 / 32768;
-        cv_rect(px - 1, py - 1, 3, 3, FA_RGB(0xF6, 0xF1, 0xE3));
+        cv_rect(px - 1, py - 1, 3, 3, FA_CR);
     }
     fa_ctext(cx, 38 + dy + (pg == 1u && i < 3u ? 6 : 0), &AF_X, f->lb, lab);   /* OSC tab: OSC 1..3 labels 6 px lower */
     if (f->kind == FK_NAME && f->b == FN_RANGE) {
@@ -274,11 +216,11 @@ static void fa_switch(uint32_t pg, uint32_t ex, int32_t cx, int hot)
 {
     const fmgf_t *f = fmg_field(pg, 4u + ex);
     int on = fmg_sw_on(f), x = cx - 15, y = pg == 0u ? 154 : pg == 2u ? 136 : 163;   /* CTRL: higher, no ON / OFF under it (VOICES below); MIXER: raised */
-    uint16_t col = pg == 0u ? FA_RED : pg == 2u ? FA_BLUE : on ? FA_OR : FA_RGB(0xD9, 0xD2, 0xC0);
+    uint16_t col = pg == 0u ? FA_RED : pg == 2u ? FA_BLUE : on ? FA_OR : FA_CR;
     if (hot)
         cv_frame(x - 3, y - 3, 36, 20, FA_OR);
-    cv_rect(x, y, 31, 14, FA_RGB(0x4A, 0x44, 0x3D));
-    cv_rect(x + 1, y + 1, 29, 12, FA_RGB(0x0D, 0x0C, 0x0B));
+    cv_rect(x, y, 31, 14, FA_LINE);
+    cv_rect(x + 1, y + 1, 29, 12, FA_PAPER);
     cv_rect(on ? x + 15 : x + 2, y + 2, 14, 10, col);
     if (pg != 2u)                                          /* MIXER: the buttons have no name above them */
         fa_ctext(cx, pg == 0u ? 141 : 150, &AF_X, f->lb, hot ? FA_OR : FA_CR);
@@ -297,7 +239,7 @@ static void fa_lphp(int hot)
     if (hot)
         cv_frame(x - 3, y - 3, w + 6, h + 6, FA_OR);
     cv_rect(x, y, w, h, FA_RGB(0x4A, 0x44, 0x3D));
-    cv_rect(x + 1, y + 1, w - 2, h - 2, FA_RGB(0x0D, 0x0C, 0x0B));
+    cv_rect(x + 1, y + 1, w - 2, h - 2, FA_PAPER);
     cv_rect(on ? x + w / 2 : x + 2, y + 2, w / 2 - 2, h - 4, FA_RED);     /* the thumb is always red */
     fa_rtext(x - 4, ty, &AF_X, "LP", on ? FA_RGB(0x4A, 0x44, 0x3D) : FA_CR);     /* the chosen word light, the other dark, as MIX's ON / OFF */
     fa_ltext(x + w + 4, ty, &AF_X, "HP", on ? FA_CR : FA_RGB(0x4A, 0x44, 0x3D));
@@ -312,7 +254,7 @@ static void fa_filtmod(int hot)
     if (hot)
         cv_frame(x - 3, y - 3, w + 6, h + 6, FA_OR);
     cv_rect(x, y, w, h, FA_RGB(0x4A, 0x44, 0x3D));
-    cv_rect(x + 1, y + 1, w - 2, h - 2, FA_RGB(0x0D, 0x0C, 0x0B));
+    cv_rect(x + 1, y + 1, w - 2, h - 2, FA_PAPER);
     cv_rect(on ? x + w / 2 : x + 2, y + 2, w / 2 - 2, h - 4, FA_RED);
     fa_ltext(x + w + 4, y + (h - fa_cap_h(&AF_X)) / 2, &AF_X, on ? "ON" : "OFF", on ? FA_CR : FA_RGB(0x4A, 0x44, 0x3D));   /* the state, right of the box, as MIX's ON / OFF */
 }
@@ -324,8 +266,8 @@ static void fa_noise_btn(int32_t cx, int hot)
     int on = fmg_sw_on(f), x = cx - 15, y = 170;
     if (hot)
         cv_frame(x - 3, y - 3, 36, 20, FA_OR);
-    cv_rect(x, y, 31, 14, FA_RGB(0x4A, 0x44, 0x3D));
-    cv_rect(x + 1, y + 1, 29, 12, FA_RGB(0x0D, 0x0C, 0x0B));
+    cv_rect(x, y, 31, 14, FA_LINE);
+    cv_rect(x + 1, y + 1, 29, 12, FA_PAPER);
     cv_rect(on ? x + 15 : x + 2, y + 2, 14, 10, FA_BLUE);
     fa_ctext(cx, y + 19, &AF_X, on ? "PINK" : "WHITE", FA_CR);
 }
@@ -335,7 +277,7 @@ static void fa_voices(int hot)
 {
     int poly = TSEL->p[P_VOICE] == V_POLY;
     int32_t x = 60, y = 184, ty = y + 1 + (13 - AF_X_CAP_H) / 2 - AF_X_CAP_Y;   /* the cap height centred in the 13 rows */
-    const uint16_t dk = FA_RGB(0x0D, 0x0C, 0x0B), ink = FA_RGB(0x1A, 0x0F, 0x06), bg = FA_RGB(0xD9, 0xD2, 0xC0);   /* beige */
+    const uint16_t dk = FA_PAPER, ink = FA_SURFACE, bg = FA_CR;   /* beige */
     if (hot)
         cv_frame(x - 2, y - 2, 124, 19, bg);                 /* the cursor: a second beige border */
     cv_rect(x, y, 120, 15, bg);
@@ -426,7 +368,7 @@ static void fa_knob_mini(uint32_t pg, uint32_t i, int32_t cx, int32_t cy, int ho
     a = (ratio < 0 ? 0 : ratio) * 270 / 1000 + 225;
     {
         int32_t ai = a % 360 * 1024 / 360, px = cx + SINE[ai & 1023] * 12 / 32768, py = cy - SINE[(ai + 256) & 1023] * 12 / 32768;
-        cv_rect(px - 1, py - 1, 3, 3, FA_RGB(0xF6, 0xF1, 0xE3));
+        cv_rect(px - 1, py - 1, 3, 3, FA_CR);
     }
     fa_ctext(cx, 138, &AF_X, lb, hot ? FA_OR : FA_CR);
     if (f->kind != FK_NAME && (f->kind != FK_GLB || GP[f->a].fmt == F_PCT))
@@ -535,7 +477,7 @@ static void fa_pop_knob(uint32_t pg, uint32_t i, int32_t cx, int32_t cy, int hot
     a = (ratio < 0 ? 0 : ratio) * 270 / 1000 + 225;
     {
         int32_t ai = a % 360 * 1024 / 360, px = cx + SINE[ai & 1023] * 12 / 32768, py = cy - SINE[(ai + 256) & 1023] * 12 / 32768;
-        cv_rect(px - 1, py - 1, 3, 3, FA_RGB(0xF6, 0xF1, 0xE3));
+        cv_rect(px - 1, py - 1, 3, 3, FA_CR);
     }
     fa_ctext(cx, cy - 42, &AF_X, f->lb, hot ? FA_OR : FA_CR);
     if (f->kind == FK_PAR || (f->kind == FK_GLB && GP[f->a].fmt == F_PCT))
@@ -545,7 +487,7 @@ static void fa_pop_knob(uint32_t pg, uint32_t i, int32_t cx, int32_t cy, int hot
 static void fa_fx_dialog(void)
 {
     uint32_t pg = 7u + fmg_fx, i;
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     cv_rect(12, 42, 216, 164, FA_OR);
     cv_rect(14, 44, 212, 160, bgd);
     fa_ctext(120, 50, &AF_S, FMG_PAGE[pg].name, FA_CR);
@@ -699,7 +641,7 @@ static void fa_dialog(void)
 {
     uint32_t k = fa_sv_slot, i;
     char l[4];
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     cv_rect(10, 26, 220, 188, FA_OR);
     cv_rect(12, 28, 216, 184, bgd);
     fa_slot_num(l, k);
@@ -726,7 +668,7 @@ static void fa_dialog(void)
  * goes back to the name */
 static void fa_confirm_dialog(void)
 {
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     char l[4], nm[24];
     const aafont_t *f = &AF_L;
     uint32_t i;
@@ -760,7 +702,7 @@ static void fa_confirm_dialog(void)
  * (then the progress), SAVE on NO or a page button refuses */
 static void fa_restore_dialog(void)
 {
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     static const int32_t BX[2] = {34, 126};              /* NO, YES: the boxes */
     static const char *const BL[2] = {"NO", "YES"};
     uint32_t i;
@@ -821,14 +763,14 @@ static void fa_ar_turn(uint32_t row, int32_t s)
 static void fa_frame(const char *title)
 {
     cv_rect(10, 24, 220, 186, FA_OR);
-    cv_rect(12, 26, 216, 182, FA_RGB(0x1B, 0x19, 0x17));
+    cv_rect(12, 26, 216, 182, FA_SURFACE);
     fa_ctext(120, 36, &AF_M, title, FA_CR);
 }
 /* a line of a pop-up: the label on the left, the value on the right, the highlight under the chosen one */
 static void fa_line(int32_t y, const char *lb, const char *val, int hot)
 {
     if (hot)
-        cv_rect(16, y - 5, 208, 21, FA_RGB(0x2E, 0x28, 0x22));
+        cv_rect(16, y - 5, 208, 21, FA_TINT);
     fa_ltext(22, y, &AF_M, lb, hot ? FA_OR : FA_CR);
     fa_rtext(218, y, &AF_M, val, hot ? FA_OR : FA_CR);
 }
@@ -856,7 +798,7 @@ static uint8_t fa_cm_hot;                                 /* the last knob moved
 static uint32_t fa_cm_banner, fa_cm_hot_until;
 static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};
 static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
-#define FA_CM_BG FA_RGB(0x1B, 0x19, 0x17)
+#define FA_CM_BG FA_SURFACE
 
 static uint32_t fa_cm_values(void)
 {
@@ -980,10 +922,10 @@ static void fa_cm_draw(void)
     }
     for (i = 0; i < 6u; i++) {
         int on = (cm_mods >> i) & 1u;
-        uint16_t bg = on ? FA_OR : FA_RGB(0x2E, 0x28, 0x22);
+        uint16_t bg = on ? FA_OR : FA_TINT;
         int32_t x = 11 + (int32_t)i * 37;
         cv_rect(x, 196, 33, 22, bg);
-        fa_pc_text(x + 16, 203, &AF_S, FA_CM_TAG[i], on ? FA_CM_BG : FA_MU, bg);
+        fa_pc_text(x + 16, 203, &AF_S, FA_CM_TAG[i], on ? FA_SURFACE : FA_MU, bg);
     }
 
     i = cm_voicing > 0;
@@ -1097,7 +1039,7 @@ static void fa_tp_draw(void)
 {
     char b[8];
     cv_rect(26, 60, 188, 112, FA_OR);
-    cv_rect(28, 62, 184, 108, FA_RGB(0x1B, 0x19, 0x17));
+    cv_rect(28, 62, 184, 108, FA_SURFACE);
     fmt_int(b, song.g[G_BPM]);
     fa_ctext(120, 70, &AF_L, b, FA_OR);
     fa_ctext(120, 108, &AF_S, "BPM", FA_MU);
@@ -1203,7 +1145,7 @@ static void fa_seq_dialog(void)
 {
     const track_t *t = TSEL;
     uint32_t i, len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), now = song.playing ? t->seq_idx % len : 99u;
-    const uint16_t bg = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bg = FA_SURFACE;
     char b[16];
     uint32_t notes = 0;
     cv_rect(10, 0, 220, 240, FA_OR);
@@ -1212,16 +1154,17 @@ static void fa_seq_dialog(void)
         notes |= t->step[i].n;
     for (i = 0; i < NSTEP; i++) {
         int32_t x = 31 + (int32_t)(i % 8u) * SQ_PITCH, y = 10 + (int32_t)(i / 8u) * SQ_PITCH;
-        uint16_t c = FA_RGB(0x2A, 0x25, 0x20);            /* empty */
+        uint16_t c = FA_TINT;            /* empty */
         if (i == now)
             c = FA_OR;
         else if (i < len && t->step[i].n)
-            c = FA_RED;                                   /* recorded */
+            c = FA_CR;                                    /* recorded */
         else if (fa_sq_rec && i == fa_sq_cur && fa_sq_blink())
             c = FA_CR;                                    /* the next slot of the take */
         else if (i < len && (notes || fa_sq_cur))
-            c = FA_RGB(0x5A, 0x22, 0x1C);                 /* a rest of the take (SELECT, 1.22.0): a dark red */
-        cv_rrect(x, y, SQ_SIZE, SQ_SIZE, 4, c, bg);
+            c = FA_RULE;                                      /* a rest of the take */
+        cv_rrect(x, y, SQ_SIZE, SQ_SIZE, 4, FA_LINE, bg);
+        cv_rrect(x + 1, y + 1, SQ_SIZE - 2, SQ_SIZE - 2, 3, c, FA_LINE);
     }
     str_cpy(b, fa_sq_rec ? "REC" : song.playing ? "PLAY" : "STOP", 5);
     fa_ltext(20, 200, &AF_M, b, fa_sq_rec ? FA_RED : song.playing ? FA_OR : FA_MU);
@@ -1703,8 +1646,8 @@ static void fa_mon_dialog(void)
     fa_ctext(120, 190, &AF_S, FA_SEL ": SCROLL   " FA_ALG "/KEY: BACK", FA_MU);
 }
 
-/* SUPPORT FMINI-1!! (GLOBAL, row 5): a black screen with the Ko-fi QR code (25 x 25 modules, bit 24 = column 0) */
-static const uint32_t FA_KOFI_QR[25] = {0x1FD507Fu, 0x104F941u, 0x175CE5Du, 0x175D75Du, 0x175355Du, 0x1046941u, 0x1FD557Fu, 0x0005700u, 0x1E5799Du, 0x0D85AB2u, 0x11DF907u, 0x1EAC249u, 0x194D6B7u, 0x050B410u, 0x0B7E830u, 0x178A527u, 0x03755FAu, 0x001C71Cu, 0x1FC8F5Fu, 0x1046F1Bu, 0x1748DF1u, 0x1754193u, 0x175C666u, 0x105BCB3u, 0x1FD2283u};
+/* SUPPORT FMINI-1!! (GLOBAL, row 5): the Ko-fi QR code (25 x 25 modules, bit 24 = column 0) */
+#include "fmini_support_qr.h"
 /* the largest font whose text fits in 228 px (the screen is 240 wide) */
 static const aafont_t *fa_fit(const char *s)
 {
@@ -1724,7 +1667,7 @@ static const aafont_t *fa_fit(const char *s)
 static uint8_t fa_fr_yes;
 static void fa_fr_dialog(void)
 {
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     uint32_t i;
     static const int32_t BX[2] = {34, 126};              /* NO, YES: the boxes */
     static const char *const BL[2] = {"NO", "YES"};
@@ -1744,15 +1687,15 @@ static void fa_fr_dialog(void)
 
 static void fa_support_dialog(void)
 {
-    const int32_t qx = (240 - 83) / 2, qy = 100;          /* the code: 25 modules of 3 px and a 2-module quiet zone */
+    const int32_t qx = (240 - 99) / 2, qy = 87;          /* the code: 25 modules of 3 px and a 4-module quiet zone */
     const char *title = "Enjoying this software?", *body = "Support its development";
     const aafont_t *ft = fa_fit(title), *fb = fa_fit(body);
     int32_t r, c;
-    cv_rect(0, 0, 240, 240, FA_RGB(0, 0, 0));
+    cv_rect(0, 0, 240, 240, FA_PAPER);
     fa_ctext(120, 14, ft, title, FA_OR);
-    fa_ctext(120, 52, fb, body, FA_RGB(255, 255, 255));
-    fa_ctext(120, 52 + fa_cap_h(fb) + 6, fb, "with a donation.", FA_RGB(255, 255, 255));
-    cv_rect(qx, qy, 83, 83, FA_RGB(255, 255, 255));
+    fa_ctext(120, 52, fb, body, FA_CR);
+    fa_ctext(120, 52 + fa_cap_h(fb) + 6, fb, "with a donation.", FA_CR);
+    cv_rect(qx, qy, 99, 99, FA_RGB(255, 255, 255));
     for (r = 0; r < 25; r++) {
         c = 0;
         while (c < 25) {                                  /* one rectangle per run of dark modules */
@@ -1763,10 +1706,10 @@ static void fa_support_dialog(void)
             }
             while (c < 25 && ((FA_KOFI_QR[r] >> (24 - c)) & 1u))
                 c++;
-            cv_rect(qx + 6 + st * 3, qy + 6 + r * 3, (c - st) * 3, 3, FA_RGB(0, 0, 0));
+            cv_rect(qx + 12 + st * 3, qy + 12 + r * 3, (c - st) * 3, 3, FA_RGB(0, 0, 0));
         }
     }
-    fa_ctext(120, 190, fa_fit("ko-fi.com/ruppert"), "ko-fi.com/ruppert", FA_RGB(255, 255, 255));
+    fa_ctext(120, 190, fa_fit("ko-fi.com/glamcoder"), "ko-fi.com/glamcoder", FA_CR);
 }
 
 #if FELUCCA_BLE
@@ -1919,7 +1862,7 @@ static void fa_gl_dialog(void)
         fa_line(62 + 17 * FA_GL_PED, "PEDAL POLARITY", sus_rev ? "REVERSE" : "NORMAL", fa_gl_row == FA_GL_PED);
 #endif
         fa_line(62 + 17 * FA_GL_FR, "FACTORY RESET", ">", fa_gl_row == FA_GL_FR);
-        fa_line(62 + 17 * FA_GL_SUP, "SUPPORT FMINI-1", ">", fa_gl_row == FA_GL_SUP);
+        fa_line(62 + 17 * FA_GL_SUP, "SUPPORT FMINI-1 PRO", ">", fa_gl_row == FA_GL_SUP);
         fa_line(62 + 17 * FA_GL_ABT, "ABOUT", ">", fa_gl_row == FA_GL_ABT);
         fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
     } else if (fa_gl == 4u) {                             /* MIDI SETTINGS: the MIDI options, one folder down */
@@ -1985,7 +1928,7 @@ static void fa_gl_dialog(void)
             else
                 str_cpy(cc, "OFF", 4);
             if (hot)
-                cv_rect(16, y - 4, 204, 20, FA_RGB(0x2E, 0x28, 0x22));
+                cv_rect(16, y - 4, 204, 20, FA_TINT);
             fa_ltext(20, y + 3, &AF_X, tag, FA_MU);
             fa_ltext(54, y, &AF_M, nm, hot ? FA_OR : FA_CR);
             fa_rtext(214, y, &AF_M, cc, hot ? FA_OR : FA_CR);
@@ -1996,7 +1939,7 @@ static void fa_gl_dialog(void)
             if (thumb < 12)
                 thumb = 12;
             at = (FA_NCC > 6u) ? (int32_t)top * (th - thumb) / (int32_t)(FA_NCC - 6u) : 0;
-            cv_rect(223, ty, 3, th, FA_RGB(0x2A, 0x25, 0x20));
+            cv_rect(223, ty, 3, th, FA_TINT);
             cv_rect(223, ty + at, 3, thumb, FA_CR);
         }
         fa_ctext(120, 190, &AF_S, "MIDI LEARN: SEND A CC   " FA_ALG " = CC", FA_OR);
@@ -2033,7 +1976,7 @@ static void fa_pp_draw(void)
     if (text_w(&AF_L, nm) > 204)
         f = &AF_M;
     cv_rect(12, 70, 216, 100, FA_OR);
-    cv_rect(14, 72, 212, 96, FA_RGB(0x1B, 0x19, 0x17));
+    cv_rect(14, 72, 212, 96, FA_SURFACE);
     fa_ctext(120, 84, &AF_L, num, FA_OR);
     fa_ctext(120, 126, f, nm, FA_CR);
 }
@@ -2054,7 +1997,7 @@ static void fa_cpu_watch(void)
 static void fa_cpu_draw(void)
 {
     cv_rect(20, 96, 200, 26, FA_OR);
-    cv_rect(22, 98, 196, 22, FA_RGB(0x1B, 0x19, 0x17));
+    cv_rect(22, 98, 196, 22, FA_SURFACE);
     fa_ctext(120, 102, &AF_M, "Warning: CPU High", FA_OR);
 }
 /* every frame: a new preset (PRESETS, a Program Change, a saved one loaded) is shown in the pop-up; 1 = it changed now
@@ -2101,7 +2044,7 @@ static uint32_t fa_batt(void)
 static void fa_battery(int32_t xr, int32_t y)
 {
     uint32_t st = fa_batt(), bars = st & 7u, i;
-    uint16_t bg = fa_bg(y + 4), ink = st & 8u ? FA_RED : FA_RGB(0xD9, 0xD2, 0xC0), lit = st & 8u ? FA_RED : FA_CR;
+    uint16_t bg = fa_bg(y + 4), ink = st & 8u ? FA_RED : FA_CR, lit = st & 8u ? FA_RED : FA_CR;
     int32_t x = xr - 25;
     cv_rect(x, y, 23, 10, ink);                              /* the outline: a 23 x 10 body and a 2 x 4 nub */
     cv_rect(x + 1, y + 1, 21, 8, bg);
@@ -2111,7 +2054,7 @@ static void fa_battery(int32_t xr, int32_t y)
     if (st & 16u) {                                          /* the bolt over the bars: rows of {y, x0, x1} in the body, a dark edge, then an orange core */
         static const uint8_t R[7][3] = {{1, 12, 13}, {2, 11, 12}, {3, 10, 11}, {4, 9, 12}, {5, 10, 11}, {6, 9, 10}, {7, 8, 9}};
         for (i = 0; i < 7u; i++)
-            cv_rect(x + (int32_t)R[i][1] - 1, y + (int32_t)R[i][0], (int32_t)(R[i][2] - R[i][1]) + 3, 1, FA_RGB(0x0E, 0x0D, 0x0C));
+            cv_rect(x + (int32_t)R[i][1] - 1, y + (int32_t)R[i][0], (int32_t)(R[i][2] - R[i][1]) + 3, 1, FA_SURFACE);
         for (i = 0; i < 7u; i++)
             cv_rect(x + (int32_t)R[i][1], y + (int32_t)R[i][0], (int32_t)(R[i][2] - R[i][1]) + 1, 1, FA_OR);
     }
@@ -2125,48 +2068,30 @@ static void fa_page_draw(void)
         ex = 4u;
     if (pg == 2u && ex > 4u)                                 /* MIXER: the fifth is the noise colour, drawn under NOISE */
         ex = 4u;
-    int32_t x;
-    cv_rect(8, 0, 224, 240, fa_bg(0));                       /* the panel: the gradient in 20 bands */
-    for (i = 0; i < 20u; i++)
-        cv_rect(8, (int32_t)i * 12, 224, 12, fa_bg((int32_t)i * 12 + 6));
-    for (x = 0; x < 8; x++) {                                /* the wood sides: a horizontal gradient and the grain */
-        uint16_t w = x < 4 ? fa_mix(FA_RGB(0x4E, 0x2B, 0x14), FA_RGB(0x8A, 0x54, 0x30), (uint32_t)x * 64u)
-                           : fa_mix(FA_RGB(0x8A, 0x54, 0x30), FA_RGB(0x5C, 0x33, 0x19), (uint32_t)(x - 4) * 64u);
-        cv_rect(x, 0, 1, 240, w);
-        cv_rect(232 + x, 0, 1, 240, w);
+    cv_rect(0, 0, 240, 240, FA_PAPER);
+    cv_rect(8, 21, 224, 1, FA_LINE);
+    for (i = 0; i < 4u; i++) {
+        cv_rect(15 + (3 - (int32_t)i) / 2, 5 + (int32_t)i, 13, 1, FA_OR);
+        cv_rect(11 + (3 - (int32_t)i) / 2, 10 + (int32_t)i, 13, 1, FA_RED);
     }
-    for (i = 1; i < 240u; i += 7u) {
-        cv_rect(0, (int32_t)i, 8, 1, FA_RGB(0x3A, 0x1C, 0x0B));
-        cv_rect(232, (int32_t)i, 8, 1, FA_RGB(0x3A, 0x1C, 0x0B));
-        cv_rect(0, (int32_t)i + 3, 8, 1, FA_RGB(0x42, 0x20, 0x0D));
-        cv_rect(232, (int32_t)i + 3, 8, 1, FA_RGB(0x42, 0x20, 0x0D));
-    }
-    cv_rect(8, 0, 224, 22, FA_RGB(0x0E, 0x0D, 0x0C));        /* the header: the name and the seven tabs */
-    {                                                    /* the logo as on the splash: FM and 1 orange, ini- cream */
-        int32_t lx = 12;
-        cv_text_on(lx, 3, &AF_S, "FM", FA_OR, FA_RGB(0x0E, 0x0D, 0x0C));
-        lx += text_w(&AF_S, "FM");
-        cv_text_on(lx, 3, &AF_S, "ini-", FA_CR, FA_RGB(0x0E, 0x0D, 0x0C));
-        lx += text_w(&AF_S, "ini-");
-        cv_text_on(lx, 3, &AF_S, "1", FA_OR, FA_RGB(0x0E, 0x0D, 0x0C));
-    }
+    cv_text_on(33, 3, &AF_X, "PRO", FA_CR, FA_PAPER);
     {
         static const uint8_t TW[FA_NPAGE] = {24, 22, 20, 22, 30, 30, 18};
         int32_t tx = 60;
         for (i = 0; i < FA_NPAGE; i++) {
-            uint16_t bgc = i == pg ? FA_OR : FA_RGB(0x1E, 0x1B, 0x19);
+            uint16_t bgc = i == pg ? FA_OR : FA_TINT;
             cv_rect(tx, 2, TW[i] - 1, 18, bgc);
             cv_text_on(tx + (TW[i] - 1) / 2 - text_w(&AF_X, FA_TAB[i]) / 2, 11 - AF_X_CAP_Y - AF_X_CAP_H / 2 + 1, &AF_X,
-                       FA_TAB[i], i == pg ? FA_RGB(0x1A, 0x0F, 0x06) : FA_MU, bgc);
+                       FA_TAB[i], i == pg ? FA_SURFACE : FA_MU, bgc);
             tx += TW[i];
         }
     }
     cv_rect(14, 30, 212, 1, FA_RULE);                         /* the section title on its rule */
     {
         int32_t w = text_w(&AF_S, FMG_PAGE[pg].name) + 14;
-        cv_rect(120 - w / 2, 24, w, 13, FA_RGB(0x1B, 0x19, 0x17));
+        cv_rect(120 - w / 2, 24, w, 13, FA_SURFACE);
         cv_text_on(120 - text_w(&AF_S, FMG_PAGE[pg].name) / 2, 24 - AF_S_CAP_Y + 2, &AF_S, FMG_PAGE[pg].name, FA_CR,
-                   FA_RGB(0x1B, 0x19, 0x17));
+                   FA_SURFACE);
     }
     for (i = 0; i < 4u; i++)
         fa_knob_col(pg, i, 36 + (int32_t)i * 56, cur == i);
@@ -2230,7 +2155,7 @@ static void fa_scene(void)
     else if (fa_msg_on()) {
         int32_t mw = text_w(&AF_M, fa_msg) + 20;
         cv_rect(120 - mw / 2, 96, mw, 26, FA_OR);
-        cv_rect(120 - mw / 2 + 2, 98, mw - 4, 22, FA_RGB(0x1B, 0x19, 0x17));
+        cv_rect(120 - mw / 2 + 2, 98, mw - 4, 22, FA_SURFACE);
         fa_ctext(120, 102, &AF_M, fa_msg, FA_OR);
     }
     if (fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK)
@@ -2307,6 +2232,7 @@ static uint32_t fa_signature(void)
 }
 
 static void fa_splash(void);
+static void fa_about(void);
 #ifdef FMINI_DIAG
 /* diagnostic build: the bend's path at the last note-on (the wheel's message count and value, the note's bend, its target, the voice's bend) */
 static void fa_cat(char *d, const char *s)
@@ -2320,7 +2246,7 @@ static void fa_cat(char *d, const char *s)
 static void fa_diag(void)
 {
     char b[40], t[16];
-    const uint16_t bgd = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bgd = FA_SURFACE;
     cv_rect(6, 14, 228, 212, FA_OR);
     cv_rect(8, 16, 224, 208, bgd);
     fa_pc_text(120, 24, &AF_M, "BEND - DIAGNOSTICO", FA_CR, bgd);
@@ -2415,7 +2341,7 @@ static void fa_bp_show(const char *l1, const char *l2, int dflt)
 }
 static void fa_bp_draw(void)
 {
-    const uint16_t bg = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bg = FA_SURFACE;
     int32_t w1, w2, w;
     if (!fa_bp_on())
         return;
@@ -2437,7 +2363,7 @@ static void fa_bp_draw(void)
 }
 static void fa_mv_draw(void)
 {
-    const uint16_t bg = FA_RGB(0x1B, 0x19, 0x17);
+    const uint16_t bg = FA_SURFACE;
     uint32_t v = fa_mv_val();
     char b[8];
     if (!fa_mv_on())
@@ -2470,12 +2396,12 @@ static void fa_draw(void)
     fa_sig_prev = sig;
     ui.force = 0;
     fmg_force_page = (int8_t)fa_page;
-    if (fa_gl == 3u) {                                    /* ABOUT: the splash, the version bottom right */
-        fa_splash();
+    if (fa_gl == 3u) {                                    /* ABOUT: project information and credits */
+        fa_about();
         return;
     }
     for (band = 0; band < 2u; band++) {
-        cv_begin(240, 120, FA_RGB(0x17, 0x15, 0x13));
+        cv_begin(240, 120, FA_PAPER);
         cv_oy = -(int32_t)band * 120;
         cv_cy0 = 0;
         fa_scene();
@@ -2492,7 +2418,7 @@ static void fa_draw(void)
 }
 
 #include "fmini_splash.h"
-static void fa_splash(void)                              /* the picture (assets/fmini-splash.png), the version bottom right: power-on (3 s, main.c) and ABOUT */
+static void fa_splash(void)                              /* Lunar Console artwork with the live version number at power-on. */
 {
     uint32_t band, x, y;
     for (band = 0; band < 2u; band++) {
@@ -2501,7 +2427,26 @@ static void fa_splash(void)                              /* the picture (assets/
         for (y = band * 120u; y < band * 120u + 120u; y++)
             for (x = 0; x < 240u; x++)
                 cv_pset((int32_t)x, (int32_t)y, FMINI_SPLASH_PAL[FMINI_SPLASH[y * 240u + x]]);
-        cv_text_on(232 - text_w(&AF_S, FMINI_VERSION), 220, &AF_S, FMINI_VERSION, FA_CR, 0);
+        cv_text_on(232 - text_w(&AF_S, FMINI_VERSION), 220, &AF_S, FMINI_VERSION, FA_CR, FA_PAPER);
+        cv_oy = 0;
+        cv_blit(0, band * 120u);
+    }
+}
+
+static void fa_about(void)
+{
+    uint32_t band;
+    for (band = 0; band < 2u; band++) {
+        cv_begin(240, 120, FA_PAPER);
+        cv_oy = -(int32_t)band * 120;
+        fa_ctext(120, 25, &AF_N, "Fmini-1 Pro", FA_OR);
+        fa_ctext(120, 65, &AF_M, "Georgiy Mogelashvili", FA_CR);
+        fa_ctext(120, 85, &AF_S, "@glamcoder", FA_CR);
+        cv_rect(22, 116, 196, 1, FA_RULE);
+        fa_ctext(120, 132, &AF_S, "FMini-1 by Guilherme Ruppert", FA_CR);
+        fa_ctext(120, 156, &AF_S, "Felucca by Leo Kuroshita", FA_CR);
+        fa_ctext(120, 179, &AF_S, "GPL-3.0-only", FA_CR);
+        fa_ctext(120, 216, &AF_S, FMINI_VERSION, FA_OR);
         cv_oy = 0;
         cv_blit(0, band * 120u);
     }

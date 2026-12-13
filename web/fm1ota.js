@@ -33,7 +33,17 @@ const sleep = (ms) => new Promise((r) => {
 const IS_OTA = (id) => /^ota-/i.test(id.model);
 // two models ("ota-" aside) are exactly the same: a package installs only on its own model (the SMK-37 Pro,
 // SMK-37 Elite and MKE-P37 builds each on their own model, never an FM-1 and an SMK)
-export const sameModel = (a, b) => a.replace(/^ota-/i, "") === b.replace(/^ota-/i, "");
+const PRO_MODELS = Object.freeze({
+  "Fmini1Pro-FM1": "FM-1",
+  "Fmini1Pro-S37P": "SMK-37 Pro",
+  "Fmini1Pro-S37E": "SMK-37 Elite",
+  "Fmini1Pro-P37": "MKE-P37",
+});
+export function hardwareModel(name) {
+  const model = name.replace(/^ota-/i, "");
+  return Object.hasOwn(PRO_MODELS, model) ? PRO_MODELS[model] : model;
+}
+export const sameModel = (a, b) => hardwareModel(a) === hardwareModel(b);
 
 // errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
 // mismatch (detail: the identity the device reports), badreq
@@ -208,13 +218,13 @@ export class Updater {
     if (!s1.finished) throw fail(s1.lost ? "lost" : "stopped", `the device ${s1.lost ? "was disconnected" : "stopped"} after ${s1.served} requests: nothing was written`);
     step("loader");
     await sleep(3000);
-    const ota = await this.waitFor((id) => id.model === "ota-" + model, 30000);
+    const ota = await this.waitFor((id) => IS_OTA(id) && sameModel(id.model, model), 30000);
     if (!ota) throw fail("noloader", "the update loader did not appear. Replug the USB cable and press Install again: the device stays in update mode until it is finished.");
     const s2 = await this.write(ota, image, step);
     if (!s2.finished) throw fail(s2.lost ? "lost" : "stopped", `the loader ${s2.lost ? "was disconnected" : "stopped"} after ${s2.served} requests. Replug and press Install again to resume.`);
     step("reboot");
     await sleep(3000);
-    const back = await this.waitFor((id) => !IS_OTA(id), 40000);
+    const back = await this.waitFor((id) => !IS_OTA(id) && sameModel(id.model, model), 40000);
     if (!back) throw fail("noreturn", "the device did not come back: power-cycle it");
     back.link.close();
     if (back.id.text !== product) throw fail("mismatch", `installed, but the device reports ${back.id.text}`, back.id.text);

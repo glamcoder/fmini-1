@@ -1,5 +1,7 @@
+# Fmini-1 Pro
+
 <p align="center">
-  <img src="assets/readme/banner.png" alt="FMini-1 by Ruppert" width="100%">
+  <img src="assets/readme/banner.png" alt="Fmini-1 Pro" width="100%">
 </p>
 
 <p align="center">
@@ -7,11 +9,7 @@
 </p>
 
 <p align="center">
-  <video src="docs/fmini-ad.mp4" poster="docs/fmini-ad-poster.jpg" controls width="100%"></video>
-</p>
-
-<p align="center">
-  <a href="docs/fmini-ad.mp4">▶ Watch the video (30 s)</a> · <a href="https://fmini1.glamcoder.org/emu/">🎹 Try FMini-1 in your browser</a> · <a href="https://fmini1.glamcoder.org/editor/">🎛 Patch editor</a>
+  <a href="https://fmini1-pro.glamcoder.org/emu/">🎹 Try Fmini-1 Pro in your browser</a> · <a href="https://fmini1-pro.glamcoder.org/editor/">🎛 Patch editor</a>
 </p>
 
 ## 1. Screenshots
@@ -32,7 +30,9 @@
 
 ## 2. Installation
 
-Official site: <https://fmini1.glamcoder.org/> (with Web Installer)
+See the [1.0.0 release notes](docs/release-1.0.0.md) for the package names and upgrade information.
+
+Official site: <https://fmini1-pro.glamcoder.org/> (with Web Installer)
 
 Supports the new FM-1 versions (with the UC25HQ80 flash chip).
 
@@ -54,7 +54,7 @@ plays back as successive notes. See the [FM-1 manual](docs/manual/fm1/index.html
 
 ## 4. Credits
 
-FMini-1 was made by Guilherme Ruppert. It is inspired and partially based on the [Felucca](https://github.com/hugelton/Felucca) project by Leo Kuroshita (Hügelton Instruments).
+Fmini-1 Pro is authored and maintained by [Georgiy Mogelashvili (@glamcoder)](https://github.com/glamcoder). It builds on [FMini-1 by Guilherme Ruppert](https://github.com/ruppert/fmini-1) and [Felucca by Leo Kuroshita and Hügelton Instruments](https://github.com/hugelton/Felucca). See [Credits](CREDITS.md) and [Licensing](LICENSING.md).
 
 **AI disclaimer:** this project was developed with the assistance of [Claude](https://claude.ai), an AI model by Anthropic.
 

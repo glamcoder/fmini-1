@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-FMini-1: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
-by Leo Kuroshita). Author of the fork: Guilherme Ruppert. Repository: <https://github.com/ruppert/fmini-1>. Site, installer,
-patch editor and browser emulator: <https://ruppert.github.io/fmini-1/>.
+Fmini-1 Pro: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
+by Leo Kuroshita). Author of the fork: Guilherme Ruppert. Repository: <https://github.com/glamcoder/fmini-1-pro>. Site, installer,
+patch editor and browser emulator: <https://fmini1-pro.glamcoder.org/>.
 
 The long guide is [DEVELOPING.md](DEVELOPING.md) (architecture, the filter, presets, editor, tests, release, and how to start a
 new firmware from this base). Read it before changing the engine, the UI or the tests. [BUILDING.md](BUILDING.md) is the
@@ -25,15 +25,15 @@ toolchain setup.
 
 ```
 export JIELI_TOOLCHAIN=<dir with pi32v2/bin/clang>   AC79_SDK=<AC79 SDK checkout with cpu/wl82/tools/uboot.boot>
-./build.sh                                  # build/fmini-1-fm1-<version>.bin, build/loader/ota.bin, build/fmini-1-fm1-<version>.fwsc (~30 s)
+./build.sh                                  # build/fmini-1-pro-fm1-<version>.bin, build/loader/ota.bin, build/fmini-1-pro-fm1-<version>.fwsc (~30 s)
 sh tests/run_tests.sh > /tmp/tests.log 2>&1 # the whole host suite, 20-30 minutes; run it in the background
 python3 tools/fmini_filter.py                # regenerate firmware/src/eng_fmini_filter.h (filter laws and tables)
 python3 tools/gen_fmini_presets.py           # regenerate firmware/src/eng_fmini_presets.h from tools/fmini_bank.py
 python3 tools/preset_lab.py --wasm docs/emu/felucca.wasm --out DIR     # render and measure the 200 factory patches
-BOARD=smk37 [MODEL=elite|mke] ./build.sh   # build/fmini-1-smk37[-elite|-mke]-<version>.fwsc (the SMK-37's three models)
+BOARD=smk37 [MODEL=elite|mke] ./build.sh   # build/fmini-1-pro-smk37[-elite|-mke]-<version>.fwsc (the SMK-37's three models)
 WASI_SDK=<wasi-sdk-25.0 dir> sh web/emu/build_wasi.sh                    # docs/emu (the FM-1 browser emulator)
 SMK=1 WASI_SDK=<wasi-sdk-25.0 dir> sh web/emu/build_wasi.sh              # docs/emu/smk (the SMK-37 browser emulator)
-python3 web/make_fmini_installer.py build/fmini-1-fm1-<version>.fwsc docs/index.html X.Y.Z  # the site and installer (docs/index.html);
+python3 web/make_fmini_installer.py build/fmini-1-pro-fm1-<version>.fwsc docs/index.html X.Y.Z  # the site and installer (docs/index.html);
                                              # it embeds the FM-1 package and the three SMK-37 ones of the same version from build/
 ```
 

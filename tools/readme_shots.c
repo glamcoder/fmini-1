@@ -55,6 +55,9 @@ int main(int argc, char **argv)
     song.g[G_BPM] = 120;                               /* the tempo the ARP and the SEQ show */
     fa_splash();
     shot("splash");
+    fa_gl = 3u; redraw(); shot("about");
+    fa_gl = 6u; redraw(); shot("support");
+    fa_gl = 0u;
     page(0, "ctrl");
     page(1, "osc");
     page(2, "mix");
