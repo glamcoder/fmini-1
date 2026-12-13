@@ -2250,7 +2250,8 @@ static uint32_t fa_signature(void)
         h = (h ^ cm_mods ^ (uint32_t)chord_last[0].gen << 6 ^ fa_cm_hot_knob() << 14 ^
              (uint32_t)fa_cm_banner_on() << 17) * 16777619u;
 #ifndef FMINI_DIAG
-        if (!fa_cm_popup() && !fa_msg_on() && !fa_pp_on() && !fa_cpu_on())
+        /* ARP and SEQ leave chord buttons active, but their values still need to redraw. */
+        if (!fa_cm_popup() && !fa_ar && !fa_sq && !fa_sc && !fa_msg_on() && !fa_pp_on() && !fa_cpu_on())
             return h;
 #endif
     }

@@ -782,6 +782,11 @@ int main(int argc, char **argv)
         CM_DOWN(B_ARP);                                   /* ARP over the mode: its pop-up, the chord buttons back to theirs */
         CM_UP(B_ARP);
         if (!cm_on || !fa_ar) { printf("chord mode: ARP pop-up (on %d pop %d)\n", cm_on, fa_ar); return 1; }
+        {   /* an ARP knob must still redraw while the chord screen is behind it */
+            uint32_t sig = fa_signature();
+            fturn(EN_K2, 1);
+            if (fa_signature() == sig) { printf("chord mode: ARP setting did not redraw\n"); return 1; }
+        }
         CM_DOWN(B_FX);                                    /* the ARP pop-up does not own the upper row: a chord button, the pop-up stays */
         if (cm_mods != 1u || !fa_ar) { printf("chord mode: a chord button with the ARP pop-up open (mods %u pop %d)\n", cm_mods, fa_ar); return 1; }
         CM_UP(B_FX);
@@ -795,8 +800,17 @@ int main(int argc, char **argv)
         key_up(7);
         CM_UP(B_LFO);
         fpress(B_REC);                                    /* disarmed again */
-        fa_sq = 0;
-        fa_sq_rec = 0;
+        fhold(B_SEQ);                                     /* the grid's settings own the knobs */
+        if (!fa_sc) { printf("chord mode: no SEQ settings\n"); return 1; }
+        {
+            uint32_t sig = fa_signature();
+            fturn(EN_SELECT, 1);
+            if (fa_signature() == sig) { printf("chord mode: SEQ setting did not redraw\n"); return 1; }
+        }
+        CM_DOWN(B_FX);
+        if (!fa_sc || cm_mods != CM_MAJ) { printf("chord mode: SEQ settings ate a chord button\n"); return 1; }
+        CM_UP(B_FX);
+        fa_sc = 0;
         t->p[P_AMODE] = 0;
         CM_DOWN(B_FX);
         key_down(7);
