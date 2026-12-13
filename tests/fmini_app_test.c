@@ -612,6 +612,84 @@ int main(int argc, char **argv)
         midi_event(0xB0u, 0, 1, 0);
         if (trk[0].mw != 0) { printf("mod wheel back\n"); return 1; }
     }
+    {   /* CHORD MODE (#5): HOME+ARP in (either first), HOME out, the upper row as chord buttons, the knobs */
+        track_t *t = &trk[0];
+        uint32_t i, pg;
+#define CM_DOWN(l) do { fm1_in.buttons |= 1u << panel.btn[l]; host_pressed |= 1u << panel.btn[l]; fframe(); } while (0)
+#define CM_LIT(l) ((fm1_led[led_pos[panel.btn[l]] >> 3] >> (led_pos[panel.btn[l]] & 7u)) & 1u)
+#define CM_UP(l) do { fm1_in.buttons &= ~(1u << panel.btn[l]); fframe(); } while (0)
+        panel_init();
+        fa_init();
+        t->p[P_AMODE] = 0; t->p[P_VOICE] = V_MONO; t->p[P_SCALE] = 0; t->p[P_ROOT] = 0;
+        fa_ar = 0; cm_on = 0; cm_mods = 0; cm_voicing = 0; cm_strum = 0;
+        fa_goto(1);
+        fframes(32);
+        CM_DOWN(B_HOME);
+        CM_DOWN(B_ARP);
+        CM_UP(B_ARP);
+        CM_UP(B_HOME);
+        if (!cm_on || t->p[P_VOICE] != V_POLY || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: HOME then ARP (on %d voice %d arp %d)\n", cm_on, t->p[P_VOICE], t->p[P_AMODE]); return 1; }
+        ui.force = 1; fa_draw(); dump(dir, 140);         /* (the entry banner) */
+        fframes(900);
+        pg = fa_page;                                     /* (HOME pressed first went to FILT: the page the buttons must leave alone) */
+        fa_leds();
+        if (!CM_LIT(B_HOME)) { printf("chord mode: HOME not lit\n"); return 1; }
+        for (i = 0; i < 6u; i++) {                       /* each upper-row button: its chord, no page, no pop-up */
+            static const uint8_t BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};
+            static const uint8_t N[6] = {3, 3, 4, 4, 4, 3};
+            CM_DOWN(BTN[i]);
+            fa_leds();
+            if (cm_mods != 1u << i || fa_page != pg || fa_gl || fa_ar || fmg_fx || !CM_LIT(BTN[i])) { printf("chord mode: button %u mods %u page %u gl %u fx %u\n", i, cm_mods, fa_page, fa_gl, fmg_fx); return 1; }
+            key_down(7);
+            if (kb_chn[7] != N[i]) { printf("chord mode: button %u made %u notes\n", i, kb_chn[7]); return 1; }
+            key_up(7);
+            CM_UP(BTN[i]);
+            if (cm_mods) { printf("chord mode: mods stay (%u)\n", cm_mods); return 1; }
+        }
+        CM_DOWN(B_FX);                                    /* a chord held, a second button later: that key keeps its chord */
+        key_down(7);
+        CM_DOWN(B_LFO);
+        if (kb_chn[7] != 3u || cm_mods != 9u) { printf("chord mode: pair (%u notes, mods %u)\n", kb_chn[7], cm_mods); return 1; }
+        ui.force = 1; fa_draw(); dump(dir, 141);         /* (a chord and two buttons held) */
+        key_up(7);
+        CM_UP(B_FX); CM_UP(B_LFO);
+        fturn(EN_K1, 3);                                  /* KEY, SCALE, VOICING (K3 and ALGORITHM), STRUM */
+        fturn(EN_K2, 2);
+        fturn(EN_K3, 2);
+        fturn(EN_ALGO, -1);
+        fturn(EN_K4, 20);
+        if (t->p[P_ROOT] != 3 || t->p[P_SCALE] != 2 || cm_voicing != 1 || cm_strum != 8) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
+        fturn(EN_SELECT, 1);
+        if (fa_page != pg) { printf("chord mode: SELECT moved the page\n"); return 1; }
+        CM_DOWN(B_ARP);                                   /* ARP over the mode: its pop-up, the chord buttons back to theirs */
+        CM_UP(B_ARP);
+        if (!cm_on || !fa_ar) { printf("chord mode: ARP pop-up (on %d pop %d)\n", cm_on, fa_ar); return 1; }
+        CM_DOWN(B_FX);                                    /* with a pop-up open a page button does what it did: it closes it, no chord */
+        if (cm_mods || fa_ar) { printf("chord mode: a chord button with the pop-up open\n"); return 1; }
+        CM_UP(B_FX);
+        CM_DOWN(B_FX);                                    /* and the next press is a chord button again */
+        if (cm_mods != 1u) { printf("chord mode: chord button after the pop-up (%u)\n", cm_mods); return 1; }
+        CM_UP(B_FX);
+        t->p[P_AMODE] = 0;
+        CM_DOWN(B_HOME);                                  /* HOME: out, the pop-up closed, the page and the voice back */
+        CM_UP(B_HOME);
+        if (cm_on || fa_ar || fa_page != 1u || t->p[P_VOICE] != V_MONO || cm_mods) { printf("chord mode: HOME out (on %d page %u voice %d)\n", cm_on, fa_page, t->p[P_VOICE]); return 1; }
+        CM_DOWN(B_ARP);                                   /* ARP first, then HOME: the same, and ARP's tap is spent */
+        CM_DOWN(B_HOME);
+        CM_UP(B_HOME);
+        CM_UP(B_ARP);
+        if (!cm_on || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: ARP then HOME (on %d arp %d)\n", cm_on, t->p[P_AMODE]); return 1; }
+        t->p[P_VOICE] = V_LEGATO;                         /* a preset load in the mode brings its voice mode: kept for the exit */
+        fframe();
+        if (t->p[P_VOICE] != V_POLY) { printf("chord mode: voice not forced\n"); return 1; }
+        CM_DOWN(B_HOME);
+        CM_UP(B_HOME);
+        if (cm_on || t->p[P_VOICE] != V_MONO) { printf("chord mode: exit voice %d\n", t->p[P_VOICE]); return 1; }   /* (LEGATO plays MONO here) */
+        t->p[P_SCALE] = 0; t->p[P_ROOT] = 0; cm_voicing = 0; cm_strum = 0;
+#undef CM_DOWN
+#undef CM_UP
+#undef CM_LIT
+    }
     {   /* buttons: ARP tap / hold, SEQ + REC + PLAY, the lit keys, GLO fixes */
         panel_init();
         uint32_t sig, k, i;

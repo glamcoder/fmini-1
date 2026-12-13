@@ -849,6 +849,94 @@ static void fa_ar_dialog(void)
     fa_ctext(120, 196, &AF_S, FA_SEL "  " FA_ALG "  " FA_K14 "  ARP=CLOSE", FA_MU);
 }
 
+#if !BOARD_SMK37
+/* CHORD MODE (chord.c, issue #3): HOME+ARP in, HOME out. FX SEL ENV LFO EDIT GLO are the chord buttons MAJ MIN 7 MAJ7 MIN7 SUS
+ * while no pop-up is open (chord.c cm_mods reads them when a key goes down); KNOB 1..4 are KEY, SCALE, VOICING, STRUM,
+ * ALGORITHM turns VOICING too, PRESETS still changes the sound. The mode is POLY (a MONO preset's voice is kept and comes
+ * back on exit) and is never saved. Its screen is the first draft of step 3 (#6) */
+static uint8_t fa_cm_prev = 3u;                           /* the page before the mode: HOME goes back to it */
+static int16_t fa_cm_voice;                               /* the voice mode the preset has (the mode plays POLY) */
+static uint32_t fa_cm_banner;                             /* the entry banner shows until this ms */
+static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};   /* CM_MAJ .. CM_SUS, bit 0..5 */
+static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
+#define FA_CM_BG FA_RGB(0x1B, 0x19, 0x17)
+
+static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM: k = 2) */
+{
+    track_t *t = TSEL;
+    switch (k) {
+    case 0:
+        t->p[P_ROOT] = (int16_t)(((t->p[P_ROOT] + s) % 12 + 12) % 12);
+        break;
+    case 1:
+        t->p[P_SCALE] = (int16_t)clamp(t->p[P_SCALE] + s, 0, TP[P_SCALE].max);
+        break;
+    case 2:
+        cm_voicing = (int8_t)clamp(cm_voicing + s, -6, 6);
+        break;
+    default:
+        cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, 8);
+        break;
+    }
+}
+
+static void fa_cm_draw(void)
+{
+    const track_t *t = TSEL;
+    char b[32], v[16];
+    const char *un;
+    uint32_t i, n = chord_last[0].n;
+    cv_rect(8, 0, 224, 240, FA_CM_BG);
+    param_format(track_desc(t, P_SCALE), t->p[P_SCALE], v, &un);
+    if (t->p[P_SCALE]) {
+        str_cpy(b, "KEY ", 32);
+        str_cpy(b + str_len(b), N_NOTE[(uint32_t)t->p[P_ROOT] % 12u], 32 - str_len(b));
+        str_cpy(b + str_len(b), " ", 32 - str_len(b));
+        str_cpy(b + str_len(b), v, 32 - str_len(b));
+    } else
+        str_cpy(b, "KEY OFF", 32);
+    fa_ltext(14, 7, &AF_S, b, FA_MU);
+    cv_rect(164, 6, 64, 18, FA_OR);
+    fa_ctext(196, 8, &AF_S, "CHORD", FA_CM_BG);
+    if (n) {
+        chord_name(b, chord_last[0].root, chord_last[0].mask);
+        fa_ctext(120, 50, &AF_N, b, FA_OR);
+        b[0] = 0;
+        for (i = 0; i < n && i < CHORD_MAX; i++) {
+            if (i)
+                str_cpy(b + str_len(b), " ", 32 - str_len(b));
+            str_cpy(b + str_len(b), N_NOTE[chord_last[0].note[i] % 12u], 32 - str_len(b));
+        }
+        fa_ctext(120, 110, &AF_S, b, FA_CR);
+    } else
+        fa_ctext(120, 62, &AF_M, "PLAY A KEY", FA_MU);
+    for (i = 0; i < 6u; i++) {                            /* the chord buttons, lit while held */
+        int on = (cm_mods >> i) & 1u;
+        int32_t x = 14 + (int32_t)i * 35;
+        cv_rect(x, 190, 32, 22, on ? FA_OR : FA_RGB(0x2E, 0x28, 0x22));
+        fa_ctext(x + 16, 194, &AF_S, FA_CM_TAG[i], on ? FA_CM_BG : FA_MU);
+    }
+    str_cpy(b, "SCL ", 32);
+    str_cpy(b + str_len(b), t->p[P_SCALE] ? v : "OFF", 32 - str_len(b));
+    str_cpy(b + str_len(b), "  VOI ", 32 - str_len(b));
+    if (cm_voicing)
+        str_cpy(b + str_len(b), cm_voicing < 0 ? "-" : "+", 32 - str_len(b));
+    fmt_int(v, cm_voicing < 0 ? -cm_voicing : cm_voicing);
+    str_cpy(b + str_len(b), v, 32 - str_len(b));
+    str_cpy(b + str_len(b), "  STR ", 32 - str_len(b));
+    fmt_int(v, cm_strum);
+    str_cpy(b + str_len(b), v, 32 - str_len(b));
+    fa_ctext(120, 222, &AF_S, b, FA_MU);
+    if ((int32_t)(fa_cm_banner - fm1_ms) > 0) {           /* the entry banner */
+        cv_rect(14, 70, 212, 100, FA_OR);
+        cv_rect(16, 72, 208, 96, FA_CM_BG);
+        fa_ctext(120, 92, &AF_M, "CHORD MODE", FA_OR);
+        fa_ctext(120, 118, &AF_S, "VOICES: POLY", FA_CR);
+        fa_ctext(120, 138, &AF_S, "HOME TO EXIT", FA_MU);
+    }
+}
+#endif
+
 /* the ARP button: a tap turns it on / off (on another screen, while it is on, a tap only opens the pop-up); held HOLD on / off.
  * The pop-up stays open until it is closed: no timeout */
 static uint8_t fa_arp_down, fa_arp_done, fa_ar_last = 1;
@@ -2034,6 +2122,10 @@ static void fa_scene(void)
         fa_ltext(14 + w + 6, 214, &AF_N, nm, FA_CR);
         fa_battery(226, 227);
     }
+#if !BOARD_SMK37
+    if (cm_on)
+        fa_cm_draw();                                     /* the chord screen replaces the page; the pop-ups open over it */
+#endif
     if (fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK)
         fa_restore_dialog();                              /* the restore question / its progress: over everything */
     else if (fa_gl == 6u)
@@ -2097,6 +2189,10 @@ static uint32_t fa_signature(void)
     for (i = 0; i < FA_NCC; i++)
         h = (h ^ fa_cc[i]) * 16777619u;
     h = (h ^ fa_tp ^ (uint32_t)fa_clk << 1) * 16777619u;
+#if !BOARD_SMK37
+    h = (h ^ cm_on ^ (uint32_t)cm_mods << 1 ^ (uint32_t)(uint8_t)cm_voicing << 8 ^ (uint32_t)cm_strum << 16 ^
+         (uint32_t)chord_last[0].gen << 20 ^ (uint32_t)((int32_t)(fa_cm_banner - fm1_ms) > 0) << 28) * 16777619u;
+#endif
 #if BOARD_SMK37
     h = (h ^ smk_out_mode ^ (uint32_t)smk_out_ch << 2) * 16777619u;   /* MIDI OUT, MIDI OUT CH */
 #endif
@@ -2337,6 +2433,78 @@ static void fa_home(void)
     fa_goto(FA_HOME_PAGE);
 }
 
+#if !BOARD_SMK37
+static void fa_cm_enter(void)
+{
+    track_t *t = TSEL;
+    fa_sv = 0;                                            /* the pop-ups close (fa_home without the page change) */
+    fa_ar = 0;
+    fa_sc = 0;
+    fa_sq = 0;
+    fa_sq_rec = 0;
+    fa_gl_close();
+    fmg_fx = 0;
+    fa_cm_voice = t->p[P_VOICE];
+    t->p[P_VOICE] = V_POLY;
+    cm_mods = 0;
+    cm_on = 1;
+    fa_cm_banner = fm1_ms + 800u;
+    ui.force = 1;
+}
+
+static void fa_cm_exit(void)
+{
+    cm_on = 0;
+    cm_mods = 0;
+    TSEL->p[P_VOICE] = fa_cm_voice;
+    fa_goto(fa_cm_prev);
+    ui.force = 1;
+}
+
+/* every poll while the mode is on: a preset that was loaded brings its own voice mode: it is kept for the exit, the mode stays POLY */
+static void fa_cm_poll(void)
+{
+    track_t *t = TSEL;
+    if (cm_on && t->p[P_VOICE] != V_POLY) {
+        fa_cm_voice = t->p[P_VOICE];
+        t->p[P_VOICE] = V_POLY;
+    }
+}
+
+/* the first thing fa_buttons does: HOME+ARP (either first) enters, HOME leaves; in the mode the six upper-row buttons are
+ * the chord buttons (unless a pop-up is open: then they do what they did) and do nothing else. 1: the press is used up */
+static int fa_cm_buttons(uint32_t *pressed)
+{
+    uint32_t home = 1u << panel.btn[B_HOME], arp = 1u << panel.btn[B_ARP], down = fm1_in.buttons, i, m = 0, six = 0;
+    if (!cm_on) {
+        if (!(down & home))
+            fa_cm_prev = fa_page;
+        if ((*pressed & (home | arp)) && (down & home) && (down & arp)) {
+            fa_arp_done = 1;                              /* (ARP pressed first: its release is no tap, no HOLD) */
+            fa_cm_enter();
+            return 1;
+        }
+        return 0;
+    }
+    if (*pressed & home) {
+        fa_home();
+        fa_cm_exit();
+        return 1;
+    }
+    for (i = 0; i < 6u; i++) {
+        six |= 1u << panel.btn[FA_CM_BTN[i]];
+        m |= (uint32_t)((down >> panel.btn[FA_CM_BTN[i]]) & 1u) << i;
+    }
+    if (fa_gl || fa_ar || fa_sq || fa_sc || fa_sv || fa_tp) {
+        cm_mods = 0;
+        return 0;
+    }
+    cm_mods = (uint8_t)m;
+    *pressed &= ~six;
+    return 0;
+}
+#endif
+
 /* SELECT: one control on; past a page's last control the next page's first (the other way: the last) */
 static void fa_select(int32_t s)
 {
@@ -2438,7 +2606,12 @@ static int fa_save_slot(uint32_t k, const char *name)
     for (i = 0; i < 4u; i++)
         par[8 + i] = (uint8_t)t->p[ENV[i]];
     par[12] = (uint8_t)(int8_t)t->p[P_ED_FLT];
-    par[13] = t->p[P_VOICE] == V_POLY ? 0u : 1u;   /* the factory's meaning: 1 = MONO (legato too), 0 = POLY (2.6.2: MONO was saved as POLY) */
+#if !BOARD_SMK37
+    par[13] = (cm_on ? fa_cm_voice : t->p[P_VOICE]) == V_POLY ? 0u : 1u;   /* (chord mode plays POLY: the preset's own voice mode is saved) */
+#else
+    par[13] = t->p[P_VOICE] == V_POLY ? 0u : 1u;
+#endif
+    /* (the factory's meaning: 1 = MONO (legato too), 0 = POLY (2.6.2: MONO was saved as POLY)) */
     for (i = 0; i < 4u; i++)
         par[14 + i] = (uint8_t)(clamp(t->p[P_DIST + i], 0, 127) + 1);
     memcpy(patch, fmini_patch[tr], FG_SIZE);
@@ -2529,6 +2702,10 @@ static void fa_buttons(uint32_t pressed)
 {
     static const uint8_t PG_BTN[5] = {B_LFO, B_EDIT, B_SCL, B_FX, B_ENV};   /* (GLO: global, ARP, SEQ, REC, PLAY: their own) */
     uint32_t i;
+#if !BOARD_SMK37
+    if (fa_cm_buttons(&pressed))
+        return;
+#endif
     if (fa_gl == 6u && pressed) {                         /* SUPPORT: any key goes back to GLOBAL */
         fa_gl = 1u;
         fa_gl_row = FA_GL_SUP;
@@ -3034,6 +3211,9 @@ static void fa_input(void)
     }
     song.sel = 0;
     fa_mono();
+#if !BOARD_SMK37
+    fa_cm_poll();
+#endif
     fmg_glide_sync();                                       /* the patch's GLIDE switch and time -> the track's */
     fa_clk_apply();                                         /* MIDI CLOCK: the setting is the global CLK */
     fmg_force_page = (int8_t)fa_page;
@@ -3358,6 +3538,17 @@ static void fa_input(void)
             (void)panel_enc(EN_K1 + k);
         return;
     }
+#if !BOARD_SMK37
+    if (cm_on) {                                          /* CHORD MODE: KNOB 1..4 KEY SCALE VOICING STRUM, ALGORITHM VOICING */
+        (void)panel_enc(EN_SELECT);
+        if ((s = panel_enc(EN_ALGO)) != 0)
+            fa_cm_turn(2u, s);
+        for (k = 0; k < 4u; k++)
+            if ((s = panel_enc(EN_K1 + k)) != 0)
+                fa_cm_turn(k, s);
+        return;
+    }
+#endif
     if ((s = panel_enc(EN_SELECT)) != 0)
         fa_select(s);
     fmg_force_page = (int8_t)fa_page;
@@ -3397,6 +3588,9 @@ static void fa_leds(void)
         led_put(nd, panel.btn[k], 1);                       /* every button's glow */
     for (k = 0; k < 27u; k++)
         led_put(nd, LED_KEY0 + k, 1);                       /* every key's glow too: the keys lit when held or sounding stand over it */
+#if !BOARD_SMK37
+    if (!cm_on)                                             /* (CHORD MODE: no page; its buttons are lit below) */
+#endif
     {
         static const uint8_t PG_LED[FA_NPAGE] = {B_LFO, B_SCL, B_SCL, B_EDIT, B_ENV, B_ENV, B_FX};
         led_put(nl, panel.btn[PG_LED[fa_page]], 1);          /* the page's button */
@@ -3412,6 +3606,13 @@ static void fa_leds(void)
     led_put(nl, panel.btn[B_GLO], fa_gl != 0u);
     led_put(nl, panel.btn[B_OCTDN], song.octave < 0);
     led_put(nl, panel.btn[B_OCTUP], song.octave > 0);
+#if !BOARD_SMK37
+    if (cm_on) {                                            /* CHORD MODE: HOME (the way out) and the chord buttons held, lit */
+        led_put(nl, panel.btn[B_HOME], 1);
+        for (k = 0; k < 6u; k++)
+            led_put(nl, panel.btn[FA_CM_BTN[k]], (cm_mods >> k) & 1u);
+    }
+#endif
     c = fm1_in.notes | fa_sound_keys();                     /* the keys held, and the notes sounding: arpeggio, sequence, MIDI */
     for (k = 0; k < 27u; k++)
         led_put(nl, LED_KEY0 + k, (int)((c >> k) & 1u));
