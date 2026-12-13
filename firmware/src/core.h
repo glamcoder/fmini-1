@@ -14,6 +14,7 @@
 #else
 #define CHORD_MAX CHORD_LEGACY_MAX
 #endif
+#define HELD_MAX (CHORD_MAX > CHORD_LEGACY_MAX ? 32u : 16u)   /* notes the arp holds: room for five six-note chords (16 before chord mode; track_t stays a multiple of 16 bytes) */
 
 #if FELUCCA_FMINI_ONLY
 #define NVOICE 12                /* FMini-1: 12 voices when the instrument is set to POLY */
@@ -334,7 +335,7 @@ typedef struct track {
     uint32_t lfo_rnd;
     int16_t lfo_prev;            /* the S&H value of the cycle before (mod.c SLEW glides from it to lfo_rnd's) */
     /* keyboard / arp input: held notes in press order */
-    uint8_t held[16];
+    uint8_t held[HELD_MAX];
     uint8_t nheld;
     uint8_t arp_phys;            /* keys physically held for the arp */
     uint8_t latched;             /* HOLD: keep notes after release */

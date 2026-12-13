@@ -161,7 +161,7 @@ static int limits(track_t *t)
     uint8_t out[CHORD_MAX];
     uint16_t mask;
     int32_t root;
-    int bad;
+    int bad, ok_single = 1;
     cm_mods = 1;
     cm_voicing = -1;
     bad = check("out-of-range tones are omitted at both MIDI limits",
@@ -169,6 +169,15 @@ static int limits(track_t *t)
                 chord_make(t, 125, out, &root, &mask) == 2 && out[0] == 120 && out[1] == 125);
     cm_voicing = 1;
     bad += check("a voicing with no notes in range plays nothing", !chord_make(t, 127, out, &root, &mask));
+    cm_voicing = 0;
+    t->p[P_SCALE] = 0;
+    cm_mods = 0;                                    /* CHR and no button: one note, and VOICING leaves it alone */
+    for (int32_t v = -6; v <= 6; v++) {
+        cm_voicing = (int8_t)v;
+        ok_single &= chord_make(t, C4, out, &root, &mask) == 1 && out[0] == C4;
+    }
+    bad += check("a single note ignores VOICING", ok_single);
+    cm_mods = 1;
     cm_voicing = 0;
     t->p[P_VOICE] = V_MONO;
     bad += check("MONO still plays the root", chord_make(t, C4, out, &root, &mask) == 1 && out[0] == C4);
@@ -233,6 +242,19 @@ static int arp_chords(track_t *t)
     ok = gates() == 4 && !t->arp_ch[3];
     arp_off(t);
     bad += check("ARP CHORD keeps the legacy four-note limit with chord mode off", ok && !gates());
+    t->p[P_AMODE] = AM_UP;
+    cm_on = 1;
+    cm_mods = 63;
+    key_down(0);
+    key_down(12);
+    key_down(24);
+    ok = t->nheld == 18;                          /* three six-note chords: more than the 16 notes of before chord mode */
+    key_up(0);
+    key_up(12);
+    key_up(24);
+    bad += check("the ARP holds three six-note chords", ok && !t->nheld);
+    cm_on = 0;
+    cm_mods = 0;
     t->p[P_AMODE] = AM_OFF;
     return bad;
 }

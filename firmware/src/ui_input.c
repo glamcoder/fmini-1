@@ -1279,6 +1279,10 @@ static void seq_entry(uint32_t pressed)
             }
         }
         n = chord_make(t, note, ch, &r, &mask);        /* (CHRD OFF, a kit: the note alone; MONO: the root) */
+        if (!n) {                                       /* (FM-1 chord mode: a voicing out of range) */
+            ch[0] = (uint8_t)note;
+            n = 1;
+        }
         if (add)
             step_toggle(t, st, ch, n);
         else if (t->p[P_VOICE] && !ENGINES[t->engine]->oneshot) {   /* (drums: hits stack as a chord) */

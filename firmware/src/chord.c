@@ -12,7 +12,12 @@
  * MONO / LEGATO / UNISON parts play the chord's root only; a kit (the DRUM engine, slices: an
  * engine that maps the keys itself) ignores CHRD. Every source keeps the notes it started (kb_chord for a
  * key, mchord for a MIDI note) and its release ends exactly those, so CHRD / VOIC changed while it is held
- * leave nothing hanging. A note several sources hold sounds once and ends with the last of them. */
+ * leave nothing hanging. A note several sources hold sounds once and ends with the last of them.
+ * FM-1 chord mode (cm_on, FELUCCA_FMINI_ONLY && !BOARD_SMK37; the plan is in GitHub issue #3): the chord comes from
+ * the buttons held when the key goes down (cm_mods, bits CM_*; CM_TABLE gives the tones, a union of the single
+ * buttons' where it has none), or with none held the key's in-key triad (SCALE not CHR) or its own note (CHR). It
+ * replaces CHRD / VOIC: cm_voicing moves the lowest (+) or highest (-) tone an octave per step, chords only. Up to
+ * CHORD_MAX (6) notes; chord_last.mask then keeps the exact intervals (up to 14) with CM_NAME (bit 15) set. */
 enum { CH_OFF, CH_DIA3, CH_DIA7, CH_MAJ, CH_MIN, CH_DOM7, CH_MAJ7, CH_MIN7, CH_SUS4, CH_POW };
 enum { VC_CLOSE, VC_OPEN, VC_INV1, VC_INV2, VC_BASS };
 #define MCHORD_N 24u                     /* MIDI notes held as chords at once (more: their root alone) */
@@ -177,9 +182,10 @@ static uint32_t chord_make(const track_t *t, uint32_t root, uint8_t *out, int32_
         return 1;
     }
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
-    if (cm)
-        chord_cm_voice(iv, n, clamp(cm_voicing, -6, 6));
-    else
+    if (cm) {
+        if (n > 1u)                                     /* a single note stays where the key is (OCT-/OCT+ move it) */
+            chord_cm_voice(iv, n, clamp(cm_voicing, -6, 6));
+    } else
 #endif
     switch (t->p[P_VOIC]) {
     case VC_OPEN:                                       /* 1-5-3(-7): the second tone an octave up */
