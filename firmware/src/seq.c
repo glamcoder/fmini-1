@@ -819,20 +819,68 @@ void sus_boot(void)
 #endif
 }
 
-/* key k plays kb_note[k] on track t: its chord (chord.c; the note alone with CHRD OFF). A note another key
- * holds already sounds: it is not started again (nor sent to MIDI OUT); the key keeps its notes */
+/* Another key may already own the note. Play and send it once, then let both keys own the release. */
+static void key_note_start(track_t *t, uint32_t note, uint32_t mc, uint32_t vel)
+{
+    if (!midi_local_held(t, note)) {
+        input_on(t, note, vel);
+        midi_out_event(0x09u | (0x90u | mc) << 8 | note << 16 | vel << 24);
+    }
+}
+
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+/* Each key's pending notes are the unused suffix of kb_chord. Only the started prefix counts as held. */
+static uint32_t cm_strum_keys;
+static uint16_t cm_strum_clock;
+static struct { uint16_t due, step; uint8_t total, vel; } cm_pending[27] __attribute__((section(".pool")));
+_Static_assert((CHORD_MAX - 1u) * ((FS * 80u + 500u) / 1000u) < 32768u, "strum fits the wrapping sample clock");
+
+static __attribute__((noinline)) void cm_strum_tick(void)
+{
+    track_t *t = &trk[0];
+    uint32_t todo = cm_strum_keys, mc = trk_midi_ch(0);
+    while (todo) {
+        uint32_t k = (uint32_t)__builtin_ctz(todo);
+        todo &= todo - 1u;
+        while ((int16_t)(cm_strum_clock - cm_pending[k].due) >= 0) {
+            uint32_t i = kb_chn[k];
+            in_key = (uint8_t)(k + 1u);
+            key_note_start(t, kb_chord[k][i], mc, cm_pending[k].vel);
+            in_key = 0;
+            last_note = kb_note[k];
+            kb_chn[k] = (uint8_t)(i + 1u);
+            if (i + 1u == cm_pending[k].total) {
+                cm_strum_keys &= ~(1u << k);
+                break;
+            }
+            cm_pending[k].due += cm_pending[k].step;
+        }
+    }
+}
+#endif
+
+/* key k plays kb_note[k] on track t: its chord (chord.c; the note alone with CHRD OFF). */
 static void key_on(uint32_t k, track_t *t)
 {
     uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = key_vel(k);
     kb_chn[k] = 0;
-    in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
-    for (i = 0; i < n; i++) {
-        uint32_t x = kb_chord[k][i];
-        if (midi_local_held(t, x))
-            continue;
-        input_on(t, x, vel);
-        midi_out_event(0x09u | (0x90u | mc) << 8 | x << 16 | vel << 24);
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (t == &trk[0] && cm_on && n > 1u) {
+        uint32_t strum = cm_strum;
+        if (strum) {
+            uint16_t step = (uint16_t)((FS * CM_STRUM_MS[strum] + 500u) / 1000u);
+            cm_pending[k].due = (uint16_t)(cm_strum_clock + step);
+            cm_pending[k].step = step;
+            cm_pending[k].total = (uint8_t)n;
+            cm_pending[k].vel = (uint8_t)vel;
+            cm_strum_keys |= 1u << k;
+            n = 1u;
+        }
     }
+#endif
+    in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
+    for (i = 0; i < n; i++)
+        key_note_start(t, kb_chord[k][i], mc, vel);
     in_key = 0;
     kb_chn[k] = (uint8_t)n;
     last_note = kb_note[k];                         /* (step entry, the SAMPLE zone: the key's note) */
@@ -842,6 +890,9 @@ static void key_on(uint32_t k, track_t *t)
 static void key_end(uint32_t k, track_t *t, int sustain)
 {
     uint32_t n = kb_chn[k], i, mc = trk_midi_ch(trk_index(t));
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    cm_strum_keys &= ~(1u << k);
+#endif
     kb_chn[k] = 0;
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
@@ -1624,7 +1675,16 @@ static void events_block(uint32_t n)
 #if BOARD_SMK37
     smk_wheels_block();
 #endif
-    keyboard_block();
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    cm_strum_clock += (uint16_t)n;
+    if ((pr & 1u) || !cm_on)
+        cm_strum_keys = 0;
+#endif
+    keyboard_block();                                   /* a release wins over a note due in the same block */
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_strum_keys)
+        cm_strum_tick();
+#endif
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */
         uint32_t at = mi_r % MQ, pkt = midi_in_q[at], status = (pkt >> 8) & 0xFFu;
         uint32_t st = status & 0xF0u, ch = status & 0x0Fu;

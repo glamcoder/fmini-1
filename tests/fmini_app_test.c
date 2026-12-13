@@ -792,13 +792,26 @@ int main(int argc, char **argv)
         CM_UP(B_FX);
         fpress(B_REC);                                    /* REC armed, the SEQ grid open: chord buttons play chords, REC stays armed */
         if (!fa_sq_rec || !fa_sq) { printf("chord mode: REC did not arm\n"); return 1; }
+        t->p[P_AMODE] = AM_OFF;
+        cm_strum = 4;                                    /* 20 ms */
+        events_block(CTL);
         CM_DOWN(B_LFO);
         key_down(7);
-        if (!fa_sq_rec || !fa_sq || cm_mods != 8u || kb_chn[7] != 4u) {
-            printf("chord mode: REC and a chord button (rec %d grid %d mods %u notes %u)\n", fa_sq_rec, fa_sq, cm_mods, kb_chn[7]); return 1;
+        if (!fa_sq_rec || !fa_sq || cm_mods != CM_MAJ7 || kb_chn[7] != 1u || fa_sq_cur != 1u) {
+            printf("chord mode: strummed REC did not start with one tone\n"); return 1;
         }
+        for (i = 0; i < FS / 10u; i += CTL)
+            events_block(CTL);
+        if (kb_chn[7] != 4u || fa_sq_cur != 4u) {
+            printf("chord mode: strummed REC did not record all tones\n"); return 1;
+        }
+        for (i = 0; i < 4u; i++)
+            if (t->step[i].n != 1u || t->step[i].note[0] != kb_chord[7][i]) {
+                printf("chord mode: strummed REC slot %u\n", i); return 1;
+            }
         key_up(7);
         CM_UP(B_LFO);
+        cm_strum = 0;
         fpress(B_REC);                                    /* disarmed again */
         fhold(B_SEQ);                                     /* the grid's settings own the knobs */
         if (!fa_sc) { printf("chord mode: no SEQ settings\n"); return 1; }
@@ -837,6 +850,7 @@ int main(int argc, char **argv)
         if (!kb_chn[8]) { printf("chord mode: WHITE swallowed the key\n"); return 1; }
         key_up(8);
         t->p[P_QUANT] = QN_OFF;
+        cm_strum = 8;
         {   /* SAVE carries settings, and PRESETS loads them. The mode stays independent. */
             uint8_t old[FB_SLOT], copy_old[FB_SLOT], on[FB_SLOT], off[FB_SLOT], rec[FB_SLOT];
             static const uint8_t want[6] = {1, 3, 2, 1, 8, 0};

@@ -311,6 +311,71 @@ static int legacy(track_t *t)
     return check("mode off: legacy notes, roots, masks and names match every CHRD and VOIC", ok);
 }
 
+static int strum_check(track_t *t)
+{
+    static const uint8_t notes[] = {60, 64, 67, 70};
+    uint32_t when[4] = {0}, elapsed, i, seen, velocity, before;
+    int bad, ok;
+    cm_on = 1;
+    cm_mods = CM_7;
+    cm_voicing = 0;
+    cm_strum = 4;                                        /* 20 ms */
+    cm_strum_clock = 65500u;                             /* cross the wrapping counter during this chord */
+    mo_w = mo_r = 0;
+    key_down(C4_KEY);
+    ok = kb_chn[C4_KEY] == 1u && gates() == 1u && mo_w == 1u;
+    velocity = midi_out_q[0] >> 24;
+    seen = mo_w;
+    for (elapsed = CTL; elapsed <= FS / 10u; elapsed += CTL) {
+        events_block(CTL);
+        while (seen < mo_w && seen < sizeof notes)
+            when[seen++] = elapsed;
+    }
+    for (i = 0; i < sizeof notes; i++) {
+        uint32_t due = i * (FS / 50u);
+        ok &= when[i] >= due && when[i] - due < CTL &&
+              ((midi_out_q[i] >> 8) & 0xF0u) == 0x90u &&
+              (midi_out_q[i] >> 16 & 127u) == notes[i] && (midi_out_q[i] >> 24) == velocity;
+    }
+    bad = check("20 ms strum starts low to high within one block, including MIDI OUT",
+                ok && mo_w == 4u && !cm_strum_keys && gates() == 4u);
+    key_up(C4_KEY);
+
+    mo_w = mo_r = 0;
+    key_down(C4_KEY);
+    for (elapsed = 0; elapsed < FS * 30u / 1000u; elapsed += CTL)
+        events_block(CTL);
+    ok = mo_w == 2u && gates() == 2u;
+    key_up(C4_KEY);
+    for (elapsed = 0; elapsed < FS / 10u; elapsed += CTL)
+        events_block(CTL);
+    for (i = 0; i < 2; i++)
+        ok &= ((midi_out_q[i + 2] >> 8) & 0xF0u) == 0x80u && (midi_out_q[i + 2] >> 16 & 127u) == notes[i];
+    bad += check("release at 30 ms cancels unsounded notes and sends only the started notes off",
+                 ok && mo_w == 4u && !gates() && !cm_strum_keys);
+
+    t->p[P_AMODE] = AM_UP;
+    key_down(C4_KEY);
+    ok = t->nheld == 1u;
+    for (elapsed = 0; elapsed < FS / 10u; elapsed += CTL)
+        events_block(CTL);
+    ok &= t->nheld == 4u && !memcmp(t->held, notes, sizeof notes);
+    key_up(C4_KEY);
+    t->p[P_AMODE] = AM_OFF;
+    events_block(CTL);
+    bad += check("the ARP receives tones as they start and releases every held tone", ok && !t->nheld);
+    cm_strum = 0;
+    mo_w = mo_r = 0;
+    key_down(C4_KEY);
+    before = mo_w;
+    ok = before == 4u && kb_chn[C4_KEY] == 4u && gates() == 4u &&
+         !memcmp(kb_chord[C4_KEY], notes, sizeof notes);
+    key_up(C4_KEY);
+    bad += check("STRUM OFF still plays and releases the whole chord immediately", ok && mo_w == 8u && !gates());
+    cm_on = cm_mods = 0;
+    return bad;
+}
+
 int main(void)
 {
     track_t *t = &trk[0];
@@ -329,6 +394,7 @@ int main(void)
     bad += limits(t);
     bad += lifecycle(t);
     bad += arp_chords(t);
+    bad += strum_check(t);
     bad += legacy(t);
     return bad != 0;
 }
