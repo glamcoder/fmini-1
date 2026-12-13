@@ -1308,7 +1308,8 @@ const mixer = {
    and the engine sources (test_web.mjs checks them against the firmware's, tests/descdump.c). Used with ?mock=1 (add &legacy=1 for a firmware without cmds 16..26).
    opt: {legacy: no user bank / WATCH, v3: no TRACK_PARAM / TRACK_CHANGED (firmware 0.8),
          auto: false = no simulated knobs (tests drive sim.*),
-         watchMs: how long WATCH lasts after the last request (3000), slots: user bank size (32)} */
+         watchMs: how long WATCH lasts after the last request (3000), now: the clock for WATCH (Date.now),
+         slots: user bank size (32)} */
 /* ------------------------------------------------------------------- FM6 --- */
 /* The FM6 engine's patches (eng_fm6.c, EDITOR_PROTOCOL.md "FM6 patches"): the generic 6-operator voice.
    voice: 155 bytes, 6 x 21 operator bytes (the sixth operator first, as the format has them), then 19 voice bytes
@@ -1829,6 +1830,7 @@ function makeMockDevice(opt = {}) {
     Object.defineProperty(st, k, { enumerable: false, get: () => st.tracks[st.sel][k], set: (v) => { st.tracks[st.sel][k] = v; } });
   }
   const watchMs = opt.watchMs || 3000;
+  const now = opt.now ?? Date.now;
   const desc = (scope, id) => (scope === 0 && id < P_COUNT ? (id >= P_E0 ? ENG[st.engine].edit[id - P_E0] : TP[id])
     : scope === 1 && id < G_COUNT ? GP[id] : null);
   const EMPTY = { n: 0, notes: [0, 0, 0, 0], time: 2, flags: 0, vel: 0, hit: 0, acc: 0, chance: 100, ratchet: 1 };
@@ -2291,7 +2293,7 @@ function makeMockDevice(opt = {}) {
       if (busy) { console.warn("mock: frame dropped (device holds only one frame)", data); return; }
       busy = true;
       watching();                                   /* a lapsed WATCH ends before this request counts */
-      st.lastReq = Date.now();
+      st.lastReq = now();
       const flash = [CMD.UP_PUT, CMD.UP_STORE, CMD.UP_ERASE].includes(f.cmd) && !opt.legacy;
       setTimeout(() => {
         busy = false;
@@ -2305,7 +2307,7 @@ function makeMockDevice(opt = {}) {
   };
   /* WATCH ends by itself watchMs after the last request */
   function watching() {
-    if (st.watch && Date.now() - st.lastReq > watchMs) st.watch = false;
+    if (st.watch && now() - st.lastReq > watchMs) st.watch = false;
     return st.watch;
   }
   function push(cmd, args) {
