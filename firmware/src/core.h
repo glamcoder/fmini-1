@@ -8,6 +8,13 @@
 #include <stdint.h>
 
 /* ------------------------------------------------------------ sizes --- */
+#define CHORD_LEGACY_MAX 4u
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#define CHORD_MAX 6u
+#else
+#define CHORD_MAX CHORD_LEGACY_MAX
+#endif
+
 #if FELUCCA_FMINI_ONLY
 #define NVOICE 12                /* FMini-1: 12 voices when the instrument is set to POLY */
 #else
@@ -334,9 +341,9 @@ typedef struct track {
     /* arp runtime */
     uint32_t arp_pos;            /* q8 samples into the current arp step */
     uint32_t arp_idx;
-    uint8_t arp_note;            /* sounding arp note, 0 = none */
+    uint8_t arp_note;            /* sounding arp note, 0 = none, 128 = MIDI note 0 in chord mode */
     uint8_t arp_walk;            /* WALK: the place in the note list it stands on */
-    uint8_t arp_ch[3];           /* CHORD: the other notes sounding with arp_note, 0 = none */
+    uint8_t arp_ch[CHORD_MAX - 1u];   /* CHORD: the other notes, same encoding as arp_note */
     uint32_t arp_off;            /* q8 sample time of its note-off */
     /* sequencer */
     step_t step[NSTEP];

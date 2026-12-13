@@ -235,13 +235,32 @@ static int rec_on(const track_t *t) { return ((song.rec >> trk_index(t)) & 1u) &
  * across OCT octaves), C E G held: DNUP G E C E; UP+8 C E G C' (the first note again an octave above the top);
  * CONV C G E (outside in); DIVG E G C (inside out); PINKY C G E G (the top note between the others); THUMB
  * C E C G (the bottom one); WALK a random step up or down the list (bouncing off its ends); CHORD all the held
- * notes together (the first 4), an octave higher each step through OCT */
+ * notes together (up to 4, or 6 in FM-1 chord mode), an octave higher each step through OCT */
 enum { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY,
        AM_THUMB, AM_WALK, AM_CHORD };
 
 static void arp_forget(track_t *t)               /* (its notes ended otherwise: trk_all_off) */
 {
-    t->arp_note = t->arp_ch[0] = t->arp_ch[1] = t->arp_ch[2] = 0;
+    t->arp_note = 0;
+    memset(t->arp_ch, 0, sizeof t->arp_ch);
+}
+
+static uint8_t arp_note_slot(uint32_t note)
+{
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (!note && cm_on)
+        return 128u;                                   /* a downwards voicing can reach MIDI note 0 */
+#endif
+    return (uint8_t)note;
+}
+
+static int arp_has_chord(const track_t *t)
+{
+    uint32_t notes = t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2];
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    notes |= t->arp_ch[3] | t->arp_ch[4];
+#endif
+    return notes != 0;
 }
 
 /* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks
@@ -249,11 +268,11 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
 static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* the other notes end */
 {
     uint32_t i;
-    for (i = 0; i < 3u; i++)
+    for (i = 0; i < CHORD_MAX - 1u; i++)
         if (t->arp_ch[i]) {
             if (rec)
-                rec_release(t, t->arp_ch[i]);
-            trk_note_off(t, t->arp_ch[i]);
+                rec_release(t, t->arp_ch[i] & 127u);
+            trk_note_off(t, t->arp_ch[i] & 127u);
             t->arp_ch[i] = 0;
         }
 }
@@ -261,16 +280,21 @@ static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* th
 static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list, uint32_t n)
 {
     uint32_t i, nt, top = 0, o = t->arp_idx % (uint32_t)(t->p[P_AOCT] > 0 ? t->p[P_AOCT] : 1);
-    if (n > 4u)
-        n = 4u;
+    uint32_t cap = CHORD_LEGACY_MAX;
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_on)
+        cap = CHORD_MAX;
+#endif
+    if (n > cap)
+        n = cap;
     for (i = 0; i < n; i++) {                       /* the held notes (sorted or as played), o octaves up */
         nt = (uint32_t)clamp((int32_t)list[i] + 12 * (int32_t)o, 0, 127);
         if (nt == 127u && top++)
             continue;                               /* (notes clamped onto the top one: once) */
         if (!t->arp_note)
-            t->arp_note = (uint8_t)nt;
+            t->arp_note = arp_note_slot(nt);
         else
-            t->arp_ch[i - 1u] = (uint8_t)nt;
+            t->arp_ch[i - 1u] = arp_note_slot(nt);
         if (rec_on(t))
             rec_note(t, nt, 100);
         trk_note_on(t, nt, 100);
@@ -279,19 +303,19 @@ static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list
 
 static void arp_silence(track_t *t)              /* the sounding arp note(s) end */
 {
-    if (t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2])
+    if (arp_has_chord(t))
         arp_chord_off(t, 0);
-    trk_note_off(t, t->arp_note);
+    trk_note_off(t, t->arp_note & 127u);
     t->arp_note = 0;
 }
 
 static void arp_off(track_t *t)                  /* the sounding arp note(s) end (a recorded one too) */
 {
-    if (t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2])
+    if (arp_has_chord(t))
         arp_chord_off(t, rec_on(t));
-    trk_note_off(t, t->arp_note);
+    trk_note_off(t, t->arp_note & 127u);
     if (rec_on(t))
-        rec_release(t, t->arp_note);
+        rec_release(t, t->arp_note & 127u);
     t->arp_note = 0;
 }
 
@@ -421,14 +445,14 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
         arp_off(t);
     if ((uint32_t)(rng() & 127u) <= (uint32_t)t->p[P_APROB]) {
         t->arp_off = period * (uint32_t)t->p[P_AGATE] / 128u;
-        if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the first 4 notes, an octave up each step */
+        if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the held shape, an octave up each step */
             arp_chord(t, list, cnt);
             return;
         }
-        t->arp_note = (uint8_t)list[j];
+        t->arp_note = arp_note_slot(list[j]);
         if (rec_on(t))
-            rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
-        trk_note_on(t, t->arp_note, 100);
+            rec_note(t, list[j], 100);              /* recording: what the arp plays */
+        trk_note_on(t, list[j], 100);
     }
 }
 
