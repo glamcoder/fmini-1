@@ -837,17 +837,49 @@ int main(int argc, char **argv)
         if (!kb_chn[8]) { printf("chord mode: WHITE swallowed the key\n"); return 1; }
         key_up(8);
         t->p[P_QUANT] = QN_OFF;
-        {   /* SAVE records the patch identically with chord mode on or off. */
-            uint8_t old[FB_SLOT], on[FB_SLOT], off[FB_SLOT];
-            uint32_t slot = FMINI_NSLOT - 1u, old_n = fb_read(slot, old), n;
-            if (fa_save_slot(slot, "CM SAVE")) return 1;
+        {   /* SAVE carries settings, and PRESETS loads them. The mode stays independent. */
+            uint8_t old[FB_SLOT], copy_old[FB_SLOT], on[FB_SLOT], off[FB_SLOT], rec[FB_SLOT];
+            static const uint8_t want[6] = {1, 3, 2, 1, 8, 0};
+            static const uint8_t bad_fields[6] = {1, 80, 255, 0x80, 4, 0};
+            const uint8_t *d;
+            uint32_t slot = FMINI_NSLOT - 1u, copy = slot - 1u, old_n = fb_read(slot, old);
+            uint32_t copy_n = fb_read(copy, copy_old), n, len, base_n;
+            if (fa_save_slot(slot, "CHORD PATCH!")) return 1;    /* the longest name */
             n = fb_read(slot, on);
-            cm_on = 0;
-            if (fa_save_slot(slot, "CM SAVE") || !n || fb_read(slot, off) != n || memcmp(on, off, n)) {
-                printf("chord mode: SAVE changed the record\n"); return 1;
+            if (!fr_find(on, n, FR_CHORD, &d, &len) || len != sizeof want || memcmp(d, want, len) ||
+                fb_write(copy, on, n)) {
+                printf("chord mode: SAVE or copy missed the settings\n"); return 1;
             }
+            cm_on = 0;
+            if (fa_save_slot(slot, "CHORD PATCH!") || !n || fb_read(slot, off) != n || memcmp(on, off, n)) {
+                printf("chord mode: SAVE changed with the mode toggle\n"); return 1;
+            }
+            cm_root = cm_scale = cm_strum = 0;
+            cm_voicing = 0;
+            apply_preset_to(t, copy);
+            if (cm_on || cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+                printf("chord mode: settings did not load from the copied slot\n"); return 1;
+            }
+            base_n = fb_factory_rec(copy, rec);
+            if (fb_write(copy, rec, base_n)) return 1;
+            apply_preset_to(t, copy);
+            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+                printf("chord mode: an old preset erased chord settings\n"); return 1;
+            }
+            len = fr_put(rec, FB_SLOT, base_n, FR_CHORD, bad_fields, 2);
+            if (!len || fb_write(copy, rec, len)) return 1;
+            apply_preset_to(t, copy);
+            if (cm_root != 3 || cm_scale != 2 || cm_voicing != 1 || cm_strum != 8) {
+                printf("chord mode: a short chord tag changed settings\n"); return 1;
+            }
+            len = fr_put(rec, FB_SLOT, base_n, FR_CHORD, bad_fields, sizeof bad_fields);
+            if (!len || fb_write(copy, rec, len)) return 1;
+            apply_preset_to(t, copy);
+            if (cm_root || cm_scale || cm_voicing || cm_strum != 4) {
+                printf("chord mode: invalid chord fields did not get defaults\n"); return 1;
+            }
+            if (fb_write(slot, old, old_n) || fb_write(copy, copy_old, copy_n)) return 1;
             cm_on = 1;
-            if (fb_write(slot, old, old_n)) return 1;
         }
         for (i = 0; i < FMINI_NSLOT && fmini_pre[i].mono; i++)
             ;

@@ -1345,6 +1345,25 @@ bus reset (send `INFO` and `WATCH` again after reconnecting), and a backup in pr
 that reads an older reply must refuse the device (the web editor shows the notice with the link to the current installer).
 `NAMES` (cmd 10) of FMINI carries the count as two bytes too (`lo7`, `hi7`, low first), since 200 does not fit in one: the names follow, then the two titles. The reply of 200 names is about 2.6 KB. `PRESET` (cmd 8) takes the preset number as two 7-bit bytes (low first) when it is 128 or more, so the editor reaches all 200 slots; the one-byte form still works for 0..127. MIDI Program Change reaches only 0..127 (a 7-bit program number): slots 128..199 are loaded from the page, the FM-1 panel's PRESETS list, or a PRESET command.
 
+### Chord settings in FM-1 preset records
+
+The optional **FR_CHORD** block has tag `6` and a six-byte payload. It uses the existing tag, length, and payload format.
+
+| Offset | Value |
+|---|---|
+| 0 | Version, currently `1` |
+| 1 | KEY, C through B (`0..11`) |
+| 2 | SCALE, the existing scale index (`0` is CHR) |
+| 3 | Signed VOICING, two's complement (`-6..+6`) |
+| 4 | STRUM index (`0..8` for OFF, 5, 10, 15, 20, 30, 40, 60, 80 ms) |
+| 5 | Reserved, written as `0` and ignored on read |
+
+FM-1 SAVE stores these settings whether chord mode is active or off. Selecting a slot without a usable block
+preserves the current settings. A wrong payload length or unsupported version is ignored. For a version 1 block,
+each out-of-range field uses its default (C, CHR, 0 voicing, or OFF). The mode's on/off state is transient.
+Factory records have no FR_CHORD. The editor treats preset records as opaque bytes for download, backup,
+reordering, and restore, so the block survives a round trip.
+
 ## Backup and restore of the presets (85-87; protocol 4)
 
 A backup is every preset of the device (0..199), each as its record, in one `.bkp` file (JSON: `fmini1bkp: 1`, `protocol: 4`,

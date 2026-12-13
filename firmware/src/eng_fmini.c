@@ -128,14 +128,14 @@ static void fmini_set_patch(uint32_t tr, const uint8_t *v)
 /* the tempo of patch g (BPM; 0 = none) */
 static uint32_t fmini_bpm(const uint8_t *g) { return g[FG_BPML] | (uint32_t)g[FG_BPMH] << 7; }
 
-static void fmini_slot_patch(uint32_t s, uint8_t *dst);   /* fmini_bank.c: the patch of a slot's record */
+static void fmini_slot_patch(uint32_t s, uint8_t *dst, int load_chord);   /* fmini_bank.c: the patch of a slot's record */
 
 /* SLOT value s < FMINI_NSLOT: that slot's patch into track tr */
 static void fmini_load_slot(uint32_t tr, uint32_t s)
 {
     uint8_t p[FG_SIZE];
     s %= FMINI_NSLOT;
-    fmini_slot_patch(s, p);
+    fmini_slot_patch(s, p, tr == 0u);
     fmini_set_patch(tr, p);
     fmini_slot[tr % NTRK] = (uint16_t)s;
 }
@@ -151,7 +151,7 @@ static void fmini_adopt(uint32_t tr)
     fmini_own_ok &= (uint8_t)~(1u << tr);
     if (t->eng_req == ENGI_FMINI && s >= (int32_t)FMINI_NFACTORY && s < (int32_t)FMINI_NSLOT) {
         uint8_t p[FG_SIZE];                       /* a slot past the factory's (none now: 200 of 200): a saved one; it stays that slot if its patch is the same */
-        fmini_slot_patch((uint32_t)s, p);
+        fmini_slot_patch((uint32_t)s, p, 0);
         if (memcmp(p, fmini_patch[tr], FG_SIZE))
             s = (int32_t)FMINI_OWN;
         t->p[P_E7] = (int16_t)s;

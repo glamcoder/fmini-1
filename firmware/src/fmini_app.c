@@ -856,7 +856,6 @@ static uint8_t fa_cm_hot;                                 /* the last knob moved
 static uint32_t fa_cm_banner, fa_cm_hot_until;
 static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};
 static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
-static const uint8_t FA_CM_STRUM_MS[] = {0, 5, 10, 15, 20, 30, 40, 60, 80};
 #define FA_CM_BG FA_RGB(0x1B, 0x19, 0x17)
 
 static uint32_t fa_cm_values(void)
@@ -888,7 +887,7 @@ static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM
         cm_voicing = (int8_t)clamp(cm_voicing + s, -6, 6);
         break;
     default:
-        cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, sizeof FA_CM_STRUM_MS - 1u);
+        cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, sizeof CM_STRUM_MS - 1u);
         break;
     }
     if (fa_cm_values() != before) {
@@ -987,7 +986,7 @@ static void fa_cm_draw(void)
     fmt_int(voice + i, cm_voicing);
     value[2] = voice;
     if (cm_strum) {
-        fmt_int(strum, FA_CM_STRUM_MS[cm_strum]);
+        fmt_int(strum, CM_STRUM_MS[cm_strum]);
         str_cpy(strum + str_len(strum), "ms", sizeof strum - str_len(strum));
     } else
         str_cpy(strum, "OFF", sizeof strum);
@@ -2721,6 +2720,12 @@ static int fa_save_slot(uint32_t k, const char *name)
                                (uint8_t)(t->p[P_REL] & 127), (uint8_t)(fm_vel_sens & 1u)};   /* as they are now */
         n = fr_put(rec, FB_SLOT, n, FR_PSET, ps, sizeof ps);
     }
+#if !BOARD_SMK37
+    if (n) {
+        const uint8_t chord[FR_CHORD_SIZE] = {FR_CHORD_VERSION, cm_root, cm_scale, (uint8_t)cm_voicing, cm_strum, 0};
+        n = fr_put(rec, FB_SLOT, n, FR_CHORD, chord, sizeof chord);
+    }
+#endif
     if (!n)
         return -1;
     return fb_write(k, rec, n);                       /* flash (fmini_bank.c), or the host's RAM copy */

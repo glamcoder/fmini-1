@@ -245,6 +245,18 @@ with sync_playwright() as pw:
     check("  .. and the page is usable again (not busy)", not pg.evaluate("document.body.classList.contains('busy')"))
 
     # ---- phase 4: backup (.bkp) and restore: the device answers YES here (FM_RESTORE_ANSWER: the bridge)
+    def record(slot):
+        r = fa(85, [slot, 0])
+        assert r[2] == 0
+        return bytes(lo | (hi << 4) for lo, hi in zip(r[5::2], r[6::2]))
+
+    # Write a saved preset with FR_CHORD and a separate opaque tag through the real firmware protocol.
+    extra = bytes([6, 6, 1, 7, 3, 254, 4, 0, 0x73, 1, 0xA5])
+    saved = record(7) + extra
+    check("Chord preset fixture: the firmware accepts restore", fa(87, [0]) == [0, 0, 1] and fa(87, [1]) == [1, 0, 2])
+    nibbles = [x for b in saved for x in (b & 15, b >> 4)]
+    check("Chord preset fixture: the firmware stores the entire record", fa(86, [7, 0, len(saved) & 127, len(saved) >> 7, *nibbles]) == [7, 0, 0])
+    fa(87, [2])
     pg.click("#tabs button:text-is('PRESETS'), #tabs button:text-is('PRESETS')"); pg.wait_for_selector("#resetsel")
     with pg.expect_download(timeout=120000) as dl:
         pg.click("button:has-text('Fazer backup'), button:has-text('Make backup')")
@@ -252,6 +264,7 @@ with sync_playwright() as pw:
     check("Backup: a .bkp file", dl.value.suggested_filename.endswith(".bkp"))
     bj = json.loads(bk.read_text())
     check("  .. all 200 presets, each as its record", bj.get("fmini1bkp") == 1 and len(bj["slots"]) == 200 and all(x["rec"][:2] == "01" for x in bj["slots"]))
+    check("  .. the saved FR_CHORD and opaque tag are in the backup", bytes.fromhex(bj["slots"][7]["rec"]) == saved)
     orig7 = pg.evaluate("__fmini.S.names[7]")
     orig200 = pg.evaluate("__fmini.S.names.slice(0, 200)")
     mod = json.loads(bk.read_text())
@@ -260,8 +273,10 @@ with sync_playwright() as pw:
     pg.set_input_files("#file", str(mp))
     pg.wait_for_function("/restaur|restor/i.test(document.getElementById('msg').textContent)", timeout=180000)
     check("Restore: the device's presets are the file's (slot 7 starts with Z)", pg.evaluate("__fmini.S.names[7]").startswith("Z"))
+    check("  .. the restored preset keeps FR_CHORD and the opaque tag", record(7) == bytes.fromhex(mod["slots"][7]["rec"]))
     pg.set_input_files("#file", str(bk))
     pg.wait_for_function("!/Z/.test(__fmini.S.names[7] || '')", timeout=180000)
+    check("  .. the original record round-trips byte for byte", record(7) == saved)
     check("  .. and the original backup puts the name back", pg.evaluate("__fmini.S.names[7]") == orig7)
     pg.wait_for_timeout(300)
 
