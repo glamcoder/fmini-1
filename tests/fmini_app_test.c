@@ -3,6 +3,41 @@
  * checks that the screen draws and that SELECT / ALGORITHM / PRESETS reach every control. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FMINI_ONLY 1
+#if !BOARD_SMK37
+#include <stdio.h>
+#include <string.h>
+static int cm_text_lint, cm_text_bad;
+static unsigned cm_text_n;
+static struct { int x0, y0, x1, y1; char name[32]; } cm_text_box[20];
+
+static void cm_text_hook(int x0, int y0, int x1, int y1, const char *name)
+{
+    unsigned i;
+    if (!cm_text_lint)
+        return;
+    if (x0 < 0 || y0 < 0 || x1 > 240 || y1 > 240)
+        cm_text_bad = 1;
+    for (i = 0; i < cm_text_n; i++) {
+        if (x0 == cm_text_box[i].x0 && x1 == cm_text_box[i].x1 &&
+            y0 == cm_text_box[i].y0 && y1 == cm_text_box[i].y1 && !strcmp(name, cm_text_box[i].name))
+            return;                                    /* the same text is drawn in both bands */
+        if (x0 < cm_text_box[i].x1 && x1 > cm_text_box[i].x0 && y0 < cm_text_box[i].y1 && y1 > cm_text_box[i].y0)
+            cm_text_bad = 1;
+    }
+    if (cm_text_n >= sizeof cm_text_box / sizeof cm_text_box[0]) {
+        cm_text_bad = 1;
+        return;
+    }
+    i = cm_text_n++;
+    cm_text_box[i].x0 = x0; cm_text_box[i].y0 = y0;
+    cm_text_box[i].x1 = x1; cm_text_box[i].y1 = y1;
+    snprintf(cm_text_box[i].name, sizeof cm_text_box[i].name, "%s", name);
+}
+#define GFX_HOOK_BEGIN() ((void)0)
+#define GFX_HOOK_BLIT(x, y, r0) ((void)0)
+#define GFX_HOOK_PIXELS(n) ((void)0)
+#define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) cm_text_hook(x0, (y0) - cv_oy, x1, (y1) - cv_oy, s)
+#endif
 #include "ui_test.c"
 #include "../firmware/src/fmini_rec.c"
 #include "../firmware/src/fmini_bank.c"
@@ -58,6 +93,32 @@ static void fturn(uint32_t role, int32_t d)
     fframe();
     host_ticks += 200000u;
 }
+#if !BOARD_SMK37
+static int cm_has_text(const char *text)
+{
+    unsigned i;
+    for (i = 0; i < cm_text_n; i++)
+        if (!strcmp(text, cm_text_box[i].name))
+            return 1;
+    return 0;
+}
+
+static int cm_check_screen(const char *dir, int frame, const char *title, const char *notes)
+{
+    cm_text_lint = 1;
+    cm_text_bad = 0;
+    cm_text_n = 0;
+    ui.force = 1;
+    fa_draw();
+    cm_text_lint = 0;
+    dump(dir, frame);
+    if (!cm_text_bad && cm_has_text("CHORD") && cm_has_text(title) && (!notes || cm_has_text(notes)))
+        return 1;
+    printf("chord screen %d: lint %d, missing %s / %s\n", frame, cm_text_bad, title, notes ? notes : "");
+    return 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     int pg;
@@ -637,6 +698,12 @@ int main(int argc, char **argv)
         keyboard_block();
         if (kb_chn[7] || gates()) { printf("chord mode: entry left a note held\n"); return 1; }
         key_up(7);
+        if (!cm_check_screen(dir, 142, "CHORD MODE", "VOICES: POLY") || !cm_has_text("HOME TO EXIT"))
+            return 1;
+        fframes(224);
+        if (!cm_check_screen(dir, 143, "PLAY A KEY", 0))
+            return 1;
+        if (!cm_on || trk_vmode(t) != V_POLY || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: HOME then ARP (on %d voice %d arp %d)\n", cm_on, t->p[P_VOICE], t->p[P_AMODE]); return 1; }
         keyboard_block();
         fm1_in.buttons |= 1u << panel.btn[B_LFO];         /* the scanner publishes the button and key before the UI poll */
         key_down(7);
@@ -655,12 +722,24 @@ int main(int argc, char **argv)
         for (i = 0; i < 6u; i++) {                       /* each upper-row button: its chord, no page, no pop-up */
             static const uint8_t BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};
             static const uint8_t N[6] = {3, 3, 4, 4, 4, 3};
+            static const char *const TITLE[] = {"C", "Cm", "C7", "Cmaj7", "Cm7", "Csus4"};
+            static const char *const NOTES[] = {"C E G", "C D# G", "C E G A#", "C E G B", "C D# G A#", "C F G"};
             CM_DOWN(BTN[i]);
             fa_leds();
             if (cm_mods != 1u << i || fa_page != pg || fa_gl || fa_ar || fmg_fx || !CM_LIT(BTN[i])) { printf("chord mode: button %u mods %u page %u gl %u fx %u\n", i, cm_mods, fa_page, fa_gl, fmg_fx); return 1; }
             key_down(7);
             if (kb_chn[7] != N[i]) { printf("chord mode: button %u made %u notes\n", i, kb_chn[7]); return 1; }
+            if (!cm_check_screen(dir, (int)i + 144, TITLE[i], NOTES[i]))
+                return 1;
+            if (i == 0u && (host_screen[174 * 240 + 20] != swap16(FA_CR) ||
+                            host_screen[174 * 240 + 50] != swap16(FA_OR))) {
+                printf("chord mode: key strip root or third color\n"); return 1;
+            }
+            ui.force = 0;
+            host_blit_rows = 0;
             key_up(7);
+            fa_draw();
+            if (host_blit_rows) { printf("chord mode: redraw on key-up\n"); return 1; }
             CM_UP(BTN[i]);
             if (cm_mods) { printf("chord mode: mods stay (%u)\n", cm_mods); return 1; }
         }
@@ -668,14 +747,36 @@ int main(int argc, char **argv)
         key_down(7);
         CM_DOWN(B_LFO);
         if (kb_chn[7] != 3u || cm_mods != 9u) { printf("chord mode: pair (%u notes, mods %u)\n", kb_chn[7], cm_mods); return 1; }
+        if (!cm_check_screen(dir, 141, "C", "C E G"))      /* Simple style keeps the chord of the key-down */
+            return 1;
+        key_up(7);
+        key_down(7);
+        if (!cm_check_screen(dir, 150, "Cmaj9", "C E G B D"))
+            return 1;
         key_up(7);
         CM_UP(B_FX); CM_UP(B_LFO);
+        for (i = 0; i < 6u; i++)
+            CM_DOWN(FA_CM_BTN[i]);
+        key_down(7);
+        if (!cm_check_screen(dir, 151, "CJAZZ", "C D# E F A# B"))
+            return 1;
+        key_up(7);
+        for (i = 0; i < 6u; i++)
+            CM_UP(FA_CM_BTN[i]);
         fturn(EN_K1, 3);                                  /* KEY, SCALE, VOICING (K3 and ALGORITHM), STRUM */
         fturn(EN_K2, 2);
         fturn(EN_K3, 2);
         fturn(EN_ALGO, -1);
         fturn(EN_K4, 20);
         if (cm_root != 3 || cm_scale != 2 || t->p[P_ROOT] || t->p[P_SCALE] || cm_voicing != 1 || cm_strum != 8) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
+        if (fa_cm_hot_knob() != 4u || !cm_check_screen(dir, 152, "CJAZZ", "C D# E F A# B") ||
+            !cm_has_text("STR 80ms") || !cm_has_text("KEY D# MIN")) {
+            printf("chord mode: knob highlight or labels\n"); return 1;
+        }
+        fframes(1024);
+        host_blit_rows = 0;
+        fa_draw();
+        if (!host_blit_rows || fa_cm_hot_knob()) { printf("chord mode: knob highlight timeout\n"); return 1; }
         fturn(EN_SELECT, 1);
         if (fa_page != pg) { printf("chord mode: SELECT moved the page\n"); return 1; }
         CM_DOWN(B_ARP);                                   /* ARP over the mode: its pop-up, the chord buttons back to theirs */

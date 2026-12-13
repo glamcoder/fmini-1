@@ -850,18 +850,33 @@ static void fa_ar_dialog(void)
 }
 
 #if !BOARD_SMK37
-/* CHORD MODE (chord.c, issue #3): HOME+ARP in, HOME out. FX SEL ENV LFO EDIT GLO are the chord buttons MAJ MIN 7 MAJ7 MIN7 SUS
- * while no pop-up is open (chord.c cm_mods reads them when a key goes down); KNOB 1..4 are KEY, SCALE, VOICING, STRUM,
- * ALGORITHM turns VOICING too, PRESETS still changes the sound. The mode is POLY (a MONO preset's voice is kept and comes
- * back on exit) and is never saved. Its screen is the first draft of step 3 (#6) */
-static uint8_t fa_cm_prev = 3u;                           /* the page before the mode: HOME goes back to it */
-static uint32_t fa_cm_banner;                             /* the entry banner shows until this ms */
-static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};   /* CM_MAJ .. CM_SUS, bit 0..5 */
+/* CHORD MODE: the panel and screen use the same order as the six scanner bits (chord.c). */
+static uint8_t fa_cm_prev = 3u;                           /* HOME returns to the page before entry */
+static uint8_t fa_cm_hot;                                 /* the last knob moved, plus one */
+static uint32_t fa_cm_banner, fa_cm_hot_until;
+static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};
 static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
+static const uint8_t FA_CM_STRUM_MS[] = {0, 5, 10, 15, 20, 30, 40, 60, 80};
 #define FA_CM_BG FA_RGB(0x1B, 0x19, 0x17)
+
+static uint32_t fa_cm_values(void)
+{
+    return cm_root | (uint32_t)cm_scale << 4 | (uint32_t)(uint8_t)cm_voicing << 9 | (uint32_t)cm_strum << 17;
+}
+
+static int fa_cm_banner_on(void)
+{
+    return !chord_last[0].n && (int32_t)(fa_cm_banner - fm1_ms) > 0;
+}
+
+static uint32_t fa_cm_hot_knob(void)
+{
+    return (int32_t)(fa_cm_hot_until - fm1_ms) > 0 ? fa_cm_hot : 0u;
+}
 
 static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM: k = 2) */
 {
+    uint32_t before = fa_cm_values();
     switch (k) {
     case 0:
         cm_root = (uint8_t)(((cm_root + s) % 12 + 12) % 12);
@@ -873,65 +888,118 @@ static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM
         cm_voicing = (int8_t)clamp(cm_voicing + s, -6, 6);
         break;
     default:
-        cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, 8);
+        cm_strum = (uint8_t)clamp((int32_t)cm_strum + s, 0, sizeof FA_CM_STRUM_MS - 1u);
         break;
     }
+    if (fa_cm_values() != before) {
+        fa_cm_hot = (uint8_t)(k + 1u);
+        fa_cm_hot_until = fm1_ms + 1000u;
+    }
+}
+
+static const aafont_t *fa_cm_name_font(const char *name)
+{
+    const char *p;
+    if (str_len(name) > 5u)
+        return &AF_M;
+    for (p = name; *p; p++)
+        if (*p >= 'a' && *p <= 'z')
+            return &AF_N;                               /* AF_L contains capitals and digits */
+    return &AF_L;
+}
+
+static void fa_cm_keys(uint32_t first, uint32_t root, const uint8_t *notes, uint32_t n)
+{
+    static const uint8_t WHITE_X[12] = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6};
+    uint32_t lo = first - first % 12u, pass, i, j;
+    for (pass = 0; pass < 2u; pass++)
+        for (i = 0; i < 24u; i++) {
+            uint32_t pc = i % 12u, black = (0x54Au >> pc) & 1u;
+            int32_t x = 15 + 15 * (int32_t)(WHITE_X[pc] + 7u * (i / 12u));
+            uint16_t color = black ? FA_RGB(0x28, 0x23, 0x1E) : FA_RGB(0x60, 0x55, 0x48);
+            if (black != pass)
+                continue;
+            for (j = 0; j < n; j++)
+                if (notes[j] == lo + i)
+                    color = pc == root % 12u ? FA_CR : FA_OR;
+            cv_rect(black ? x - 5 : x, 128, black ? 9 : 14, black ? 33 : 52, color);
+        }
 }
 
 static void fa_cm_draw(void)
 {
-    char b[32], v[16];
-    const char *un;
-    uint32_t i, n = chord_last[0].n;
-    cv_rect(8, 0, 224, 240, FA_CM_BG);
-    param_format(&TP[P_SCALE], cm_scale, v, &un);
+    static const char *const KNOB[] = {"KEY ", "SCL ", "VOI ", "STR "};
+    const char *value[4] = {N_NOTE[cm_root], cm_scale ? N_SCALE[cm_scale] : "CHR", 0, 0};
+    char b[24], voice[5], strum[8];
+    uint8_t notes[CHORD_MAX];
+    uint32_t i, n = chord_last[0].n, root = chord_last[0].root, hot = fa_cm_hot_knob();
+    cv_rect(0, 0, 240, 240, FA_CM_BG);
     if (cm_scale) {
-        str_cpy(b, "KEY ", 32);
-        str_cpy(b + str_len(b), N_NOTE[cm_root], 32 - str_len(b));
-        str_cpy(b + str_len(b), " ", 32 - str_len(b));
-        str_cpy(b + str_len(b), v, 32 - str_len(b));
+        str_cpy(b, KNOB[0], sizeof b);
+        str_cpy(b + str_len(b), value[0], sizeof b - str_len(b));
+        str_cpy(b + str_len(b), " ", sizeof b - str_len(b));
+        str_cpy(b + str_len(b), value[1], sizeof b - str_len(b));
     } else
-        str_cpy(b, "KEY OFF", 32);
-    fa_ltext(14, 7, &AF_S, b, FA_MU);
+        str_cpy(b, "KEY OFF", sizeof b);
+    fa_pl_text(14, 11, &AF_S, b, FA_MU, FA_CM_BG);
     cv_rect(164, 6, 64, 18, FA_OR);
-    fa_ctext(196, 8, &AF_S, "CHORD", FA_CM_BG);
-    if (n) {
-        chord_name(b, chord_last[0].root, chord_last[0].mask);
-        fa_ctext(120, 50, &AF_N, b, FA_OR);
-        b[0] = 0;
-        for (i = 0; i < n && i < CHORD_MAX; i++) {
-            if (i)
-                str_cpy(b + str_len(b), " ", 32 - str_len(b));
-            str_cpy(b + str_len(b), N_NOTE[chord_last[0].note[i] % 12u], 32 - str_len(b));
-        }
-        fa_ctext(120, 110, &AF_S, b, FA_CR);
-    } else
-        fa_ctext(120, 62, &AF_M, "PLAY A KEY", FA_MU);
-    for (i = 0; i < 6u; i++) {                            /* the chord buttons, lit while held */
-        int on = (cm_mods >> i) & 1u;
-        int32_t x = 14 + (int32_t)i * 35;
-        cv_rect(x, 190, 32, 22, on ? FA_OR : FA_RGB(0x2E, 0x28, 0x22));
-        fa_ctext(x + 16, 194, &AF_S, FA_CM_TAG[i], on ? FA_CM_BG : FA_MU);
+    fa_pc_text(196, 11, &AF_S, "CHORD", FA_CM_BG, FA_OR);
+
+    if (fa_cm_banner_on()) {
+        cv_rect(14, 66, 212, 100, FA_OR);
+        cv_rect(16, 68, 208, 96, FA_CM_BG);
+        fa_pc_text(120, 83, &AF_M, "CHORD MODE", FA_OR, FA_CM_BG);
+        fa_pc_text(120, 110, &AF_S, "VOICES: POLY", FA_CR, FA_CM_BG);
+        fa_pc_text(120, 134, &AF_S, "HOME TO EXIT", FA_MU, FA_CM_BG);
+    } else {
+        n = n <= CHORD_MAX ? n : CHORD_MAX;
+        memcpy(notes, chord_last[0].note, n);
+        if (n) {
+            const aafont_t *font;
+            uint32_t len = 0;
+            chord_name(b, root, chord_last[0].mask);
+            font = fa_cm_name_font(b);
+            fa_pc_text(120, 70 - fa_cap_h(font) / 2, font, b, FA_OR, FA_CM_BG);
+            for (i = 0; i < n; i++) {
+                const char *name = N_NOTE[notes[i] % 12u];
+                if (i)
+                    b[len++] = ' ';
+                b[len++] = name[0];
+                if (name[1])
+                    b[len++] = name[1];
+            }
+            b[len] = 0;
+            fa_pc_text(120, 108, &AF_S, b, FA_CR, FA_CM_BG);
+        } else
+            fa_pc_text(120, 63, &AF_M, "PLAY A KEY", FA_MU, FA_CM_BG);
+        fa_cm_keys(n ? notes[0] : 60u, root, notes, n);
     }
-    str_cpy(b, "SCL ", 32);
-    str_cpy(b + str_len(b), cm_scale ? v : "OFF", 32 - str_len(b));
-    str_cpy(b + str_len(b), "  VOI ", 32 - str_len(b));
-    if (cm_voicing)
-        str_cpy(b + str_len(b), cm_voicing < 0 ? "-" : "+", 32 - str_len(b));
-    fmt_int(v, cm_voicing < 0 ? -cm_voicing : cm_voicing);
-    str_cpy(b + str_len(b), v, 32 - str_len(b));
-    str_cpy(b + str_len(b), "  STR ", 32 - str_len(b));
-    fmt_int(v, cm_strum);
-    str_cpy(b + str_len(b), v, 32 - str_len(b));
-    fa_ctext(120, 222, &AF_S, b, FA_MU);
-    if ((int32_t)(fa_cm_banner - fm1_ms) > 0) {           /* the entry banner */
-        cv_rect(14, 70, 212, 100, FA_OR);
-        cv_rect(16, 72, 208, 96, FA_CM_BG);
-        fa_ctext(120, 92, &AF_M, "CHORD MODE", FA_OR);
-        fa_ctext(120, 118, &AF_S, "VOICES: POLY", FA_CR);
-        fa_ctext(120, 138, &AF_S, "HOME TO EXIT", FA_MU);
+    for (i = 0; i < 6u; i++) {
+        int on = (cm_mods >> i) & 1u;
+        uint16_t bg = on ? FA_OR : FA_RGB(0x2E, 0x28, 0x22);
+        int32_t x = 11 + (int32_t)i * 37;
+        cv_rect(x, 196, 33, 22, bg);
+        fa_pc_text(x + 16, 203, &AF_S, FA_CM_TAG[i], on ? FA_CM_BG : FA_MU, bg);
+    }
+
+    i = cm_voicing > 0;
+    voice[0] = '+';
+    fmt_int(voice + i, cm_voicing);
+    value[2] = voice;
+    if (cm_strum) {
+        fmt_int(strum, FA_CM_STRUM_MS[cm_strum]);
+        str_cpy(strum + str_len(strum), "ms", sizeof strum - str_len(strum));
+    } else
+        str_cpy(strum, "OFF", sizeof strum);
+    value[3] = strum;
+    for (i = 0; i < 4u; i++) {
+        str_cpy(b, KNOB[i], sizeof b);
+        str_cpy(b + str_len(b), value[i], sizeof b - str_len(b));
+        fa_pc_text(34 + (int32_t)i * 57, 227, text_w(&AF_S, b) > 54 ? &AF_X : &AF_S,
+                   b, hot == i + 1u ? FA_OR : FA_MU, FA_CM_BG);
     }
 }
+
 #endif
 
 /* the ARP button: a tap turns it on / off (on another screen, while it is on, a tap only opens the pop-up); held HOLD on / off.
@@ -2039,7 +2107,7 @@ static void fa_battery(int32_t xr, int32_t y)
     }
 }
 
-static void fa_scene(void)
+static void fa_page_draw(void)
 {
     uint32_t pg = fa_page, i, cur = fmg_curi(pg), ex = fmg_count(pg) > 4u ? fmg_count(pg) - 4u : 0u;
     char b[24];
@@ -2119,10 +2187,16 @@ static void fa_scene(void)
         fa_ltext(14 + w + 6, 214, &AF_N, nm, FA_CR);
         fa_battery(226, 227);
     }
+}
+
+static void fa_scene(void)
+{
 #if !BOARD_SMK37
     if (cm_on)
-        fa_cm_draw();                                     /* the chord screen replaces the page; the pop-ups open over it */
+        fa_cm_draw();
+    else
 #endif
+        fa_page_draw();
     if (fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK)
         fa_restore_dialog();                              /* the restore question / its progress: over everything */
     else if (fa_gl == 6u)
@@ -2159,12 +2233,27 @@ static void fa_scene(void)
         fa_cpu_draw();
 }
 
+#if !BOARD_SMK37
+static int fa_cm_popup(void);
+#endif
+
 static uint32_t fa_signature(void)
 {
     const track_t *t = TSEL;
     uint32_t h = 2166136261u, i;
 #ifdef FMINI_DIAG                                    /* the diagnostic pop-up redraws when its numbers move */
     h = (h ^ dg_bend_n ^ dg_on_n << 8 ^ (uint32_t)dg_bend_raw << 12 ^ (uint32_t)dg_run_q8 << 20) * 16777619u;
+#endif
+#if !BOARD_SMK37
+    if (cm_on) {
+        h = (h ^ fa_cm_values() ^ 0x80000000u) * 16777619u;
+        h = (h ^ cm_mods ^ (uint32_t)chord_last[0].gen << 6 ^ fa_cm_hot_knob() << 14 ^
+             (uint32_t)fa_cm_banner_on() << 17) * 16777619u;
+#ifndef FMINI_DIAG
+        if (!fa_cm_popup() && !fa_msg_on() && !fa_pp_on() && !fa_cpu_on())
+            return h;
+#endif
+    }
 #endif
     h = (h ^ fa_page ^ (uint32_t)fb_rs_state() << 8 ^ (uint32_t)fb_rs_yes << 12) * 16777619u;
     for (i = 0; i < FMG_NPG; i++)
@@ -2186,10 +2275,7 @@ static uint32_t fa_signature(void)
     for (i = 0; i < FA_NCC; i++)
         h = (h ^ fa_cc[i]) * 16777619u;
     h = (h ^ fa_tp ^ (uint32_t)fa_clk << 1) * 16777619u;
-#if !BOARD_SMK37
-    h = (h ^ cm_on ^ (uint32_t)cm_mods << 1 ^ (uint32_t)(uint8_t)cm_voicing << 8 ^ (uint32_t)cm_strum << 16 ^
-         (uint32_t)chord_last[0].gen << 20 ^ (uint32_t)cm_root << 24 ^ (uint32_t)cm_scale << 12 ^ (uint32_t)((int32_t)(fa_cm_banner - fm1_ms) > 0) << 28) * 16777619u;
-#endif
+
 #if BOARD_SMK37
     h = (h ^ smk_out_mode ^ (uint32_t)smk_out_ch << 2) * 16777619u;   /* MIDI OUT, MIDI OUT CH */
 #endif
@@ -2447,6 +2533,8 @@ static void fa_cm_enter(void)
     cm_blocked = 0;
     cm_panel = CM_PANEL_KEYS;
     cm_release_keys = 1;
+    chord_last[0].n = 0;
+    fa_cm_hot = 0;
     fa_arp_down = 0;                                      /* consume the whole gesture, including release */
     RING_PUBLISH();
     cm_on = 1;
