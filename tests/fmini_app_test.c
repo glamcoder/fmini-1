@@ -612,6 +612,7 @@ int main(int argc, char **argv)
         midi_event(0xB0u, 0, 1, 0);
         if (trk[0].mw != 0) { printf("mod wheel back\n"); return 1; }
     }
+#if !BOARD_SMK37
     {   /* CHORD MODE (#5): HOME+ARP in (either first), HOME out, the upper row as chord buttons, the knobs */
         track_t *t = &trk[0];
         uint32_t i, pg;
@@ -620,18 +621,35 @@ int main(int argc, char **argv)
 #define CM_UP(l) do { fm1_in.buttons &= ~(1u << panel.btn[l]); fframe(); } while (0)
         panel_init();
         fa_init();
-        t->p[P_AMODE] = 0; t->p[P_VOICE] = V_MONO; t->p[P_SCALE] = 0; t->p[P_ROOT] = 0;
-        fa_ar = 0; cm_on = 0; cm_mods = 0; cm_voicing = 0; cm_strum = 0;
+        t->p[P_AMODE] = 0; t->p[P_AHOLD] = 0; t->p[P_VOICE] = V_MONO; t->p[P_SCALE] = 0; t->p[P_ROOT] = 0;
+        song.octave = glo_transpose = 0;
+        fa_ar = 0; cm_on = 0; cm_mods = 0; cm_voicing = 0; cm_strum = 0; cm_root = cm_scale = 0;
         fa_goto(1);
         fframes(32);
+        key_down(7);
+        if (!kb_chn[7]) { printf("chord mode: expected a key held before entry\n"); return 1; }
         CM_DOWN(B_HOME);
         CM_DOWN(B_ARP);
+        fframes(600);
+        if (t->p[P_AHOLD] || fa_ar) { printf("chord mode: HOME-first hold\n"); return 1; }
         CM_UP(B_ARP);
         CM_UP(B_HOME);
-        if (!cm_on || t->p[P_VOICE] != V_POLY || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: HOME then ARP (on %d voice %d arp %d)\n", cm_on, t->p[P_VOICE], t->p[P_AMODE]); return 1; }
+        keyboard_block();
+        if (kb_chn[7] || gates()) { printf("chord mode: entry left a note held\n"); return 1; }
+        key_up(7);
+        keyboard_block();
+        fm1_in.buttons |= 1u << panel.btn[B_LFO];         /* the scanner publishes the button and key before the UI poll */
+        key_down(7);
+        if (cm_mods || kb_chn[7] != 4u) { printf("chord mode: same-scan MAJ7\n"); return 1; }
+        key_up(7);
+        fm1_in.buttons &= ~(1u << panel.btn[B_LFO]);
         ui.force = 1; fa_draw(); dump(dir, 140);         /* (the entry banner) */
         fframes(900);
         pg = fa_page;                                     /* (HOME pressed first went to FILT: the page the buttons must leave alone) */
+        fa_leds();
+        /* The host has an empty matrix map. Give the panel buttons distinct LED positions. */
+        for (i = 0; i < NB; i++)
+            led_pos[panel.btn[i]] = (uint8_t)((i / 4u) << 3 | (1u + i % 4u));
         fa_leds();
         if (!CM_LIT(B_HOME)) { printf("chord mode: HOME not lit\n"); return 1; }
         for (i = 0; i < 6u; i++) {                       /* each upper-row button: its chord, no page, no pop-up */
@@ -650,7 +668,6 @@ int main(int argc, char **argv)
         key_down(7);
         CM_DOWN(B_LFO);
         if (kb_chn[7] != 3u || cm_mods != 9u) { printf("chord mode: pair (%u notes, mods %u)\n", kb_chn[7], cm_mods); return 1; }
-        ui.force = 1; fa_draw(); dump(dir, 141);         /* (a chord and two buttons held) */
         key_up(7);
         CM_UP(B_FX); CM_UP(B_LFO);
         fturn(EN_K1, 3);                                  /* KEY, SCALE, VOICING (K3 and ALGORITHM), STRUM */
@@ -658,7 +675,7 @@ int main(int argc, char **argv)
         fturn(EN_K3, 2);
         fturn(EN_ALGO, -1);
         fturn(EN_K4, 20);
-        if (t->p[P_ROOT] != 3 || t->p[P_SCALE] != 2 || cm_voicing != 1 || cm_strum != 8) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
+        if (cm_root != 3 || cm_scale != 2 || t->p[P_ROOT] || t->p[P_SCALE] || cm_voicing != 1 || cm_strum != 8) { printf("chord mode knobs: root %d scale %d voicing %d strum %u\n", t->p[P_ROOT], t->p[P_SCALE], cm_voicing, cm_strum); return 1; }
         fturn(EN_SELECT, 1);
         if (fa_page != pg) { printf("chord mode: SELECT moved the page\n"); return 1; }
         CM_DOWN(B_ARP);                                   /* ARP over the mode: its pop-up, the chord buttons back to theirs */
@@ -671,25 +688,61 @@ int main(int argc, char **argv)
         if (cm_mods != 1u) { printf("chord mode: chord button after the pop-up (%u)\n", cm_mods); return 1; }
         CM_UP(B_FX);
         t->p[P_AMODE] = 0;
-        CM_DOWN(B_HOME);                                  /* HOME: out, the pop-up closed, the page and the voice back */
+        CM_DOWN(B_FX);
+        key_down(7);
+        CM_DOWN(B_HOME);                                  /* HOME restores MONO while the chord still owns its pitches */
         CM_UP(B_HOME);
-        if (cm_on || fa_ar || fa_page != 1u || t->p[P_VOICE] != V_MONO || cm_mods) { printf("chord mode: HOME out (on %d page %u voice %d)\n", cm_on, fa_page, t->p[P_VOICE]); return 1; }
+        if (cm_on || fa_ar || fa_page != 1u || t->p[P_VOICE] != V_MONO || cm_mods || kb_chn[7] != 3u) {
+            printf("chord mode: HOME out (on %d page %u voice %d)\n", cm_on, fa_page, t->p[P_VOICE]); return 1;
+        }
+        key_up(7);
+        CM_UP(B_FX);
+        if (gates() || kb_chn[7]) { printf("chord mode: exit left a note held\n"); return 1; }
+        CM_DOWN(B_GLO);                                   /* a GLO hold started before entry must be consumed */
         CM_DOWN(B_ARP);                                   /* ARP first, then HOME: the same, and ARP's tap is spent */
         CM_DOWN(B_HOME);
+        fframes(600);
         CM_UP(B_HOME);
         CM_UP(B_ARP);
-        if (!cm_on || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: ARP then HOME (on %d arp %d)\n", cm_on, t->p[P_AMODE]); return 1; }
-        t->p[P_VOICE] = V_LEGATO;                         /* a preset load in the mode brings its voice mode: kept for the exit */
+        CM_UP(B_GLO);
+        if (!cm_on || t->p[P_AMODE] != 0 || fa_ar || fa_gl) { printf("chord mode: ARP then HOME (on %d arp %d)\n", cm_on, t->p[P_AMODE]); return 1; }
+        fframes(600);                                   /* the combo consumes the hold as well as the tap */
+        if (t->p[P_AHOLD] || fa_ar) { printf("chord mode: combo changed HOLD\n"); return 1; }
+        t->p[P_QUANT] = QN_WHITE;
+        key_down(8);                                    /* C# still plays in chord mode */
+        if (!kb_chn[8]) { printf("chord mode: WHITE swallowed the key\n"); return 1; }
+        key_up(8);
+        t->p[P_QUANT] = QN_OFF;
+        {   /* SAVE records the patch identically with chord mode on or off. */
+            uint8_t old[FB_SLOT], on[FB_SLOT], off[FB_SLOT];
+            uint32_t slot = FMINI_NSLOT - 1u, old_n = fb_read(slot, old), n;
+            if (fa_save_slot(slot, "CM SAVE")) return 1;
+            n = fb_read(slot, on);
+            cm_on = 0;
+            if (fa_save_slot(slot, "CM SAVE") || !n || fb_read(slot, off) != n || memcmp(on, off, n)) {
+                printf("chord mode: SAVE changed the record\n"); return 1;
+            }
+            cm_on = 1;
+            if (fb_write(slot, old, old_n)) return 1;
+        }
+        for (i = 0; i < FMINI_NSLOT && fmini_pre[i].mono; i++)
+            ;
+        if (i == FMINI_NSLOT) { printf("chord mode: no POLY preset\n"); return 1; }
+        fa_preset((int32_t)i - t->p[P_E7] + (i == (uint32_t)t->p[P_E7] ? (int32_t)FMINI_NSLOT : 0));
         fframe();
-        if (t->p[P_VOICE] != V_POLY) { printf("chord mode: voice not forced\n"); return 1; }
+        if (!cm_on || t->p[P_E7] != (int32_t)i || trk_vmode(t) != V_POLY || t->p[P_VOICE] != V_POLY) {
+            printf("chord mode: POLY preset not retained\n"); return 1;
+        }
         CM_DOWN(B_HOME);
         CM_UP(B_HOME);
-        if (cm_on || t->p[P_VOICE] != V_MONO) { printf("chord mode: exit voice %d\n", t->p[P_VOICE]); return 1; }   /* (LEGATO plays MONO here) */
-        t->p[P_SCALE] = 0; t->p[P_ROOT] = 0; cm_voicing = 0; cm_strum = 0;
+        if (cm_on || t->p[P_VOICE] != V_POLY) { printf("chord mode: exit voice %d\n", t->p[P_VOICE]); return 1; }
+        cm_root = cm_scale = cm_voicing = cm_strum = 0;
+        fa_ar_last = 1;
 #undef CM_DOWN
 #undef CM_UP
 #undef CM_LIT
     }
+#endif
     {   /* buttons: ARP tap / hold, SEQ + REC + PLAY, the lit keys, GLO fixes */
         panel_init();
         uint32_t sig, k, i;

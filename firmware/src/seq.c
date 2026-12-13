@@ -43,8 +43,14 @@ static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MEN
  * they are now). held_key: the key + 1 (bits 0..4) and the octave buttons then + 3 (bits 5..7); 0: not a key's own
  * mapping (MIDI IN, the DRUM grid, an engine's own key map), held[i] plays as it is. held_dt: held[i] above the key's
  * note (a CHRD chord's other notes). Out of track_t: its size stays as the audio ISR's trk[] indexing wants it */
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+/* Each occupied arp slot writes both entries before it is read. Keep the larger FM-1 tables out of RAM headroom. */
+static uint8_t held_key[NTRK][HELD_MAX] __attribute__((section(".pool")));
+static int8_t held_dt[NTRK][HELD_MAX] __attribute__((section(".pool")));
+#else
 static uint8_t held_key[NTRK][HELD_MAX];
 static int8_t held_dt[NTRK][HELD_MAX];
+#endif
 static volatile uint8_t kb_asleep;       /* MENU > SCREEN OFF (ui.c): the screen dark or waking, a key pressed now only
                                           * wakes it (silent, no layer, its release nothing) */
 static uint8_t last_note = 60;
@@ -138,9 +144,14 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 {
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
     int32_t n = 53 + (int32_t)k;
-    if (t->p[P_QUANT] == QN_SNAP || t->p[P_QUANT] >= QN_SEQ)   /* SNAP (and SEQ, SEQ+T): every key, rounded down */
+    int32_t quant = t->p[P_QUANT];
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_on && t == &trk[0])
+        quant = QN_OFF;                                 /* the chord buttons work on every chromatic key */
+#endif
+    if (quant == QN_SNAP || quant >= QN_SEQ)   /* SNAP (and SEQ, SEQ+T): every key, rounded down */
         return (uint32_t)clamp(scale_snap(t, n + 12 * oct + t->p[P_TRANS]), 0, 127);
-    if (t->p[P_QUANT] == QN_WHITE) {                    /* WHITE: white keys walk the scale, black keys are silent */
+    if (quant == QN_WHITE) {                    /* WHITE: white keys walk the scale, black keys are silent */
         uint32_t mask = scale_mask(t), i;
         int32_t count = 0, degree = DEGREE[n % 12], wo;
         if (degree < 0)
@@ -194,6 +205,9 @@ static void arp_add(track_t *t, uint32_t note)
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
         hk[t->nheld] = in_key && song.grid != 1u && kb_engine(t, k) < 0
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+                           && !cm_on                   /* the key-down chord keeps its pitches in ARP HOLD */
+#endif
                            ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
         held_dt[trk_index(t)][t->nheld] = (int8_t)(hk[t->nheld] ? (int32_t)note - kb_note[k] : 0);
         t->held[t->nheld++] = (uint8_t)note;
@@ -825,7 +839,7 @@ static void key_on(uint32_t k, track_t *t)
 }
 
 /* key k is up: the notes it started end, but those another key still holds */
-static void key_off(uint32_t k, track_t *t)
+static void key_end(uint32_t k, track_t *t, int sustain)
 {
     uint32_t n = kb_chn[k], i, mc = trk_midi_ch(trk_index(t));
     kb_chn[k] = 0;
@@ -833,7 +847,7 @@ static void key_off(uint32_t k, track_t *t)
         uint32_t x = kb_chord[k][i];
         if (midi_local_held(t, x))
             continue;
-        if (sus_down) {                             /* the pedal holds it: released when the pedal comes up */
+        if (sustain) {                              /* the pedal holds it: released when the pedal comes up */
             sus_set(trk_index(t), x);
             continue;
         }
@@ -841,6 +855,8 @@ static void key_off(uint32_t k, track_t *t)
         midi_out_event(0x08u | (0x80u | mc) << 8 | x << 16);
     }
 }
+
+static void key_off(uint32_t k, track_t *t) { key_end(k, t, sus_down); }
 
 #ifdef FM1_INPUT_LAT
 /* the press latency stats (hal/fm1_input.h fm1_in_stat, console `inp`): from the first scan that saw
@@ -922,6 +938,16 @@ static void keyboard_block(void)
     ch = cur ^ kb_prev;                          /* keys also sound while entering steps */
     if (perf_remap)
         perf_key_remap();
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_release_keys) {
+        cm_release_keys = 0;
+        for (k = 0; k < 27u; k++)
+            if (kb_chn[k] && !kb_trk[k]) {
+                key_end(k, &trk[0], 0);
+                kb_note[k] = KB_SILENT;                 /* a held key needs a new press */
+            }
+    }
+#endif
     if (!ch)
         return;
     if (kb_boot_hold) {                           /* #137: under the splash; their release is silent too */

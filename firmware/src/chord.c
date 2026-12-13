@@ -28,7 +28,22 @@ static const int8_t CHORD_SHAPE[CH_POW - CH_MAJ + 1][CHORD_LEGACY_MAX] = {
 
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
 enum { CM_MAJ = 1, CM_MIN = 2, CM_7 = 4, CM_MAJ7 = 8, CM_MIN7 = 16, CM_SUS = 32 };
-static volatile uint8_t cm_on, cm_mods;                  /* written by the panel, read on key-down */
+static uint8_t cm_mods;                                  /* the panel's held-button indication */
+static uint16_t cm_button[6];                            /* calibrated matrix bits, published before cm_on */
+static volatile uint16_t cm_blocked;                     /* presses owned by a pop-up, until released */
+enum { CM_PANEL_OFF, CM_PANEL_KEYS, CM_PANEL_POPUP };
+static volatile uint8_t cm_panel;
+static volatile uint8_t cm_root, cm_scale;              /* the chord settings are separate from stored track parameters */
+static volatile uint8_t cm_release_keys;
+
+static uint32_t chord_button_mask(uint32_t down)
+{
+    uint32_t i, mask = 0;
+    for (i = 0; i < 6u; i++)
+        if (down & cm_button[i])
+            mask |= 1u << i;
+    return mask;
+}
 static volatile int8_t cm_voicing;                       /* -6..+6 */
 static uint8_t cm_strum;
 
@@ -73,6 +88,26 @@ static int chord_kit(const track_t *t)
     return e->oneshot || (e->keys && e->keys(t, 0) >= 0);
 }
 
+static uint32_t chord_scale_tones(uint32_t mask, int32_t r, uint32_t n, int32_t *root, int32_t *iv)
+{
+    uint32_t deg[12], c = 0, at = 0, guard = 12, i;
+    if (mask == 0xFFFu)
+        mask = SCALE_MASK[1];                       /* CHR: no key of its own, the major scale of ROOT */
+    while (guard-- && !((mask >> (uint32_t)((*root - r + 120) % 12)) & 1u))
+        (*root)--;                                  /* outside the scale: the scale note below */
+    for (i = 0; i < 12u; i++)
+        if ((mask >> i) & 1u) {
+            if (i == (uint32_t)((*root - r + 120) % 12))
+                at = c;
+            deg[c++] = i;
+        }
+    for (i = 0; i < n; i++) {   /* every other note of the scale */
+        uint32_t k = at + 2u * i;
+        iv[i] = (int32_t)deg[k % c] + 12 * (int32_t)(k / c) - (int32_t)deg[at];
+    }
+    return n;
+}
+
 /* the tones of the chord (semitones above *root, ascending, iv[0] = 0) -> their number; DIA may move *root
  * down onto the scale */
 static uint32_t chord_tones(const track_t *t, uint32_t mode, int32_t *root, int32_t *iv)
@@ -83,34 +118,16 @@ static uint32_t chord_tones(const track_t *t, uint32_t mode, int32_t *root, int3
             iv[n++] = CHORD_SHAPE[mode - CH_MAJ][i];
         return n;
     }
-    {
-        uint32_t mask = scale_mask(t), deg[12], c = 0, at = 0, guard = 12;
-        int32_t r = t->p[P_ROOT];
-        if (mask == 0xFFFu)
-            mask = SCALE_MASK[1];                       /* CHR: no key of its own, the major scale of ROOT */
-        while (guard-- && !((mask >> (uint32_t)((*root - r + 120) % 12)) & 1u))
-            (*root)--;                                  /* outside the scale: the scale note below */
-        for (i = 0; i < 12u; i++)
-            if ((mask >> i) & 1u) {
-                if (i == (uint32_t)((*root - r + 120) % 12))
-                    at = c;
-                deg[c++] = i;
-            }
-        for (i = 0; i < (mode == CH_DIA7 ? 4u : 3u); i++) {   /* every other note of the scale */
-            uint32_t k = at + 2u * i;
-            iv[n++] = (int32_t)deg[k % c] + 12 * (int32_t)(k / c) - (int32_t)deg[at];
-        }
-        return n;
-    }
+    return chord_scale_tones(scale_mask(t), t->p[P_ROOT], mode == CH_DIA7 ? 4u : 3u, root, iv);
 }
 
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
-static uint32_t chord_cm_tones(const track_t *t, uint32_t mods, int32_t *root, int32_t *iv)
+static uint32_t chord_cm_tones(uint32_t mods, int32_t *root, int32_t *iv)
 {
     uint32_t tones = CM_TABLE[mods].tones, i, n = 0;
     if (!mods) {
-        if (scale_mask(t) != 0xFFFu)
-            return chord_tones(t, CH_DIA3, root, iv);
+        if (cm_scale)
+            return chord_scale_tones(SCALE_MASK[cm_scale], cm_root, 3u, root, iv);
         iv[0] = 0;
         return 1;
     }
@@ -164,7 +181,10 @@ static uint32_t chord_make(const track_t *t, uint32_t root, uint8_t *out, int32_
     }
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
     if (cm) {
-        n = chord_cm_tones(t, cm_mods & 63u, &r, iv);
+        uint32_t panel_mode = cm_panel;
+        uint32_t mods = panel_mode == CM_PANEL_KEYS ? chord_button_mask(fm1_in.buttons & ~cm_blocked)
+                      : panel_mode == CM_PANEL_POPUP ? 0u : cm_mods;
+        n = chord_cm_tones(mods & 63u, &r, iv);
         mask = CM_NAME;
         for (i = 0; i < n; i++)
             mask |= (uint16_t)CM_IV(iv[i]);

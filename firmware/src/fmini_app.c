@@ -855,7 +855,6 @@ static void fa_ar_dialog(void)
  * ALGORITHM turns VOICING too, PRESETS still changes the sound. The mode is POLY (a MONO preset's voice is kept and comes
  * back on exit) and is never saved. Its screen is the first draft of step 3 (#6) */
 static uint8_t fa_cm_prev = 3u;                           /* the page before the mode: HOME goes back to it */
-static int16_t fa_cm_voice;                               /* the voice mode the preset has (the mode plays POLY) */
 static uint32_t fa_cm_banner;                             /* the entry banner shows until this ms */
 static const uint8_t FA_CM_BTN[6] = {B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO};   /* CM_MAJ .. CM_SUS, bit 0..5 */
 static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
@@ -863,13 +862,12 @@ static const char *const FA_CM_TAG[6] = {"MAJ", "MIN", "7", "M7", "m7", "SUS"};
 
 static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM: k = 2) */
 {
-    track_t *t = TSEL;
     switch (k) {
     case 0:
-        t->p[P_ROOT] = (int16_t)(((t->p[P_ROOT] + s) % 12 + 12) % 12);
+        cm_root = (uint8_t)(((cm_root + s) % 12 + 12) % 12);
         break;
     case 1:
-        t->p[P_SCALE] = (int16_t)clamp(t->p[P_SCALE] + s, 0, TP[P_SCALE].max);
+        cm_scale = (uint8_t)clamp(cm_scale + s, 0, TP[P_SCALE].max);
         break;
     case 2:
         cm_voicing = (int8_t)clamp(cm_voicing + s, -6, 6);
@@ -882,15 +880,14 @@ static void fa_cm_turn(uint32_t k, int32_t s)             /* KNOB k+1 (ALGORITHM
 
 static void fa_cm_draw(void)
 {
-    const track_t *t = TSEL;
     char b[32], v[16];
     const char *un;
     uint32_t i, n = chord_last[0].n;
     cv_rect(8, 0, 224, 240, FA_CM_BG);
-    param_format(track_desc(t, P_SCALE), t->p[P_SCALE], v, &un);
-    if (t->p[P_SCALE]) {
+    param_format(&TP[P_SCALE], cm_scale, v, &un);
+    if (cm_scale) {
         str_cpy(b, "KEY ", 32);
-        str_cpy(b + str_len(b), N_NOTE[(uint32_t)t->p[P_ROOT] % 12u], 32 - str_len(b));
+        str_cpy(b + str_len(b), N_NOTE[cm_root], 32 - str_len(b));
         str_cpy(b + str_len(b), " ", 32 - str_len(b));
         str_cpy(b + str_len(b), v, 32 - str_len(b));
     } else
@@ -917,7 +914,7 @@ static void fa_cm_draw(void)
         fa_ctext(x + 16, 194, &AF_S, FA_CM_TAG[i], on ? FA_CM_BG : FA_MU);
     }
     str_cpy(b, "SCL ", 32);
-    str_cpy(b + str_len(b), t->p[P_SCALE] ? v : "OFF", 32 - str_len(b));
+    str_cpy(b + str_len(b), cm_scale ? v : "OFF", 32 - str_len(b));
     str_cpy(b + str_len(b), "  VOI ", 32 - str_len(b));
     if (cm_voicing)
         str_cpy(b + str_len(b), cm_voicing < 0 ? "-" : "+", 32 - str_len(b));
@@ -2191,7 +2188,7 @@ static uint32_t fa_signature(void)
     h = (h ^ fa_tp ^ (uint32_t)fa_clk << 1) * 16777619u;
 #if !BOARD_SMK37
     h = (h ^ cm_on ^ (uint32_t)cm_mods << 1 ^ (uint32_t)(uint8_t)cm_voicing << 8 ^ (uint32_t)cm_strum << 16 ^
-         (uint32_t)chord_last[0].gen << 20 ^ (uint32_t)((int32_t)(fa_cm_banner - fm1_ms) > 0) << 28) * 16777619u;
+         (uint32_t)chord_last[0].gen << 20 ^ (uint32_t)cm_root << 24 ^ (uint32_t)cm_scale << 12 ^ (uint32_t)((int32_t)(fa_cm_banner - fm1_ms) > 0) << 28) * 16777619u;
 #endif
 #if BOARD_SMK37
     h = (h ^ smk_out_mode ^ (uint32_t)smk_out_ch << 2) * 16777619u;   /* MIDI OUT, MIDI OUT CH */
@@ -2436,7 +2433,7 @@ static void fa_home(void)
 #if !BOARD_SMK37
 static void fa_cm_enter(void)
 {
-    track_t *t = TSEL;
+    uint32_t i;
     fa_sv = 0;                                            /* the pop-ups close (fa_home without the page change) */
     fa_ar = 0;
     fa_sc = 0;
@@ -2444,9 +2441,14 @@ static void fa_cm_enter(void)
     fa_sq_rec = 0;
     fa_gl_close();
     fmg_fx = 0;
-    fa_cm_voice = t->p[P_VOICE];
-    t->p[P_VOICE] = V_POLY;
+    for (i = 0; i < 6u; i++)
+        cm_button[i] = (uint16_t)(1u << panel.btn[FA_CM_BTN[i]]);
     cm_mods = 0;
+    cm_blocked = 0;
+    cm_panel = CM_PANEL_KEYS;
+    cm_release_keys = 1;
+    fa_arp_down = 0;                                      /* consume the whole gesture, including release */
+    RING_PUBLISH();
     cm_on = 1;
     fa_cm_banner = fm1_ms + 800u;
     ui.force = 1;
@@ -2456,18 +2458,27 @@ static void fa_cm_exit(void)
 {
     cm_on = 0;
     cm_mods = 0;
-    TSEL->p[P_VOICE] = fa_cm_voice;
+    cm_panel = CM_PANEL_OFF;
     fa_goto(fa_cm_prev);
     ui.force = 1;
 }
 
-/* every poll while the mode is on: a preset that was loaded brings its own voice mode: it is kept for the exit, the mode stays POLY */
+static int fa_cm_popup(void)
+{
+    return fa_gl || fa_ar || fa_sq || fa_sc || fa_sv || fa_tp || fmg_fx || fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK;
+}
+
 static void fa_cm_poll(void)
 {
-    track_t *t = TSEL;
-    if (cm_on && t->p[P_VOICE] != V_POLY) {
-        fa_cm_voice = t->p[P_VOICE];
-        t->p[P_VOICE] = V_POLY;
+    uint32_t down = fm1_in.buttons;
+    if (fa_cm_popup()) {
+        cm_panel = CM_PANEL_POPUP;
+        cm_blocked = (uint16_t)down;
+        cm_mods = 0;
+    } else {
+        cm_blocked &= (uint16_t)down;
+        cm_mods = (uint8_t)chord_button_mask(down & ~cm_blocked);
+        cm_panel = CM_PANEL_KEYS;
     }
 }
 
@@ -2475,9 +2486,9 @@ static void fa_cm_poll(void)
  * the chord buttons (unless a pop-up is open: then they do what they did) and do nothing else. 1: the press is used up */
 static int fa_cm_buttons(uint32_t *pressed)
 {
-    uint32_t home = 1u << panel.btn[B_HOME], arp = 1u << panel.btn[B_ARP], down = fm1_in.buttons, i, m = 0, six = 0;
+    uint32_t home = 1u << panel.btn[B_HOME], arp = 1u << panel.btn[B_ARP], down = fm1_in.buttons, i, six = 0;
     if (!cm_on) {
-        if (!(down & home))
+        if (*pressed & home)
             fa_cm_prev = fa_page;
         if ((*pressed & (home | arp)) && (down & home) && (down & arp)) {
             fa_arp_done = 1;                              /* (ARP pressed first: its release is no tap, no HOLD) */
@@ -2491,16 +2502,12 @@ static int fa_cm_buttons(uint32_t *pressed)
         fa_cm_exit();
         return 1;
     }
-    for (i = 0; i < 6u; i++) {
-        six |= 1u << panel.btn[FA_CM_BTN[i]];
-        m |= (uint32_t)((down >> panel.btn[FA_CM_BTN[i]]) & 1u) << i;
+    fa_cm_poll();                                         /* a pop-up owns any button that dismisses it */
+    if (cm_panel == CM_PANEL_KEYS) {
+        for (i = 0; i < 6u; i++)
+            six |= cm_button[i];
+        *pressed &= ~six;
     }
-    if (fa_gl || fa_ar || fa_sq || fa_sc || fa_sv || fa_tp) {
-        cm_mods = 0;
-        return 0;
-    }
-    cm_mods = (uint8_t)m;
-    *pressed &= ~six;
     return 0;
 }
 #endif
@@ -2606,11 +2613,7 @@ static int fa_save_slot(uint32_t k, const char *name)
     for (i = 0; i < 4u; i++)
         par[8 + i] = (uint8_t)t->p[ENV[i]];
     par[12] = (uint8_t)(int8_t)t->p[P_ED_FLT];
-#if !BOARD_SMK37
-    par[13] = (cm_on ? fa_cm_voice : t->p[P_VOICE]) == V_POLY ? 0u : 1u;   /* (chord mode plays POLY: the preset's own voice mode is saved) */
-#else
-    par[13] = t->p[P_VOICE] == V_POLY ? 0u : 1u;
-#endif
+    par[13] = t->p[P_VOICE] == V_POLY ? 0u : 1u;          /* the preset's voice mode */
     /* (the factory's meaning: 1 = MONO (legato too), 0 = POLY (2.6.2: MONO was saved as POLY)) */
     for (i = 0; i < 4u; i++)
         par[14 + i] = (uint8_t)(clamp(t->p[P_DIST + i], 0, 127) + 1);
@@ -2741,6 +2744,10 @@ static void fa_buttons(uint32_t pressed)
          * cursor on ABOUT, so GLO or an encoder goes back to it) */
         static uint8_t fa_glo_down;
         static uint32_t fa_glo_t0;
+#if !BOARD_SMK37
+        if (cm_on && cm_panel == CM_PANEL_KEYS)
+            fa_glo_down = 0;                              /* the chord button has no ABOUT hold */
+#endif
         if ((pressed >> panel.btn[B_GLO]) & 1u) {
             fa_glo_down = 1;
             fa_glo_t0 = fm1_ms;
@@ -3211,9 +3218,6 @@ static void fa_input(void)
     }
     song.sel = 0;
     fa_mono();
-#if !BOARD_SMK37
-    fa_cm_poll();
-#endif
     fmg_glide_sync();                                       /* the patch's GLIDE switch and time -> the track's */
     fa_clk_apply();                                         /* MIDI CLOCK: the setting is the global CLK */
     fmg_force_page = (int8_t)fa_page;
@@ -3224,6 +3228,10 @@ static void fa_input(void)
         fa_tmp_end();                                       /* a button: the page a fader or K5..K8 showed goes first */
 #endif
     fa_buttons(pressed);
+#if !BOARD_SMK37
+    if (cm_on)
+        fa_cm_poll();
+#endif
 #if BOARD_SMK37
     fa_smk_input(pressed);
 #endif

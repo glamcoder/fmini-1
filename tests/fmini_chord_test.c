@@ -36,7 +36,7 @@ static int table_chords(track_t *t)
     static const char *const ROOTS[] = {"C", "F#", "B"};
     static const uint32_t NOTES[] = {60, 66, 71};
     int ok = 1;
-    t->p[P_SCALE] = 1;                             /* explicit chords are chromatic even in key mode */
+    cm_scale = 1;                                  /* explicit chords are chromatic even in key mode */
     for (uint32_t m = 1; m < 64; m++) {
         uint8_t iv[6];
         uint32_t n = SHAPE[m].n;
@@ -95,8 +95,8 @@ static int key_mode(track_t *t)
     int ok = 1, bad;
     cm_mods = 0;
     for (uint32_t s = 0; s < sizeof ROOT; s++) {
-        t->p[P_ROOT] = ROOT[s];
-        t->p[P_SCALE] = (int16_t)(s + 1);
+        cm_root = ROOT[s];
+        cm_scale = (uint8_t)(s + 1);
         for (uint32_t k = 0; k < 27; k++) {
             uint32_t note = kb_map(t, k), oct = note / 12 * 12, i = 6;
             uint32_t n = chord_make(t, note, out, &root, &mask);
@@ -110,7 +110,7 @@ static int key_mode(track_t *t)
         }
     }
     bad = check("C MAJ, A MIN and D DOR: every key, chromatic keys snap down", ok);
-    t->p[P_SCALE] = 0;
+    cm_scale = 0;
     ok = 1;
     for (uint32_t note = 0; note < 128; note++)
         ok &= chord_make(t, note, out, &root, &mask) == 1 && out[0] == note && root == (int32_t)note;
@@ -170,7 +170,7 @@ static int limits(track_t *t)
     cm_voicing = 1;
     bad += check("a voicing with no notes in range plays nothing", !chord_make(t, 127, out, &root, &mask));
     cm_voicing = 0;
-    t->p[P_SCALE] = 0;
+    cm_scale = 0;
     cm_mods = 0;                                    /* CHR and no button: one note, and VOICING leaves it alone */
     for (int32_t v = -6; v <= 6; v++) {
         cm_voicing = (int8_t)v;
@@ -180,7 +180,7 @@ static int limits(track_t *t)
     cm_mods = 1;
     cm_voicing = 0;
     t->p[P_VOICE] = V_MONO;
-    bad += check("MONO still plays the root", chord_make(t, C4, out, &root, &mask) == 1 && out[0] == C4);
+    bad += check("chord mode plays a chord over a MONO preset", chord_make(t, C4, out, &root, &mask) == 3 && out[0] == C4);
     t->p[P_VOICE] = V_POLY;
     t->eng_req = ENGI_DRUM;
     bad += check("kits still play the key alone", chord_make(t, C4, out, &root, &mask) == 1 && out[0] == C4);

@@ -11,6 +11,7 @@
 #define CHORD_LEGACY_MAX 4u
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
 #define CHORD_MAX 6u
+static volatile uint8_t cm_on;                         /* FM-1 chord mode, published by the panel */
 #else
 #define CHORD_MAX CHORD_LEGACY_MAX
 #endif
