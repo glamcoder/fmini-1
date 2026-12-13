@@ -36,6 +36,7 @@ static const uint16_t SCALE_MASK[] = {
 static uint32_t kb_prev;
 static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end of the splash (main.c): the keys sound nothing,
                                           * and one held across its end stays silent until it is let go and pressed again */
+enum { KB_FIRST_NOTE = 53 };            /* F3, the first FM-1 key */
 static uint8_t kb_note[27], kb_trk[27];  /* per key: the note it started and on which track */
 static uint8_t in_key;                   /* the key (+ 1) whose notes go into input_on now (key_on), 0: none (MIDI IN) */
 static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MENU > SELECT VEL, ui_input.c sel_play) */
@@ -43,8 +44,14 @@ static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MEN
  * they are now). held_key: the key + 1 (bits 0..4) and the octave buttons then + 3 (bits 5..7); 0: not a key's own
  * mapping (MIDI IN, the DRUM grid, an engine's own key map), held[i] plays as it is. held_dt: held[i] above the key's
  * note (a CHRD chord's other notes). Out of track_t: its size stays as the audio ISR's trk[] indexing wants it */
-static uint8_t held_key[NTRK][16];
-static int8_t held_dt[NTRK][16];
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+/* Each occupied arp slot writes both entries before it is read. Keep the larger FM-1 tables out of RAM headroom. */
+static uint8_t held_key[NTRK][HELD_MAX] __attribute__((section(".pool")));
+static int8_t held_dt[NTRK][HELD_MAX] __attribute__((section(".pool")));
+#else
+static uint8_t held_key[NTRK][HELD_MAX];
+static int8_t held_dt[NTRK][HELD_MAX];
+#endif
 static volatile uint8_t kb_asleep;       /* MENU > SCREEN OFF (ui.c): the screen dark or waking, a key pressed now only
                                           * wakes it (silent, no layer, its release nothing) */
 static uint8_t last_note = 60;
@@ -137,10 +144,15 @@ static int32_t kb_engine(const track_t *t, uint32_t k)
 static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 {
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
-    int32_t n = 53 + (int32_t)k;
-    if (t->p[P_QUANT] == QN_SNAP || t->p[P_QUANT] >= QN_SEQ)   /* SNAP (and SEQ, SEQ+T): every key, rounded down */
+    int32_t n = KB_FIRST_NOTE + (int32_t)k;
+    int32_t quant = t->p[P_QUANT];
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_on && t == &trk[0])
+        quant = QN_OFF;                                 /* the chord buttons work on every chromatic key */
+#endif
+    if (quant == QN_SNAP || quant >= QN_SEQ)   /* SNAP (and SEQ, SEQ+T): every key, rounded down */
         return (uint32_t)clamp(scale_snap(t, n + 12 * oct + t->p[P_TRANS]), 0, 127);
-    if (t->p[P_QUANT] == QN_WHITE) {                    /* WHITE: white keys walk the scale, black keys are silent */
+    if (quant == QN_WHITE) {                    /* WHITE: white keys walk the scale, black keys are silent */
         uint32_t mask = scale_mask(t), i;
         int32_t count = 0, degree = DEGREE[n % 12], wo;
         if (degree < 0)
@@ -188,12 +200,15 @@ static void arp_add(track_t *t, uint32_t note)
     for (i = 0; i < t->nheld; i++)
         if (t->held[i] == note)
             return;                                 /* repeated note-on: not a new note */
-    if (t->nheld < 16u) {
+    if (t->nheld < HELD_MAX) {
         /* #191: a key the track's scale keyboard maps (not the DRUM grid, not an engine's own map) is kept as that
          * key, so TRN, ROOT, SCALE and QNT reach the notes the arp holds (arp_list); the octave stays the one it was
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
         hk[t->nheld] = in_key && song.grid != 1u && kb_engine(t, k) < 0
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+                           && !cm_on                   /* the key-down chord keeps its pitches in ARP HOLD */
+#endif
                            ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
         held_dt[trk_index(t)][t->nheld] = (int8_t)(hk[t->nheld] ? (int32_t)note - kb_note[k] : 0);
         t->held[t->nheld++] = (uint8_t)note;
@@ -235,13 +250,32 @@ static int rec_on(const track_t *t) { return ((song.rec >> trk_index(t)) & 1u) &
  * across OCT octaves), C E G held: DNUP G E C E; UP+8 C E G C' (the first note again an octave above the top);
  * CONV C G E (outside in); DIVG E G C (inside out); PINKY C G E G (the top note between the others); THUMB
  * C E C G (the bottom one); WALK a random step up or down the list (bouncing off its ends); CHORD all the held
- * notes together (the first 4), an octave higher each step through OCT */
+ * notes together (up to 4, or 6 in FM-1 chord mode), an octave higher each step through OCT */
 enum { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY,
        AM_THUMB, AM_WALK, AM_CHORD };
 
 static void arp_forget(track_t *t)               /* (its notes ended otherwise: trk_all_off) */
 {
-    t->arp_note = t->arp_ch[0] = t->arp_ch[1] = t->arp_ch[2] = 0;
+    t->arp_note = 0;
+    memset(t->arp_ch, 0, sizeof t->arp_ch);
+}
+
+static uint8_t arp_note_slot(uint32_t note)
+{
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (!note)
+        return 128u;                                   /* ARP HOLD can keep MIDI note 0 after chord mode exits */
+#endif
+    return (uint8_t)note;
+}
+
+static int arp_has_chord(const track_t *t)
+{
+    uint32_t notes = t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2];
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    notes |= t->arp_ch[3] | t->arp_ch[4];
+#endif
+    return notes != 0;
 }
 
 /* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks
@@ -249,11 +283,11 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
 static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* the other notes end */
 {
     uint32_t i;
-    for (i = 0; i < 3u; i++)
+    for (i = 0; i < CHORD_MAX - 1u; i++)
         if (t->arp_ch[i]) {
             if (rec)
-                rec_release(t, t->arp_ch[i]);
-            trk_note_off(t, t->arp_ch[i]);
+                rec_release(t, t->arp_ch[i] & 127u);
+            trk_note_off(t, t->arp_ch[i] & 127u);
             t->arp_ch[i] = 0;
         }
 }
@@ -261,16 +295,21 @@ static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* th
 static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list, uint32_t n)
 {
     uint32_t i, nt, top = 0, o = t->arp_idx % (uint32_t)(t->p[P_AOCT] > 0 ? t->p[P_AOCT] : 1);
-    if (n > 4u)
-        n = 4u;
+    uint32_t cap = CHORD_LEGACY_MAX;
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_on)
+        cap = CHORD_MAX;
+#endif
+    if (n > cap)
+        n = cap;
     for (i = 0; i < n; i++) {                       /* the held notes (sorted or as played), o octaves up */
         nt = (uint32_t)clamp((int32_t)list[i] + 12 * (int32_t)o, 0, 127);
         if (nt == 127u && top++)
             continue;                               /* (notes clamped onto the top one: once) */
         if (!t->arp_note)
-            t->arp_note = (uint8_t)nt;
+            t->arp_note = arp_note_slot(nt);
         else
-            t->arp_ch[i - 1u] = (uint8_t)nt;
+            t->arp_ch[i - 1u] = arp_note_slot(nt);
         if (rec_on(t))
             rec_note(t, nt, 100);
         trk_note_on(t, nt, 100);
@@ -279,19 +318,19 @@ static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list
 
 static void arp_silence(track_t *t)              /* the sounding arp note(s) end */
 {
-    if (t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2])
+    if (arp_has_chord(t))
         arp_chord_off(t, 0);
-    trk_note_off(t, t->arp_note);
+    trk_note_off(t, t->arp_note & 127u);
     t->arp_note = 0;
 }
 
 static void arp_off(track_t *t)                  /* the sounding arp note(s) end (a recorded one too) */
 {
-    if (t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2])
+    if (arp_has_chord(t))
         arp_chord_off(t, rec_on(t));
-    trk_note_off(t, t->arp_note);
+    trk_note_off(t, t->arp_note & 127u);
     if (rec_on(t))
-        rec_release(t, t->arp_note);
+        rec_release(t, t->arp_note & 127u);
     t->arp_note = 0;
 }
 
@@ -421,14 +460,14 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
         arp_off(t);
     if ((uint32_t)(rng() & 127u) <= (uint32_t)t->p[P_APROB]) {
         t->arp_off = period * (uint32_t)t->p[P_AGATE] / 128u;
-        if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the first 4 notes, an octave up each step */
+        if (t->p[P_AMODE] == AM_CHORD) {            /* CHORD: the held shape, an octave up each step */
             arp_chord(t, list, cnt);
             return;
         }
-        t->arp_note = (uint8_t)list[j];
+        t->arp_note = arp_note_slot(list[j]);
         if (rec_on(t))
-            rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
-        trk_note_on(t, t->arp_note, 100);
+            rec_note(t, list[j], 100);              /* recording: what the arp plays */
+        trk_note_on(t, list[j], 100);
     }
 }
 
@@ -781,35 +820,93 @@ void sus_boot(void)
 #endif
 }
 
-/* key k plays kb_note[k] on track t: its chord (chord.c; the note alone with CHRD OFF). A note another key
- * holds already sounds: it is not started again (nor sent to MIDI OUT); the key keeps its notes */
+/* Another key may already own the note. Play and send it once, then let both keys own the release. */
+static void key_note_start(track_t *t, uint32_t note, uint32_t mc, uint32_t vel)
+{
+    if (!midi_local_held(t, note)) {
+        input_on(t, note, vel);
+        midi_out_event(0x09u | (0x90u | mc) << 8 | note << 16 | vel << 24);
+    }
+}
+
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+/* Each key's pending notes are the unused suffix of kb_chord. Only the started prefix counts as held. */
+static uint32_t cm_strum_keys;
+static uint16_t cm_strum_clock;
+static struct { uint16_t due, step; uint8_t total, vel; } cm_pending[27] __attribute__((section(".pool")));
+_Static_assert((CHORD_MAX - 1u) * ((FS * 80u + 500u) / 1000u) < 32768u, "strum fits the wrapping sample clock");
+
+static __attribute__((noinline)) void cm_strum_tick(void)
+{
+    track_t *t = &trk[0];
+    uint32_t todo = cm_strum_keys, mc = trk_midi_ch(0);
+    while (todo) {
+        uint32_t k = (uint32_t)__builtin_ctz(todo);
+        todo &= todo - 1u;
+        while ((int16_t)(cm_strum_clock - cm_pending[k].due) >= 0) {
+            uint32_t i = kb_chn[k];
+            in_key = (uint8_t)(k + 1u);
+            key_note_start(t, kb_chord[k][i], mc, cm_pending[k].vel);
+            in_key = 0;
+            last_note = kb_note[k];
+            kb_chn[k] = (uint8_t)(i + 1u);
+            if (i + 1u == cm_pending[k].total) {
+                cm_strum_keys &= ~(1u << k);
+                break;
+            }
+            cm_pending[k].due += cm_pending[k].step;
+        }
+    }
+}
+#endif
+
+/* key k plays kb_note[k] on track t: its chord (chord.c; the note alone with CHRD OFF). */
 static void key_on(uint32_t k, track_t *t)
 {
     uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = key_vel(k);
     kb_chn[k] = 0;
-    in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
-    for (i = 0; i < n; i++) {
-        uint32_t x = kb_chord[k][i];
-        if (midi_local_held(t, x))
-            continue;
-        input_on(t, x, vel);
-        midi_out_event(0x09u | (0x90u | mc) << 8 | x << 16 | vel << 24);
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (t == &trk[0] && cm_on && n > 1u) {
+        uint32_t strum = cm_strum;
+        if (strum) {
+            uint16_t step = (uint16_t)((FS * CM_STRUM_MS[strum] + 500u) / 1000u);
+            if (cm_strum_down) {                       /* keep the chosen order for the life of this key */
+                for (i = 0; i < n / 2u; i++) {
+                    uint8_t note = kb_chord[k][i];
+                    kb_chord[k][i] = kb_chord[k][n - 1u - i];
+                    kb_chord[k][n - 1u - i] = note;
+                }
+            }
+            cm_pending[k].due = (uint16_t)(cm_strum_clock + step);
+            cm_pending[k].step = step;
+            cm_pending[k].total = (uint8_t)n;
+            cm_pending[k].vel = (uint8_t)vel;
+            cm_strum_keys |= 1u << k;
+            n = 1u;
+        }
     }
+#endif
+    in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
+    for (i = 0; i < n; i++)
+        key_note_start(t, kb_chord[k][i], mc, vel);
     in_key = 0;
     kb_chn[k] = (uint8_t)n;
     last_note = kb_note[k];                         /* (step entry, the SAMPLE zone: the key's note) */
 }
 
 /* key k is up: the notes it started end, but those another key still holds */
-static void key_off(uint32_t k, track_t *t)
+static void key_end(uint32_t k, track_t *t, int sustain)
 {
     uint32_t n = kb_chn[k], i, mc = trk_midi_ch(trk_index(t));
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    cm_strum_keys &= ~(1u << k);
+#endif
     kb_chn[k] = 0;
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
         if (midi_local_held(t, x))
             continue;
-        if (sus_down) {                             /* the pedal holds it: released when the pedal comes up */
+        if (sustain) {                              /* the pedal holds it: released when the pedal comes up */
             sus_set(trk_index(t), x);
             continue;
         }
@@ -817,6 +914,8 @@ static void key_off(uint32_t k, track_t *t)
         midi_out_event(0x08u | (0x80u | mc) << 8 | x << 16);
     }
 }
+
+static void key_off(uint32_t k, track_t *t) { key_end(k, t, sus_down); }
 
 #ifdef FM1_INPUT_LAT
 /* the press latency stats (hal/fm1_input.h fm1_in_stat, console `inp`): from the first scan that saw
@@ -898,6 +997,16 @@ static void keyboard_block(void)
     ch = cur ^ kb_prev;                          /* keys also sound while entering steps */
     if (perf_remap)
         perf_key_remap();
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_release_keys) {
+        cm_release_keys = 0;
+        for (k = 0; k < 27u; k++)
+            if (kb_chn[k] && !kb_trk[k]) {
+                key_end(k, &trk[0], 0);
+                kb_note[k] = KB_SILENT;                 /* a held key needs a new press */
+            }
+    }
+#endif
     if (!ch)
         return;
     if (kb_boot_hold) {                           /* #137: under the splash; their release is silent too */
@@ -1574,7 +1683,16 @@ static void events_block(uint32_t n)
 #if BOARD_SMK37
     smk_wheels_block();
 #endif
-    keyboard_block();
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    cm_strum_clock += (uint16_t)n;
+    if (!cm_on)
+        cm_strum_keys = 0;
+#endif
+    keyboard_block();                                   /* a release wins over a note due in the same block */
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_strum_keys)
+        cm_strum_tick();
+#endif
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */
         uint32_t at = mi_r % MQ, pkt = midi_in_q[at], status = (pkt >> 8) & 0xFFu;
         uint32_t st = status & 0xF0u, ch = status & 0x0Fu;

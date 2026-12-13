@@ -31,6 +31,7 @@ thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICE
   M-VAVE's / JieLi's (Apache-2.0); `firmware/src/midi_ble.c` after Optimist's `midi_ble.c`, `ble_devices.c`,
   `ble_connect.c` (GPL-3.0-only) ([BLUETOOTH.md](BLUETOOTH.md))
 - Browser emulator: after [X0X](https://github.com/charlesvestal/fm1-x0x) by [charlesvestal](https://github.com/charlesvestal) (GPL-3.0), a Felucca fork whose browser build showed the way
+- Chord mode's interaction was inspired by the Orchid ORC-1 by Telepathic Instruments. The implementation and graphics are original to this firmware.
 - Package format and boot files: [JieLi AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) ([Apache-2.0](LICENSES/Apache-2.0.txt); three of its files are in every package, none in this tree)
 - Contributions: [keremimo](https://github.com/keremimo) (white-key scales, #2), [ChanceTheMaker](https://github.com/ChanceTheMaker)
   (TRS MIDI, bend, sustain and clock, palettes, favourites, editor display settings: #8, #10, #11, #12),

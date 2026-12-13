@@ -879,7 +879,8 @@ async function editorRatchet() {
 
 async function editorLive() {
   const C = E.CMD;
-  const { m, link, rq, sent, ev, done } = attachMock({ watchMs: 250 });
+  let now = 0;
+  const { m, link, rq, sent, ev, done } = attachMock({ watchMs: 250, now: () => now });
   const info = E.parse[C.INFO](await rq(E.req.info()));
   ok(await E.startWatch(rq), "live: WATCH on");
 
@@ -922,12 +923,12 @@ async function editorLive() {
   }
 
   /* PING keeps the watch on; without requests it ends */
-  for (let i = 0; i < 4; i++) { await sleep(120); await rq(E.req.ping()); }
+  for (let i = 0; i < 4; i++) { now += 120; await rq(E.req.ping()); }
   let n0 = ev.pushes.length;
   m.sim.knob();
   await sleep(10);
   ok(ev.pushes.length === n0 + 1, "live: PING keeps WATCH on");
-  await sleep(320);
+  now += 320;
   n0 = ev.pushes.length;
   m.sim.knob();
   await sleep(10);

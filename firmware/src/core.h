@@ -8,6 +8,15 @@
 #include <stdint.h>
 
 /* ------------------------------------------------------------ sizes --- */
+#define CHORD_LEGACY_MAX 4u
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#define CHORD_MAX 6u
+static volatile uint8_t cm_on;                         /* FM-1 chord mode, published by the panel */
+#else
+#define CHORD_MAX CHORD_LEGACY_MAX
+#endif
+#define HELD_MAX (CHORD_MAX > CHORD_LEGACY_MAX ? 32u : 16u)   /* notes the arp holds: room for five six-note chords (16 before chord mode; track_t stays a multiple of 16 bytes) */
+
 #if FELUCCA_FMINI_ONLY
 #define NVOICE 12                /* FMini-1: 12 voices when the instrument is set to POLY */
 #else
@@ -20,8 +29,8 @@
  * One number for the FM-1 and the SMK-37 builds: one release carries the four packages. */
 #define FMINI_VER_MAJ 2u
 #define FMINI_VER_MIN 6u
-#define FMINI_VER_PATCH 10u
-#define FMINI_VERSION "v2.6.10"
+#define FMINI_VER_PATCH 11u
+#define FMINI_VERSION "v2.6.11"
 extern volatile uint8_t fm_vel_sens;   /* seq.c: the preset's VELOCITY SENS. (2.5.5): 0 OFF, the sound at 127 whatever the
                                          * velocity (MIDI OUT keeps it); 1 ON, the velocity is the loudness (FMini-1) */
 extern volatile uint8_t fm_bend_mode;   /* seq.c: the PITCH BEND range of the preset, 0 +-2, 1 +-12, 2 +2 -12, 3 +2 -24 (FMini-1) */
@@ -327,16 +336,16 @@ typedef struct track {
     uint32_t lfo_rnd;
     int16_t lfo_prev;            /* the S&H value of the cycle before (mod.c SLEW glides from it to lfo_rnd's) */
     /* keyboard / arp input: held notes in press order */
-    uint8_t held[16];
+    uint8_t held[HELD_MAX];
     uint8_t nheld;
     uint8_t arp_phys;            /* keys physically held for the arp */
     uint8_t latched;             /* HOLD: keep notes after release */
     /* arp runtime */
     uint32_t arp_pos;            /* q8 samples into the current arp step */
     uint32_t arp_idx;
-    uint8_t arp_note;            /* sounding arp note, 0 = none */
+    uint8_t arp_note;            /* sounding arp note, 0 = none, 128 = MIDI note 0 on FM-1 */
     uint8_t arp_walk;            /* WALK: the place in the note list it stands on */
-    uint8_t arp_ch[3];           /* CHORD: the other notes sounding with arp_note, 0 = none */
+    uint8_t arp_ch[CHORD_MAX - 1u];   /* CHORD: the other notes, same encoding as arp_note */
     uint32_t arp_off;            /* q8 sample time of its note-off */
     /* sequencer */
     step_t step[NSTEP];

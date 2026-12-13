@@ -296,8 +296,12 @@ static void fb_boot(void)
 }
 #endif
 
-/* the patch of slot s (any of the 256) into dst: its record's, the factory's if the record is damaged */
-static void fmini_slot_patch(uint32_t s, uint8_t *dst)
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+static void cm_load_settings(uint8_t root, uint8_t scale, int8_t voicing, uint8_t strum, uint8_t strum_down);  /* chord.c */
+#endif
+
+/* Load the patch and, when selecting it on the FM-1 instrument, its optional chord settings. */
+static void fmini_slot_patch(uint32_t s, uint8_t *dst, int load_chord)
 {
     uint8_t rec[FB_SLOT];
     uint32_t n = fb_read(s, rec), l = 0;
@@ -306,6 +310,12 @@ static void fmini_slot_patch(uint32_t s, uint8_t *dst)
         memcpy(dst, d, FG_SIZE);
     else
         memcpy(dst, FMINI_FACTORY[s < FMINI_NFACTORY ? s : 0], FG_SIZE);
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (load_chord && fr_find(rec, n, FR_CHORD, &d, &l) && l == FR_CHORD_SIZE && d[0] == FR_CHORD_VERSION)
+        cm_load_settings(d[1], d[2], (int8_t)d[3], d[4], d[5]);
+#else
+    (void)load_chord;
+#endif
 }
 
 /* the RAM list at boot: every slot's name, from its record (saved, or the factory's) */

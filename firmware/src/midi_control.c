@@ -119,7 +119,14 @@ static void midi_release(uint32_t ch, uint32_t note)
 static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint8_t nn[CHORD_MAX];
-    uint32_t n = chord_build(t, note, nn), i, f = 0;
+    uint32_t n, i, f = 0;
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (cm_on) {                                        /* chord mode is played from the panel keys */
+        nn[0] = (uint8_t)note;
+        n = 1;
+    } else
+#endif
+        n = chord_build(t, note, nn);
     if (n > 1u || nn[0] != note)
         for (f = 0; f < MCHORD_N && mchord[f].id; f++)
             ;
@@ -200,6 +207,10 @@ static void __attribute__((noinline)) midi_forget_track(uint32_t track)
     }
     midi_owners[track] = 0;
     mchord_forget(track);
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (track == 0u)
+        cm_strum_keys = 0;
+#endif
     midi_bend_q8[track] = midi_bend_target[track] = 0;
 }
 
