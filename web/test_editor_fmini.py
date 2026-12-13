@@ -145,6 +145,22 @@ with sync_playwright() as pw:
 
     # patch bytes: OSC > OSC 1 WAVE = PLS N, MOD OSC switch, GLIDE
     pg.click("#tabs button:has-text('OSC')")
+    check("Lunar Console: the connected panel and unselected wave choices use light surfaces", pg.evaluate("""() => {
+        const panel = getComputedStyle(document.querySelector("main.panel"));
+        const inactive = document.querySelector('.seg button[aria-pressed="false"]');
+        if (!inactive) return false;
+        const button = getComputedStyle(inactive);
+        const luminance = (color) => color.match(/[0-9]+/g).slice(0, 3).map((part) => {
+            const c = Number(part) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+        const label = getComputedStyle(document.querySelector(".knob .lb"));
+        const contrast = (background, foreground) =>
+            (luminance(background) + 0.05) / (luminance(foreground) + 0.05);
+        return panel.backgroundImage === "none"
+            && contrast(panel.backgroundColor, label.color) >= 4.5
+            && contrast(button.backgroundColor, button.color) >= 4.5;
+    }"""))
     pg.locator(".seg", has_text="OSC 1 WAVE").locator("button", has_text="PLS N").click()
     pg.wait_for_timeout(300)
     g = fa(82, [0, 0])
