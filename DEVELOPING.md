@@ -171,6 +171,22 @@ globals: `UP_*_AT`), "0 = none, as every record before". A record cannot tell wh
 and EMPHASIS of anything saved earlier sound different (documented in the protocol; there is no migration). If a future change
 of meaning matters to users, add a marker byte there and convert on load.
 
+### Chord mode (FM-1)
+
+`chord.c`, `seq.c` and `fmini_app.c` implement chord mode under `FELUCCA_FMINI_ONLY && !BOARD_SMK37`. HOME+ARP sets `cm_on`
+and uses POLY while the mode is active. The preset's voice mode is kept for SAVE and restored on exit. On key-down, the engine
+reads the debounced button scan and honors pop-up ownership. `cm_mods` is the panel's copy for drawing the screen and LEDs.
+`CM_TABLE` maps button combinations to intervals. Other combinations use the union of the held buttons' intervals and drop
+the fifth first if the result exceeds six notes. A key with no buttons held uses the scale's triad, or a single note in CHR.
+
+The screen keeps the chord captured at key-down after the key is released. Its key strip spans two octaves and clips notes
+past the right edge. Strum starts notes low to high on audio block boundaries, using integer sample deadlines. Key-up cancels
+the pending notes and releases the started notes. MIDI OUT, the arpeggiator and SEQ REC see each note as it starts. SEQ REC
+stores one note per slot, so a recorded chord plays back as successive notes.
+
+The FM-1 user preset record's `FR_CHORD` tag stores KEY (`cm_root`), SCALE (`cm_scale`), VOICING and STRUM. A record without
+the tag keeps those settings. Chord mode's on/off state is panel state. See [the editor protocol](web/EDITOR_PROTOCOL.md).
+
 ## 8. Tests
 
 `tests/run_tests.sh` after `./build.sh`, with the toolchain variables set (the package test needs `AC79_SDK`). It takes 20 to

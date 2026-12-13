@@ -42,7 +42,16 @@ see [USB_HOST.md](USB_HOST.md).
 Bluetooth MIDI devices (a ROLI Piano M, a phone app) can connect to it wirelessly (GLO > MIDI SETTINGS > BLUETOOTH):
 see [BLUETOOTH.md](BLUETOOTH.md).
 
-## 3. Credits
+## 3. Chord mode (FM-1)
+
+Press **HOME + ARP** in either order to enter chord mode. Hold an upper-row chord button or combination and play a key.
+With no chord buttons held, a key plays an in-scale triad, or a single note in CHR. Press **HOME** to return to the previous page.
+The four knobs set KEY, SCALE, VOICING and STRUM. User presets save those settings, and you enter chord mode from the panel.
+
+The key strip shows two octaves and clips notes past its right edge. SEQ REC stores one note per slot, so a recorded chord
+plays back as successive notes. See the [FM-1 manual](docs/manual/fm1/index.html#chord) for the controls and chord combinations.
+
+## 4. Credits
 
 FMini-1 was made by Guilherme Ruppert. It is inspired and partially based on the [Felucca](https://github.com/hugelton/Felucca) project by Leo Kuroshita (Hügelton Instruments).
 

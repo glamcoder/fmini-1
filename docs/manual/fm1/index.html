@@ -47,6 +47,7 @@
     <li><a href="#seq">9 · SEQ, PLAY, REC</a></li>
     <li><a href="#fluxo">10 · <span data-l="pt">Diagrama do sinal</span><span data-l="en">Signal flow</span></a></li>
     <li><a href="#duvidas">11 · <span data-l="pt">Dúvidas</span><span data-l="en">Questions</span></a></li>
+    <li><a href="#chord">12 · <span data-l="pt">Modo de acordes</span><span data-l="en">Chord mode</span></a></li>
   </ul>
 </div>
 
@@ -739,6 +740,26 @@
     <h3>MIDI does not respond</h3>
     <p>Check MIDI IN (USB, MIDI or both) and the channels in GLO &gt; MIDI SETTINGS. MIDI IN MONITOR shows whether the messages arrive.</p>
     <div class="note warn"><strong>Notice.</strong> FMini-1 is not affiliated with or endorsed by M-VAVE. M-VAVE and the FM-1 are trademarks of their owners. For suggestions, use the project's repository.</div>
+  </div>
+</section>
+
+<section class="sec" id="chord">
+  <h2><span class="n">12</span><span data-l="pt">Modo de acordes</span><span data-l="en">Chord mode</span></h2>
+  <div data-l="pt">
+    <p class="intro">Segure <b>HOME</b> e toque <b>ARP</b>, ou segure ARP e toque HOME, para entrar no modo de acordes. Toque HOME para sair e voltar à página anterior.</p>
+    <p>Segure um ou mais botões de acorde da fileira de cima e toque uma tecla. A combinação é escolhida no momento em que você toca a tecla. Sem nenhum botão de acorde pressionado, a tecla toca uma tríade da escala ou, em <b>CHR</b>, uma nota só.</p>
+    <p><b>FX</b> escolhe MAJ (maior), <b>SCL</b> escolhe MIN (menor), <b>ENV</b> escolhe 7 (sétima dominante), <b>LFO</b> escolhe M7 (sétima maior), <b>EDIT</b> escolhe m7 (sétima menor) e <b>GLO</b> escolhe SUS (sus4). Por exemplo, MAJ + MIN toca um diminuto, MAJ + SUS um aumentado, MIN + SUS um sus2 e MAJ + 7 um acorde de nona. Combinações sem acorde próprio juntam as notas dos botões pressionados, com até seis notas.</p>
+    <p>Os quatro knobs ajustam <b>KEY</b>, <b>SCALE</b>, <b>VOICING</b> e <b>STRUM</b>. ALGORITHM também ajusta VOICING, que muda a disposição das notas do acorde. STRUM define o intervalo entre notas, da grave à aguda: 0, 5, 10, 15, 20, 30, 40, 60 ou 80 ms. Soltar a tecla cancela as notas que ainda não começaram.</p>
+    <p>A tela mantém o último acorde tocado. A faixa de teclas mostra duas oitavas e corta notas além da borda direita. O modo usa POLY e, ao sair, restaura o modo de vozes do preset. <b>SAVE</b> guarda os quatro ajustes no preset de usuário. Para usar o modo de acordes, entre pelo painel.</p>
+    <p>O ARP recebe cada nota quando ela começa. O SEQ REC guarda uma nota por posição, então um acorde gravado é reproduzido como notas sucessivas.</p>
+  </div>
+  <div data-l="en">
+    <p class="intro">Hold <b>HOME</b> and tap <b>ARP</b>, or hold ARP and tap HOME, to enter chord mode. Tap HOME to return to the previous page.</p>
+    <p>Hold one or more upper-row chord buttons and play a key. The chord uses the buttons held at key-down. With no chord buttons held, the key plays an in-scale triad, or a single note in <b>CHR</b>.</p>
+    <p><b>FX</b> selects MAJ (major), <b>SCL</b> selects MIN (minor), <b>ENV</b> selects 7 (dominant seventh), <b>LFO</b> selects M7 (major seventh), <b>EDIT</b> selects m7 (minor seventh) and <b>GLO</b> selects SUS (sus4). MAJ + MIN gives diminished, MAJ + SUS gives augmented, MIN + SUS gives sus2 and MAJ + 7 gives a ninth chord. Combinations without a defined shape combine the held buttons' notes, up to six notes.</p>
+    <p>The four knobs set <b>KEY</b>, <b>SCALE</b>, <b>VOICING</b> and <b>STRUM</b>. ALGORITHM also adjusts VOICING, which changes how the chord tones are arranged. STRUM spaces notes from low to high by 0, 5, 10, 15, 20, 30, 40, 60 or 80 ms. Releasing the key cancels notes that have yet to start.</p>
+    <p>The screen keeps the last chord you played. The key strip spans two octaves and clips notes past the right edge. Chord mode uses POLY and restores the preset's voice mode when you exit. <b>SAVE</b> stores the four settings in a user preset. Enter chord mode from the panel.</p>
+    <p>ARP receives each note when it starts. SEQ REC stores one note per slot, so a recorded chord plays back as successive notes.</p>
   </div>
 </section>
 
