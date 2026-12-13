@@ -907,21 +907,22 @@ static const aafont_t *fa_cm_name_font(const char *name)
     return &AF_L;
 }
 
-static void fa_cm_keys(uint32_t first, uint32_t root, const uint8_t *notes, uint32_t n)
+static void fa_cm_keys(uint32_t root, const uint8_t *notes, uint32_t n)
 {
     static const uint8_t WHITE_X[12] = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6};
-    uint32_t lo = first - first % 12u, pass, i, j;
+    uint32_t pass, note, j;
     for (pass = 0; pass < 2u; pass++)
-        for (i = 0; i < 24u; i++) {
-            uint32_t pc = i % 12u, black = (0x54Au >> pc) & 1u;
-            int32_t x = 15 + 15 * (int32_t)(WHITE_X[pc] + 7u * (i / 12u));
+        for (note = KB_FIRST_NOTE; note < KB_FIRST_NOTE + sizeof kb_note; note++) {
+            uint32_t pc = note % 12u, black = (0x54Au >> pc) & 1u;
+            uint32_t white = WHITE_X[pc] + 7u * (note / 12u - KB_FIRST_NOTE / 12u) - WHITE_X[KB_FIRST_NOTE % 12u];
+            int32_t x = 16 + 13 * (int32_t)white;
             uint16_t color = black ? FA_RGB(0x28, 0x23, 0x1E) : FA_RGB(0x60, 0x55, 0x48);
             if (black != pass)
                 continue;
             for (j = 0; j < n; j++)
-                if (notes[j] == lo + i)
+                if (notes[j] == note)
                     color = pc == root % 12u ? FA_CR : FA_OR;
-            cv_rect(black ? x - 5 : x, 128, black ? 9 : 14, black ? 33 : 52, color);
+            cv_rect(black ? x - 4 : x, 128, black ? 8 : 12, black ? 33 : 52, color);
         }
 }
 
@@ -971,7 +972,7 @@ static void fa_cm_draw(void)
             fa_pc_text(120, 108, &AF_S, b, FA_CR, FA_CM_BG);
         } else
             fa_pc_text(120, 63, &AF_M, "PLAY A KEY", FA_MU, FA_CM_BG);
-        fa_cm_keys(n ? notes[0] : 60u, root, notes, n);
+        fa_cm_keys(root, notes, n);
     }
     for (i = 0; i < 6u; i++) {
         int on = (cm_mods >> i) & 1u;

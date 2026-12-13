@@ -48,7 +48,7 @@ Press **HOME + ARP** in either order to enter chord mode. Hold an upper-row chor
 With no chord buttons held, a key plays an in-scale triad, or a single note in CHR. Press **HOME** to return to the previous page.
 The four knobs set KEY, SCALE, VOICING and STRUM. User presets save those settings, and you enter chord mode from the panel.
 
-The key strip shows two octaves and clips notes past its right edge. SEQ REC stores one note per slot, so a recorded chord
+The key strip matches the FM-1's F3–G5 keyboard. SEQ REC stores one note per slot, so a recorded chord
 plays back as successive notes. See the [FM-1 manual](docs/manual/fm1/index.html#chord) for the controls and chord combinations.
 
 ## 4. Credits

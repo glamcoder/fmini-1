@@ -179,9 +179,10 @@ reads the debounced button scan and honors pop-up ownership. `cm_mods` is the pa
 `CM_TABLE` maps button combinations to intervals. Other combinations use the union of the held buttons' intervals and drop
 the fifth first if the result exceeds six notes. A key with no buttons held uses the scale's triad, or a single note in CHR.
 
-The screen keeps the chord captured at key-down after the key is released. Its key strip spans two octaves and clips notes
-past the right edge. Strum starts notes low to high on audio block boundaries, using integer sample deadlines. Key-up cancels
-the pending notes and releases the started notes. MIDI OUT, the arpeggiator and SEQ REC see each note as it starts. SEQ REC
+The screen keeps the chord captured at key-down after the key is released. Its key strip shows F3–G5, the FM-1's physical
+key range. Notes outside that range still appear in the chord's note list. Strum starts notes low to high on audio block
+boundaries, using integer sample deadlines. Key-up cancels the pending notes and releases the started notes. MIDI OUT,
+the arpeggiator and SEQ REC see each note as it starts. SEQ REC
 stores one note per slot, so a recorded chord plays back as successive notes.
 
 The FM-1 user preset record's `FR_CHORD` tag stores KEY (`cm_root`), SCALE (`cm_scale`), VOICING and STRUM. A record without

@@ -705,6 +705,19 @@ int main(int argc, char **argv)
             return 1;
         if (!cm_on || trk_vmode(t) != V_POLY || t->p[P_AMODE] != 0 || fa_ar) { printf("chord mode: HOME then ARP (on %d voice %d arp %d)\n", cm_on, t->p[P_VOICE], t->p[P_AMODE]); return 1; }
         keyboard_block();
+        {   /* the strip starts at F3, has F#3 between F3 and G3, and ends at G5 */
+            static const uint8_t KEY[] = {0, 1, 26};
+            static const uint16_t PIXEL[] = {174u * 240u + 20u, 145u * 240u + 29u, 174u * 240u + 216u};
+            uint32_t k;
+            for (k = 0; k < sizeof KEY; k++) {
+                key_down(KEY[k]);
+                fa_draw();
+                if (host_screen[PIXEL[k]] != swap16(FA_CR)) {
+                    printf("chord mode: wrong key strip position for key %u\n", KEY[k]); return 1;
+                }
+                key_up(KEY[k]);
+            }
+        }
         fm1_in.buttons |= 1u << panel.btn[B_LFO];         /* the scanner publishes the button and key before the UI poll */
         key_down(7);
         if (cm_mods || kb_chn[7] != 4u) { printf("chord mode: same-scan MAJ7\n"); return 1; }
@@ -731,8 +744,8 @@ int main(int argc, char **argv)
             if (kb_chn[7] != N[i]) { printf("chord mode: button %u made %u notes\n", i, kb_chn[7]); return 1; }
             if (!cm_check_screen(dir, (int)i + 144, TITLE[i], NOTES[i]))
                 return 1;
-            if (i == 0u && (host_screen[174 * 240 + 20] != swap16(FA_CR) ||
-                            host_screen[174 * 240 + 50] != swap16(FA_OR))) {
+            if (i == 0u && (host_screen[174 * 240 + 72] != swap16(FA_CR) ||
+                            host_screen[174 * 240 + 98] != swap16(FA_OR))) {
                 printf("chord mode: key strip root or third color\n"); return 1;
             }
             ui.force = 0;

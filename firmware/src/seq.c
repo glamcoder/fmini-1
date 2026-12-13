@@ -36,6 +36,7 @@ static const uint16_t SCALE_MASK[] = {
 static uint32_t kb_prev;
 static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end of the splash (main.c): the keys sound nothing,
                                           * and one held across its end stays silent until it is let go and pressed again */
+enum { KB_FIRST_NOTE = 53 };            /* F3, the first FM-1 key */
 static uint8_t kb_note[27], kb_trk[27];  /* per key: the note it started and on which track */
 static uint8_t in_key;                   /* the key (+ 1) whose notes go into input_on now (key_on), 0: none (MIDI IN) */
 static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MENU > SELECT VEL, ui_input.c sel_play) */
@@ -143,7 +144,7 @@ static int32_t kb_engine(const track_t *t, uint32_t k)
 static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 {
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
-    int32_t n = 53 + (int32_t)k;
+    int32_t n = KB_FIRST_NOTE + (int32_t)k;
     int32_t quant = t->p[P_QUANT];
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
     if (cm_on && t == &trk[0])
