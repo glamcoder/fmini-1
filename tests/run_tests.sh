@@ -330,6 +330,8 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "scales: white-key mapping and note lifecycle" "$OUT/scale_test"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/chord_test" tests/chord_test.c -lm
     run "chord keys: diatonic and fixed chords, voicings, MONO root, releases, recording, ARP, MIDI IN, kits" "$OUT/chord_test"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/fmini_chord_test" tests/fmini_chord_test.c -lm
+    run "FMini-1 chord mode: button masks, key mode, voicings, releases, MIDI, ARP and legacy chords" "$OUT/fmini_chord_test"
     mkdir -p "$OUT/fa"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/fmini_app_test" tests/fmini_app_test.c -lm
     run "FMini-1 app: the screen of every page, SAVE / PRESETS over 100 factory and the user patches, each patch its ARP, LFO, FX, LEVEL and octave, a new preset goes HOME" "$OUT/fmini_app_test" "$OUT/fa"
