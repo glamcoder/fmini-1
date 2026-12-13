@@ -263,8 +263,8 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
 static uint8_t arp_note_slot(uint32_t note)
 {
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
-    if (!note && cm_on)
-        return 128u;                                   /* a downwards voicing can reach MIDI note 0 */
+    if (!note)
+        return 128u;                                   /* ARP HOLD can keep MIDI note 0 after chord mode exits */
 #endif
     return (uint8_t)note;
 }
@@ -1685,7 +1685,7 @@ static void events_block(uint32_t n)
 #endif
 #if FELUCCA_FMINI_ONLY && !BOARD_SMK37
     cm_strum_clock += (uint16_t)n;
-    if ((pr & 1u) || !cm_on)
+    if (!cm_on)
         cm_strum_keys = 0;
 #endif
     keyboard_block();                                   /* a release wins over a note due in the same block */

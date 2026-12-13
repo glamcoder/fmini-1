@@ -207,6 +207,10 @@ static void __attribute__((noinline)) midi_forget_track(uint32_t track)
     }
     midi_owners[track] = 0;
     mchord_forget(track);
+#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+    if (track == 0u)
+        cm_strum_keys = 0;
+#endif
     midi_bend_q8[track] = midi_bend_target[track] = 0;
 }
 

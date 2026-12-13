@@ -236,7 +236,23 @@ static int arp_chords(track_t *t)
     ok = gates() == 6 && t->arp_note && t->arp_ch[4] == 11;
     arp_off(t);
     bad += check("ARP CHORD tracks and releases MIDI note zero", ok && !gates());
+
+    t->p[P_AHOLD] = 1;
+    song.octave = -3;
+    cm_mods = CM_MAJ;
+    cm_voicing = -6;
+    key_down(C4_KEY);
+    key_up(C4_KEY);
     cm_on = 0;
+    arp_fire(t, 128);
+    ok = t->nheld == 3u && t->held[0] == 0u && t->arp_note == 128u && gates() == 3u;
+    t->p[P_AMODE] = AM_OFF;
+    arp_step(t, 0, 128);
+    bad += check("a latched ARP note zero releases after leaving chord mode", ok && !gates());
+    trk_all_off(t);
+    t->p[P_AHOLD] = 0;
+    t->nheld = 0;
+    song.octave = cm_voicing = 0;
     const uint32_t legacy[] = {60, 63, 64, 65, 70, 71};
     arp_chord(t, legacy, 6);
     ok = gates() == 4 && !t->arp_ch[3];
@@ -373,6 +389,20 @@ static int strum_check(track_t *t)
     t->p[P_AMODE] = AM_OFF;
     events_block(CTL);
     bad += check("the ARP receives tones as they start and releases every held tone", ok && !t->nheld);
+
+    t->p[P_AMODE] = AM_UP;
+    mo_w = mo_r = 0;
+    key_down(C4_KEY);
+    ok = t->nheld == 1u && cm_strum_keys && mo_w == 1u;
+    midi_enqueue(0x0Bu | (0xB0u | trk_midi_ch(0)) << 8 | 120u << 16, 1);
+    for (elapsed = 0; elapsed < FS / 10u; elapsed += CTL)
+        events_block(CTL);
+    bad += check("MIDI All Sound Off cancels pending strums while the key stays held",
+                 ok && !cm_strum_keys && !t->nheld && !gates() && mo_w == 1u);
+    key_up(C4_KEY);
+    t->p[P_AMODE] = AM_OFF;
+    events_block(CTL);
+
     cm_strum = 0;
     cm_strum_down = 1;
     mo_w = mo_r = 0;

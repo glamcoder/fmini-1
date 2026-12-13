@@ -343,7 +343,7 @@ typedef struct track {
     /* arp runtime */
     uint32_t arp_pos;            /* q8 samples into the current arp step */
     uint32_t arp_idx;
-    uint8_t arp_note;            /* sounding arp note, 0 = none, 128 = MIDI note 0 in chord mode */
+    uint8_t arp_note;            /* sounding arp note, 0 = none, 128 = MIDI note 0 on FM-1 */
     uint8_t arp_walk;            /* WALK: the place in the note list it stands on */
     uint8_t arp_ch[CHORD_MAX - 1u];   /* CHORD: the other notes, same encoding as arp_note */
     uint32_t arp_off;            /* q8 sample time of its note-off */
