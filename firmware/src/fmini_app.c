@@ -2553,7 +2553,9 @@ static void fa_cm_exit(void)
 
 static int fa_cm_popup(void)
 {
-    return fa_gl || fa_ar || fa_sq || fa_sc || fa_sv || fa_tp || fmg_fx || fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK;
+    /* the ARP pop-up, the SEQ grid and its settings do not own the upper row: a chord button there is a chord button (a page
+     * button would close the grid and disarm REC, and a chord could not be recorded) */
+    return fa_gl || fa_sv || fa_tp || fmg_fx || fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK;
 }
 
 static void fa_cm_poll(void)

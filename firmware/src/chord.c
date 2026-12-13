@@ -14,9 +14,12 @@
  * key, mchord for a MIDI note) and its release ends exactly those, so CHRD / VOIC changed while it is held
  * leave nothing hanging. A note several sources hold sounds once and ends with the last of them.
  * FM-1 chord mode (cm_on, FELUCCA_FMINI_ONLY && !BOARD_SMK37; the plan is in GitHub issue #3): the chord comes from
- * the buttons held when the key goes down (cm_mods, bits CM_*; CM_TABLE gives the tones, a union of the single
- * buttons' where it has none), or with none held the key's in-key triad (SCALE not CHR) or its own note (CHR). It
- * replaces CHRD / VOIC: cm_voicing moves the lowest (+) or highest (-) tone an octave per step, chords only. Up to
+ * the buttons held when the key goes down (chord_make reads fm1_in.buttons through cm_button, minus cm_blocked, the
+ * presses a pop-up owns; cm_mods is the panel's copy for the LEDs and the screen; bits CM_*; CM_TABLE gives the tones,
+ * a union of the single buttons' where it has none), or with none held the key's in-key triad (cm_scale not CHR,
+ * built on cm_root's scale) or its own note (CHR). KEY and SCALE are cm_root / cm_scale, not the track's ROOT / SCALE,
+ * and the keys are chromatic while the mode is on (kb_pitch). The mode plays POLY (trk_vmode). It replaces CHRD / VOIC:
+ * cm_voicing moves the lowest (+) or highest (-) tone an octave per step, chords only. Up to
  * CHORD_MAX (6) notes; chord_last.mask then keeps the exact intervals (up to 14) with CM_NAME (bit 15) set. */
 enum { CH_OFF, CH_DIA3, CH_DIA7, CH_MAJ, CH_MIN, CH_DOM7, CH_MAJ7, CH_MIN7, CH_SUS4, CH_POW };
 enum { VC_CLOSE, VC_OPEN, VC_INV1, VC_INV2, VC_BASS };

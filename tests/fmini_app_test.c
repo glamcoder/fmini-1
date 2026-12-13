@@ -782,12 +782,21 @@ int main(int argc, char **argv)
         CM_DOWN(B_ARP);                                   /* ARP over the mode: its pop-up, the chord buttons back to theirs */
         CM_UP(B_ARP);
         if (!cm_on || !fa_ar) { printf("chord mode: ARP pop-up (on %d pop %d)\n", cm_on, fa_ar); return 1; }
-        CM_DOWN(B_FX);                                    /* with a pop-up open a page button does what it did: it closes it, no chord */
-        if (cm_mods || fa_ar) { printf("chord mode: a chord button with the pop-up open\n"); return 1; }
+        CM_DOWN(B_FX);                                    /* the ARP pop-up does not own the upper row: a chord button, the pop-up stays */
+        if (cm_mods != 1u || !fa_ar) { printf("chord mode: a chord button with the ARP pop-up open (mods %u pop %d)\n", cm_mods, fa_ar); return 1; }
         CM_UP(B_FX);
-        CM_DOWN(B_FX);                                    /* and the next press is a chord button again */
-        if (cm_mods != 1u) { printf("chord mode: chord button after the pop-up (%u)\n", cm_mods); return 1; }
-        CM_UP(B_FX);
+        fpress(B_REC);                                    /* REC armed, the SEQ grid open: chord buttons play chords, REC stays armed */
+        if (!fa_sq_rec || !fa_sq) { printf("chord mode: REC did not arm\n"); return 1; }
+        CM_DOWN(B_LFO);
+        key_down(7);
+        if (!fa_sq_rec || !fa_sq || cm_mods != 8u || kb_chn[7] != 4u) {
+            printf("chord mode: REC and a chord button (rec %d grid %d mods %u notes %u)\n", fa_sq_rec, fa_sq, cm_mods, kb_chn[7]); return 1;
+        }
+        key_up(7);
+        CM_UP(B_LFO);
+        fpress(B_REC);                                    /* disarmed again */
+        fa_sq = 0;
+        fa_sq_rec = 0;
         t->p[P_AMODE] = 0;
         CM_DOWN(B_FX);
         key_down(7);
