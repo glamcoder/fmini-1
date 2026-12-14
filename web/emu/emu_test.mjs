@@ -4,9 +4,9 @@
 // tests/host/emu_test.mjs (charlesvestal/fm1-x0x, GPL-3.0).
 //   node web/emu/emu_test.mjs build/emu/felucca.wasm [NATIVE.f32]
 // Checks: it boots (splash, then HOME on the screen, the HOME LED; the power-on LED sweep under the splash, over by
-// 1 s), a held key sounds and lights its LED, PLAY
-// starts the sequencer (PLAY's green LED), a user preset saved from the panel (SAVE, OCT+, OCT+) reaches the flash,
-// and the flash sectors kept as the page keeps them bring it back in a fresh instance; the same gestures twice
+// 1 s), a held key sounds and lights its LED, PLAY starts the sequencer and lights its button, and a preset
+// saved through the panel dialog reaches flash.
+// The same flash sectors the page stores bring it back in a fresh instance. The same gestures twice
 // give the same audio (deterministic), with NATIVE.f32 (web/emu/native_check.c) the native build's, bit for bit.
 // Then the cost: 1 s of a heavy song (FM6, PHYS, GRAIN chords, DRUM) against real time (BENCH_MAX, default 0.5:
 // fails above half of real time on this machine).
@@ -17,6 +17,7 @@ const wasmPath = process.argv[2] || "build/emu/felucca.wasm", nativePath = proce
 const bytes = fs.readFileSync(wasmPath);
 const B = { FX: 0, SCL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, OCTDN: 12, OCTUP: 13 };
 const EN = { SELECT: 0, ALGO: 1, PRESETS: 2, K1: 3, K2: 4, K3: 5, K4: 6 };
+const BOOT_MS = 3200; // 30 ms of initialization and the three-second Pro splash
 let fails = 0;
 const check = (what, ok) => { console.log(`emu: ${what.padEnd(76)} ${ok ? "ok" : "FAIL"}`); if (!ok) fails++; };
 
@@ -67,6 +68,7 @@ const splash = colours(a.screen());
 }
 a.render(800);
 check("  over by 1 s (~0.70 s)", a.ex.web_anim_levels() === 0);
+a.render(BOOT_MS - 1000);
 const home = a.screen();
 check(`boots: the splash, then HOME (${colours(home)} colours), the HOME LED lit`,
       splash > 1 && colours(home) > 4 && (a.ex.web_lit_buttons() >> B.HOME & 1) === 1);
@@ -89,18 +91,17 @@ a.turn(EN.K1, 3);
 check("KNOB 1 redraws the screen", a.ex.web_screen_draws() > draws);
 a.tap(B.PLAY);
 a.render(1000);
-check("PLAY: the sequencer runs, PLAY's green LED", a.ex.web_playing() === 1 && (a.ex.web_lit_buttons() >> 14 & 1) === 1);
+check("PLAY starts the sequencer and lights its button", a.ex.web_playing() === 1 && (a.ex.web_lit_buttons() >> B.PLAY & 1) === 1);
 a.tap(B.PLAY);
 a.render(300);
-check("PLAY again stops it", a.ex.web_playing() === 0);
-a.ex.web_buttons(1 << B.FX);                                  // #119: FX held, its map: the effects breathe
-a.render(800);
-const brK = a.ex.web_breath_keys(), brB = a.ex.web_breath_buttons(), litK = a.ex.web_lit_keys();
-a.ex.web_buttons(0);
-a.render(300);
-check("FX held: its button and the effects' keys breathe, none lit; let go: nothing",
-      (brB >> B.FX & 1) === 1 && brK !== 0 && (brK & litK) === 0 && litK === 0 &&
-      a.ex.web_breath_keys() === 0 && a.ex.web_breath_buttons() === 0);
+check("PLAY again stops the sequencer and turns off its button", a.ex.web_playing() === 0 && (a.ex.web_lit_buttons() >> B.PLAY & 1) === 0);
+const beforeFx = a.screen();
+a.tap(B.FX);
+check("FX opens its page and lights its button",
+      a.screen().some((pixel, i) => pixel !== beforeFx[i]) && (a.ex.web_lit_buttons() >> B.FX & 1) === 1);
+a.tap(B.HOME);
+check("HOME leaves FX and restores its own button",
+      (a.ex.web_lit_buttons() >> B.FX & 1) === 0 && (a.ex.web_lit_buttons() >> B.HOME & 1) === 1);
 { // the page's breathing peaks against the firmware's (hal/fm1_input.h FM1_LED_BREATH_PK / _LO, /256 of lit): the
   // colour at 50 % between the dark and the lit one by the LED's share, gamma-encoded (sRGB), within 0.06
   const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
@@ -122,18 +123,21 @@ check("FX held: its button and the effects' keys breathe, none lit; let go: noth
 // ---- a user preset saved from the panel, kept across a fresh instance
 const w0 = a.ex.web_flash_writes_count();
 a.tap(B.SAVE);
-a.tap(B.OCTUP);
-a.tap(B.OCTUP);
+a.turn(EN.ALGO, 1);  // edit the name so this differs from the factory preset
+a.tap(B.SAVE);
+check("SAVE confirmation leaves the factory slot alone until accepted", a.ex.web_test_user_preset(0) === 0);
+a.turn(EN.ALGO, 1);  // YES
+a.tap(B.SAVE);
 a.render(200);
 const saved = storeSectors(new Uint8Array(a.mem.buffer, a.ex.web_nor(), a.ex.web_nor_size()));
-check(`SAVE, OCT+, OCT+: user preset 1 written (${Object.keys(saved).length} sectors kept)`,
+check(`SAVE confirmation writes preset 000 (${Object.keys(saved).length} sectors kept)`,
       a.ex.web_test_user_preset(0) === 1 && a.ex.web_flash_writes_count() > w0 && Object.keys(saved).length > 0);
 const kept = JSON.parse(JSON.stringify(Object.fromEntries(     // as the page keeps them (base64 in localStorage)
   Object.entries(saved).map(([k, v]) => [k, Buffer.from(v).toString("base64")]))));
 const b = await device(Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, new Uint8Array(Buffer.from(v, "base64"))])));
-b.render(600);
+b.render(BOOT_MS);
 const c = await device(null);
-c.render(600);
+c.render(BOOT_MS);
 check("a fresh instance with the kept sectors has it; one without does not",
       b.ex.web_test_user_preset(0) === 1 && c.ex.web_test_user_preset(0) === 0);
 
@@ -151,8 +155,8 @@ check("a fresh instance with the kept sectors has it; one without does not",
         ["bin", "twos", "sign"].every((m) => k(MASTER_CC, 0, m).master === 0 && k(MASTER_CC, 127, m).master === 1023) &&
         k(20, 65, "bin").role === EN.SELECT && k(26, 65, "bin").role === EN.K4 && k(19, 65, "bin") === null);
   const t = await device(null), u = await device(null);             // u: left alone
-  t.render(1200);
-  u.render(1200);
+  t.render(BOOT_MS);
+  u.render(BOOT_MS);
   t.render(40);
   t.turn(EN.PRESETS, 3);
   t.render(300);
@@ -160,7 +164,7 @@ check("a fresh instance with the kept sectors has it; one without does not",
   const ts = t.screen(), us = u.screen();
   for (const [mode, vs] of [["abs", [64, 65, 66, 67]], ["bin", [65, 65, 65]], ["twos", [1, 1, 1]], ["sign", [1, 1, 1]]]) {
     const m = await device(null), knob = [];                   // a controller's knob: three detents
-    m.render(1200);
+    m.render(BOOT_MS);
     for (const v of vs) {
       const r = midiKnob(knob, cc, v, mode);
       if (r.n) m.ex.web_enc(r.role, r.n);
@@ -177,7 +181,7 @@ check("a fresh instance with the kept sectors has it; one without does not",
 // ---- deterministic: the same gestures, the same samples
 async function song() {
   const d = await device(null);
-  d.render(500);
+  d.render(BOOT_MS);
   d.ex.web_test_heavy();
   d.tap(B.PLAY);
   d.rec = true;

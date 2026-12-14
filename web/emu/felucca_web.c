@@ -510,7 +510,15 @@ EXPORT void web_test_heavy(void)
     ui.force = 1;
 }
 
-EXPORT uint32_t web_test_user_preset(uint32_t i) { return (uint32_t)up_used(i); }
+EXPORT uint32_t web_test_user_preset(uint32_t slot)
+{
+#if FELUCCA_FMINI_ONLY
+    uint8_t record[FB_SLOT];
+    return slot < FB_NSLOT && fb_obj_read(slot / FB_PER_OBJ) && fb_slot_from_buf(slot % FB_PER_OBJ, record);
+#else
+    return (uint32_t)up_used(slot);
+#endif
+}
 
 EXPORT uint16_t *web_screen(void) { return web_fb; }
 EXPORT uint32_t web_screen_draws(void) { return web_draws; }

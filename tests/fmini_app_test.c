@@ -1699,14 +1699,14 @@ int main(int argc, char **argv)
             fa_draw();
             for (b = 0; b < 4u; b++) {                       /* the bar's centre pixel: 4 bars of 4 x 6 px from x 203, y 229..234 */
                 uint16_t c = swap16(host_screen[231u * 240u + 203u + 5u * b + 1u]);
-                lit += c != swap16(FA_RGB(0x0E, 0x0D, 0x0C)) && c != swap16(FA_RGB(0x1E, 0x1B, 0x19)) && (c >> 11) > 12u;
+                lit += c == (B[k].red ? FA_RED : FA_CR);
             }
             for (i = 0; i < 25u * 10u; i++) {
                 uint16_t c = host_screen[(227u + i / 25u) * 240u + 201u + i % 25u];
                 red += c == swap16(FA_RED);
                 bolt += c == swap16(FA_OR);
             }
-            if ((int32_t)lit != B[k].bars - (B[k].bolt ? 0 : 0) && !B[k].bolt) { printf("battery raw %d: %u bars lit, wanted %d\n", B[k].raw, lit, B[k].bars); bad++; }
+            if (!B[k].bolt && (int32_t)lit != B[k].bars) { printf("battery raw %d: %u bars lit, wanted %d\n", B[k].raw, lit, B[k].bars); bad++; }
             if ((red > 0u) != (B[k].red != 0)) { printf("battery raw %d: red %u, wanted %d\n", B[k].raw, red, B[k].red); bad++; }
             if ((bolt > 0u) != (B[k].bolt != 0)) { printf("battery raw %d usb %d: bolt pixels %u, wanted %d\n", B[k].raw, B[k].usb, bolt, B[k].bolt); bad++; }
         }
