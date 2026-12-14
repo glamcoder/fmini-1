@@ -712,7 +712,7 @@ int main(int argc, char **argv)
             for (k = 0; k < sizeof KEY; k++) {
                 key_down(KEY[k]);
                 fa_draw();
-                if (host_screen[PIXEL[k]] != swap16(FA_CR)) {
+                if (host_screen[PIXEL[k]] != swap16(FA_RED)) {
                     printf("chord mode: wrong key strip position for key %u\n", KEY[k]); return 1;
                 }
                 key_up(KEY[k]);
