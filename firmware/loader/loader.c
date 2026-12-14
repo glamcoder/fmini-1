@@ -13,7 +13,7 @@
 #define FELUCCA_OTA_DRYRUN 0
 #define FELUCCA_USB_PID 0x0002
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "ota-Fmini1Pro-FM1_900"
+#define FELUCCA_ID "ota-FM-1_900"
 #endif
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #include "fm1_time.h"

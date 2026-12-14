@@ -57,7 +57,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
 `./build.sh --release 1.0.0` builds the FM-1 release under `build/release-1.0.0/`. The
-Pro transport identity is `Fmini1Pro-FM1_900`. The app and installer display `v1.0.0`.
+Hardware transport identity stays `FM-1_900` so existing FM-1 updaters work cleanly. The app and installer display `v1.0.0`.
 The release folder holds the package, application binary, checksums and licensing files.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `core.h` and `icons.c`):

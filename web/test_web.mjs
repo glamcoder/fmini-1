@@ -1643,7 +1643,7 @@ async function packages() {
   const logical = py(`import sys; raw = open(sys.argv[1], "rb").read()
 sys.stdout.buffer.write(b"".join(raw[i * 48:i * 48 + 47] for i in range(20)) + raw[960:])`, pkg);
   ok(eq(logicalImage(raw), logical), "fm1pkg.js logicalImage");
-  ok(productOf(raw) === "Fmini1Pro-FM1_900", "fm1pkg.js reads the FM-1 Pro package identity");
+  ok(productOf(raw) === "FM-1_900", "fm1pkg.js reads the FM-1 package identity");
 }
 
 /* ------------------------------------------------- update protocol (fm1ota.js) --- */

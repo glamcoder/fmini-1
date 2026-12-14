@@ -20,8 +20,8 @@ def package(path, version):
     path = Path(path)
     raw = path.read_bytes()
     product = product_of(raw)
-    if product != "Fmini1Pro-FM1_900" or b"FELUCCA-LOADER-1" not in raw:
-        raise SystemExit(f"{path}: not an FM-1 Pro package with a Felucca loader (identity {product!r})")
+    if product != "FM-1_900" or b"FELUCCA-LOADER-1" not in raw:
+        raise SystemExit(f"{path}: not an FM-1 package with a Felucca loader (identity {product!r})")
     return {"product": product, "label": "FM-1", "file": path.name, "version": version,
             "pkg": "data:application/octet-stream;base64," + base64.b64encode(raw).decode()}
 
