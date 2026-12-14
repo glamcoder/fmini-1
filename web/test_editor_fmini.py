@@ -58,7 +58,7 @@ MOCK = """
 })();
 """
 
-# two devices with one port name (an FM-1 and an SMK-37 on FMini-1 are both "FM-1 Midi"): the first never answers, the
+# two devices with one port name ("FM-1 Midi"): the first never answers, the
 # second is the bridge. Each input must go with its own output.
 MOCK2 = """
 (() => {
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
 
     pg.click("#connect")
     pg.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("Connect: handshake, descriptors, names; status shows connected", "Fmini-1 Pro" in pg.inner_text("#stxt") and not errs)
+    check("Connect: handshake, descriptors, names; status shows connected", "FMini-1 Pro" in pg.inner_text("#stxt") and not errs)
     check("INFO told the page the patch commands exist", pg.evaluate("__fmini.S.canPatch") is True)
     check("the preset list has the 200 slots (all factory patches)", pg.evaluate("document.querySelectorAll('#preset option').length") >= 200)
     nm = pg.evaluate("__fmini.S.names")
@@ -387,7 +387,7 @@ with sync_playwright() as pw:
     labels = pg2.evaluate("[...document.querySelectorAll('#port option')].map((o) => o.textContent)")
     check("two devices named FM-1 Midi, the first silent: Connect goes on to FM-1 Midi (2), and the list shows it",
           labels == ["FM-1 Midi", "FM-1 Midi (2)"] and pg2.is_visible("#port") and pg2.input_value("#port") == "FM-1 Midi (2)")
-    check("  .. the second one connects through its own output", "Fmini-1 Pro" in pg2.inner_text("#stxt") and pg2.evaluate("__fmini.S.names.length") == 200 and not errs2)
+    check("  .. the second one connects through its own output", "FMini-1 Pro" in pg2.inner_text("#stxt") and pg2.evaluate("__fmini.S.names.length") == 200 and not errs2)
     pg2.click("#connect")                                               # disconnect
     pg2.wait_for_function("document.body.classList.contains('off')", timeout=5000)
     pg2.select_option("#port", "FM-1 Midi")                             # picked by hand: that port alone
@@ -397,19 +397,10 @@ with sync_playwright() as pw:
     pg2.select_option("#port", "FM-1 Midi (2)")
     pg2.click("#connect")
     pg2.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("  .. and picking FM-1 Midi (2) connects again", "Fmini-1 Pro" in pg2.inner_text("#stxt"))
+    check("  .. and picking FM-1 Midi (2) connects again", "FMini-1 Pro" in pg2.inner_text("#stxt"))
     if errs2: print(errs2)
     pg2.close()
 
-    # the SMK-37 on 2.5.13 and later: the port is "SMK-37"; the editor finds it and says so in the status line
-    pg3 = br.new_page(viewport={"width": 1100, "height": 820})
-    pg3.expose_function("__tx", on_tx)
-    pg3.add_init_script(MOCK.replace("'FM-1 Midi'", "'SMK-37'"))
-    pg3.goto((ROOT / "web" / "editor_fmini.html").as_uri())
-    pg3.click("#connect")
-    pg3.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("a port named SMK-37 connects, and the status line says SMK-37", "SMK-37" in pg3.inner_text("#stxt"))
-    check("  .. and the panel's question names its keys: K4 and BT (not SAVE)", "BT" in pg3.evaluate("__fmini.waitText()") and "SAVE" not in pg3.evaluate("__fmini.waitText()"))
     # A legacy release may have a numerically higher version than Pro 1.0.0.
     def legacy_tx(data):
         result = on_tx(data)

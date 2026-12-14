@@ -44,7 +44,7 @@ static uint8_t kb_vel = 100;             /* 1.5.6 (#84): the keys' velocity (MEN
  * they are now). held_key: the key + 1 (bits 0..4) and the octave buttons then + 3 (bits 5..7); 0: not a key's own
  * mapping (MIDI IN, the DRUM grid, an engine's own key map), held[i] plays as it is. held_dt: held[i] above the key's
  * note (a CHRD chord's other notes). Out of track_t: its size stays as the audio ISR's trk[] indexing wants it */
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
 /* Each occupied arp slot writes both entries before it is read. Keep the larger FM-1 tables out of RAM headroom. */
 static uint8_t held_key[NTRK][HELD_MAX] __attribute__((section(".pool")));
 static int8_t held_dt[NTRK][HELD_MAX] __attribute__((section(".pool")));
@@ -76,15 +76,10 @@ static int32_t midi_base(void)
  * OFF: as CH1-4) */
 static uint32_t trk_midi_ch(uint32_t i)
 {
-#if BOARD_SMK37 && FELUCCA_FMINI_ONLY
-    (void)i;
-    return smk_out_ch & 15u;                        /* SMK-37: GLO > MIDI SETTINGS > MIDI OUT CH (smk_midi_out.c) */
-#else
     int32_t b = midi_base();
     if (b == -2)
         return mch_get(i) < 16u ? mch_get(i) : i % NTRK;
     return (b > 0 ? (uint32_t)b : 0u) + i % NTRK;
-#endif
 }
 
 static int drum_track(const track_t *t) { return ENGINES[eng_idx(t->eng_req)] == &ENG_DRUM; }
@@ -146,7 +141,7 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
     int32_t n = KB_FIRST_NOTE + (int32_t)k;
     int32_t quant = t->p[P_QUANT];
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (cm_on && t == &trk[0])
         quant = QN_OFF;                                 /* the chord buttons work on every chromatic key */
 #endif
@@ -206,7 +201,7 @@ static void arp_add(track_t *t, uint32_t note)
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
         hk[t->nheld] = in_key && song.grid != 1u && kb_engine(t, k) < 0
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
                            && !cm_on                   /* the key-down chord keeps its pitches in ARP HOLD */
 #endif
                            ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
@@ -262,7 +257,7 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
 
 static uint8_t arp_note_slot(uint32_t note)
 {
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (!note)
         return 128u;                                   /* ARP HOLD can keep MIDI note 0 after chord mode exits */
 #endif
@@ -272,7 +267,7 @@ static uint8_t arp_note_slot(uint32_t note)
 static int arp_has_chord(const track_t *t)
 {
     uint32_t notes = t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2];
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     notes |= t->arp_ch[3] | t->arp_ch[4];
 #endif
     return notes != 0;
@@ -296,7 +291,7 @@ static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list
 {
     uint32_t i, nt, top = 0, o = t->arp_idx % (uint32_t)(t->p[P_AOCT] > 0 ? t->p[P_AOCT] : 1);
     uint32_t cap = CHORD_LEGACY_MAX;
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (cm_on)
         cap = CHORD_MAX;
 #endif
@@ -669,10 +664,8 @@ static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32
 #if FELUCCA_FMINI_ONLY
 static void fa_seq_note(track_t *t, uint32_t note);      /* fmini_app.c: the SEQ pop-up's step recording */
 #endif
-static void sus_clr(uint32_t i, uint32_t x);      /* (the sustain pedal, below) */
 static void input_on(track_t *t, uint32_t note, uint32_t vel)
 {
-    sus_clr(trk_index(t), note);                    /* a key down again: the note is struck, not kept */
 #if FELUCCA_FMINI_ONLY
     fa_seq_note(t, note);
 #endif
@@ -760,65 +753,7 @@ static __attribute__((noinline)) void perf_key_remap(void)
     }
 }
 
-#if BOARD_SMK37
-/* SMK-37 Pro: velocity keys and pads. Key k's velocity (a pad: its white key's, smk_input.h) */
-static uint32_t key_vel(uint32_t k)
-{
-    uint32_t v = fm1_in.key_vel[SMK_KEY_F3 + k];
-    return v ? v : kb_vel;
-}
-#else
 #define key_vel(k) ((uint32_t)kb_vel)               /* the FM-1's keys: SELECT VEL */
-#endif
-
-/* SUSTAIN PEDAL (SMK-37, the foot switch on the pedal jack; GLOBAL > PEDAL POLARITY): while it is down, a key's note-offs
- * (the track's and MIDI OUT's) wait; they happen when it comes up. Only the physical pedal: the MIDI sustain (CC64) is
- * midi_control's. sus_rev: 0 NORMAL (normally open: pressed when the input reads low), 1 REVERSE (normally closed). */
-uint8_t sus_rev;
-static uint8_t sus_down;
-static uint8_t sus_pend[NTRK][16];                  /* the notes whose key is up while the pedal is down: a bit per note */
-static void sus_set(uint32_t i, uint32_t x) { sus_pend[i][x >> 3] |= (uint8_t)(1u << (x & 7u)); }
-static void sus_clr(uint32_t i, uint32_t x) { sus_pend[i][x >> 3] &= (uint8_t)~(1u << (x & 7u)); }
-static void sus_release(void)                        /* the pedal is up: the notes it held let go, unless a key holds them */
-{
-    uint32_t i, x;
-    for (i = 0; i < NTRK; i++)
-        for (x = 0; x < 128u; x++)
-            if (sus_pend[i][x >> 3] & (1u << (x & 7u))) {
-                sus_clr(i, x);
-                if (!midi_local_held(&trk[i], x)) {
-                    input_off(&trk[i], x);
-                    midi_out_event(0x08u | (0x80u | trk_midi_ch(i)) << 8 | x << 16);
-                }
-            }
-}
-/* called every pass of the main loop: reads the pedal jack (smk_input.h's raw 0..1023, hysteresis 300 / 700) */
-static void sus_poll(void)
-{
-#if BOARD_SMK37
-    uint32_t raw = fm1_in.pedal;
-    if (!sus_down) {
-        if (sus_rev ? raw > 700u : raw < 300u)
-            sus_down = 1;
-    } else if (sus_rev ? raw < 300u : raw > 700u) {
-        sus_down = 0;
-        sus_release();
-    }
-#endif
-}
-/* at power-on, after the splash (the pedal's read has settled): a pedal that reads pressed (raw low, as NORMAL's
- * "pressed") is normally closed, so REVERSE; a pedal that reads open (raw high) is NORMAL; in between the saved choice stays */
-void sus_boot(void)
-{
-#if BOARD_SMK37
-    uint32_t raw = fm1_in.pedal;
-    if (raw < 300u)
-        sus_rev = 1u;
-    else if (raw > 700u)
-        sus_rev = 0u;
-    sus_down = 0;
-#endif
-}
 
 /* Another key may already own the note. Play and send it once, then let both keys own the release. */
 static void key_note_start(track_t *t, uint32_t note, uint32_t mc, uint32_t vel)
@@ -829,7 +764,7 @@ static void key_note_start(track_t *t, uint32_t note, uint32_t mc, uint32_t vel)
     }
 }
 
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
 /* Each key's pending notes are the unused suffix of kb_chord. Only the started prefix counts as held. */
 static uint32_t cm_strum_keys;
 static uint16_t cm_strum_clock;
@@ -865,7 +800,7 @@ static void key_on(uint32_t k, track_t *t)
 {
     uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = key_vel(k);
     kb_chn[k] = 0;
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (t == &trk[0] && cm_on && n > 1u) {
         uint32_t strum = cm_strum;
         if (strum) {
@@ -895,10 +830,10 @@ static void key_on(uint32_t k, track_t *t)
 }
 
 /* key k is up: the notes it started end, but those another key still holds */
-static void key_end(uint32_t k, track_t *t, int sustain)
+static void key_off(uint32_t k, track_t *t)
 {
     uint32_t n = kb_chn[k], i, mc = trk_midi_ch(trk_index(t));
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     cm_strum_keys &= ~(1u << k);
 #endif
     kb_chn[k] = 0;
@@ -906,16 +841,10 @@ static void key_end(uint32_t k, track_t *t, int sustain)
         uint32_t x = kb_chord[k][i];
         if (midi_local_held(t, x))
             continue;
-        if (sustain) {                              /* the pedal holds it: released when the pedal comes up */
-            sus_set(trk_index(t), x);
-            continue;
-        }
         input_off(t, x);
         midi_out_event(0x08u | (0x80u | mc) << 8 | x << 16);
     }
 }
-
-static void key_off(uint32_t k, track_t *t) { key_end(k, t, sus_down); }
 
 #ifdef FM1_INPUT_LAT
 /* the press latency stats (hal/fm1_input.h fm1_in_stat, console `inp`): from the first scan that saw
@@ -935,74 +864,20 @@ static __attribute__((noinline)) void kb_lat(uint32_t k)
 }
 #endif
 
-#if BOARD_SMK37
-/* SMK-37 Pro: the keybed's 10 keys beyond the FM-1's 27 (C3..E3 below F3, G#5..C6 above G5) continue the keys: the
- * selected track's key map (kb_map: QNT, ROOT, SCALE, TRN, the octave; DRUM's GM drum map, SLICE's slices) past
- * either end, one note each at the key's velocity (no chord). They play only while the keys play: no layer held or
- * locked, no DRUM grid, NAME or SONG keys, not under the splash or waking the screen */
-static uint8_t ext_note[FM1_NKEY], ext_trk[FM1_NKEY];   /* note + 1 sounding, 0 = none */
-static volatile int16_t smk_bend14;             /* the pitch wheel, -8192..8191 (main.c smk_wheels) */
-static volatile uint8_t smk_modw;               /* the mod wheel, 0..127 */
-static void ext_keys_block(void)
-{
-    int32_t e;
-#if FELUCCA_FMINI_ONLY
-    {   /* MIDI OUT (smk_midi_out.c): the main loop's CCs, then the pads' notes on channel 10 */
-        uint32_t pkt, p, v;
-        while (smk_out_ui_take(&pkt))
-            midi_out_event(pkt);
-        while ((e = smk_padmidi_take()) >= 0) {
-            p = ((uint32_t)e >> 8) & 15u;
-            v = (uint32_t)e & 0x7Fu;
-            midi_out_event((v ? 0x09u | (0x90u | SMK_PAD_CH) << 8 | v << 24 : 0x08u | (0x80u | SMK_PAD_CH) << 8)
-                           | SMK_PAD_NOTE(p) << 16);
-        }
-    }
-#endif
-    while ((e = smk_extkey_take()) >= 0) {
-        uint32_t k = (uint32_t)e >> 8, v = (uint32_t)e & 0x7Fu, sel = song.sel % NTRK, n, mc;
-        if (k >= FM1_NKEY)
-            continue;
-        if (!v) {
-            if (ext_note[k]) {
-                n = ext_note[k] - 1u;
-                mc = trk_midi_ch(ext_trk[k] % NTRK);
-                input_off(&trk[ext_trk[k] % NTRK], n);
-                midi_out_event(0x08u | (0x80u | mc) << 8 | n << 16);
-                ext_note[k] = 0;
-            }
-            continue;
-        }
-        if (ext_note[k] || kb_boot_hold || kb_asleep || song.grid || (fm1_in.buttons & kb_mask) || kb_lock)
-            continue;
-        n = kb_map(&trk[sel], (uint32_t)((int32_t)k - (int32_t)SMK_KEY_F3));
-        if (n == KB_SILENT)
-            continue;
-        ext_note[k] = (uint8_t)(n + 1u);
-        ext_trk[k] = (uint8_t)sel;
-        mc = trk_midi_ch(sel);
-        input_on(&trk[sel], n, v);
-        midi_out_event(0x09u | (0x90u | mc) << 8 | n << 16 | v << 24);
-    }
-}
-#endif
 
 static void keyboard_block(void)
 {
     uint32_t cur = fm1_in.notes, ch, k;
     uint32_t lay, fx, mute;
-#if BOARD_SMK37
-    ext_keys_block();
-#endif
     ch = cur ^ kb_prev;                          /* keys also sound while entering steps */
     if (perf_remap)
         perf_key_remap();
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (cm_release_keys) {
         cm_release_keys = 0;
         for (k = 0; k < 27u; k++)
             if (kb_chn[k] && !kb_trk[k]) {
-                key_end(k, &trk[0], 0);
+                key_off(k, &trk[0]);
                 kb_note[k] = KB_SILENT;                 /* a held key needs a new press */
             }
     }
@@ -1559,51 +1434,6 @@ static int32_t click_beat_now(void)
 }
 
 /* everything that happens between two rendered blocks */
-#if BOARD_SMK37
-/* SMK-37 Pro: the wheels (main.c smk_wheels) as the selected track's own MIDI controllers, as if played on its
- * channel: the pitch wheel its pitch bend (the channel's bend range, RPN 0: 2 semitones unless set; a DRUM track
- * ignores it, as it ignores MIDI bend), the mod wheel its CC1, the mod matrix's MODW source (mod.c). Both go to MIDI
- * OUT too. Another track selected: the one before is left unbent, its MODW at 0. Audio ISR, before the MIDI IN of
- * the block (an incoming bend or CC1 for the same track wins until the wheel moves again) */
-static void smk_wheels_block(void)
-{
-    static uint8_t prev = 0xFF, lm = 0xFF;
-    static int32_t lb = 0x7FFFFFFF;
-    uint32_t sel = song.sel % NTRK, mc = trk_midi_ch(sel), m = smk_modw;
-    int32_t b = smk_bend14;
-    if (sel != prev) {
-        if (prev < NTRK) {
-            midi_bend_target[prev] = 0;
-            trk[prev].mw = 0;
-        }
-        prev = (uint8_t)sel;
-        lb = 0x7FFFFFFF;
-        lm = 0xFF;
-    }
-    if (b != lb) {
-        uint32_t u = (uint32_t)(b + 8192);
-        lb = b;
-#if FELUCCA_FMINI_ONLY
-        fm_wheel = (int16_t)b;                      /* FMini-1: the preset's PITCH BEND range, as a MIDI bend (midi_control.c
-                                                     * midi_expression); an incoming bend or a later one wins, the last of them */
-        midi_expression(&trk[sel], midi_channel(mc));
-#else
-        {
-            const midi_channel_t *c = midi_channel(mc);
-            int32_t range = ((int32_t)c->semis * 100 + c->cents) * 256 / 100;
-            if (!drum_track(&trk[sel]))
-                midi_bend_target[sel] = b * range / (b < 0 ? 8192 : 8191);
-        }
-#endif
-        midi_out_event(0x0Eu | (0xE0u | mc) << 8 | (u & 0x7Fu) << 16 | ((u >> 7) & 0x7Fu) << 24);
-    }
-    if (m != lm) {
-        lm = (uint8_t)m;
-        trk[sel].mw = (uint8_t)m;
-        midi_out_event(0x0Bu | (0xB0u | mc) << 8 | 1u << 16 | m << 24);
-    }
-}
-#endif
 
 static void events_block(uint32_t n)
 {
@@ -1680,16 +1510,13 @@ static void events_block(uint32_t n)
         t->armp = t->p[P_AMODE];
         t->aholdp = t->p[P_AHOLD];
     }
-#if BOARD_SMK37
-    smk_wheels_block();
-#endif
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     cm_strum_clock += (uint16_t)n;
     if (!cm_on)
         cm_strum_keys = 0;
 #endif
     keyboard_block();                                   /* a release wins over a note due in the same block */
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (cm_strum_keys)
         cm_strum_tick();
 #endif

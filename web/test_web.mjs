@@ -1653,9 +1653,9 @@ const UPGRADE = [0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7];
 /* an FM-1 on WebMIDI: identity, then "device asks, host answers" reads of the image */
 class FakeFM1 {
   constructor(image, { unplugAfter = Infinity, run = "Felucca", ota = "Felucca Update", back = null } = {}) {
-    this.image = image; this.unplugAfter = unplugAfter; this.served = 0; this.bad = 0;
+    this.image = image; this.unplugAfter = unplugAfter; this.served = 0; this.bad = 0; this.upgrades = 0;
     this.runName = run; this.otaName = ota;                    // the USB names: "Felucca" / "Felucca Update" (until v1.4.27), "FMini-1" / "FMini-1 Update" (v1.4.28+)
-    this.back = back || ["FM-1_900", run];                    // what it boots as after the write (an SMK test: its identity)
+    this.back = back || ["FM-1_900", run];                    // identity and port name after the write
     this.access = { inputs: new Map(), outputs: new Map() };
     this.boot("FM-1_015", "FM-1");
   }
@@ -1666,7 +1666,9 @@ class FakeFM1 {
     this.input = { id: "i" + id, name, state: "connected", onmidimessage: null, open: async () => {} };
     this.output = { id: "o" + id, name, state: "connected", open: async () => {}, send: (d) => {
       if (this.output.state !== "connected") throw new Error("InvalidStateError");
-      setTimeout(() => this.rx(Array.from(d)), 1);
+      const bytes = Array.from(d);
+      if (eq(bytes, UPGRADE)) this.upgrades++;
+      setTimeout(() => this.rx(bytes), 1);
     } };
     this.access.inputs.set(this.input.id, this.input);
     this.access.outputs.set(this.output.id, this.output);
@@ -1745,26 +1747,27 @@ async function updater() {
   const done = await new Updater(dev2.access).resume(image, null, "FM-1_900");
   ok(done === false && Date.now() - t0 < 6000, "fm1ota.js: unplugged during the write -> stops at once");
   /* resume() checks the loader's model against the package, as install() checks the running firmware */
-  const smkOta = new FakeFM1(image);
-  smkOta.boot("ota-SMK-37 Pro_900", "Felucca Update");
-  const m1 = await new Updater(smkOta.access).resume(image, null, "FM-1_900").then(() => null, (x) => x);
-  ok(m1 && m1.code === "model" && smkOta.served === 0, "fm1ota.js: an SMK-37 Pro in update mode is never given an FM-1 package ('model')");
-  const fm1Ota = new FakeFM1(image);
-  fm1Ota.boot("ota-FM-1_900", "Felucca Update");
-  const m3 = await new Updater(fm1Ota.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
-  ok(m3 && m3.code === "model" && fm1Ota.served === 0, "fm1ota.js: an FM-1 in update mode is never given an SMK package ('model')");
-  const noPkg = new FakeFM1(image);
-  noPkg.boot("ota-FM-1_900", "Felucca Update");
-  const m2 = await new Updater(noPkg.access).resume(image).then(() => null, (x) => x);
-  ok(m2 && m2.code === "model" && noPkg.served === 0, "fm1ota.js: resume without the package's identity writes nothing");
-  const elite = new FakeFM1(image);
-  elite.boot("ota-SMK-37 Elite_900", "Felucca Update");
-  const m4 = await new Updater(elite.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
-  ok(m4 && m4.code === "model" && elite.served === 0, "fm1ota.js: an SMK-37 Elite in update mode is never given an SMK-37 Pro package ('model')");
-  const smkPro = new FakeFM1(image, { back: ["SMK-37 Pro_900", "Felucca"] });
-  smkPro.boot("ota-SMK-37 Pro_900", "Felucca Update");
-  const r3 = await new Updater(smkPro.access).resume(image, null, "SMK-37 Pro_900");
-  ok(r3 === true && smkPro.served > 0 && smkPro.bad === 0, "fm1ota.js: resume: an SMK-37 Pro in update mode takes an SMK-37 Pro package");
+  for (const [loader, product] of [
+    ["ota-XY-9_900", "FM-1_900"],
+    ["ota-FM-1_900", "XY-9_900"],
+    ["ota-FM-1_900", ""],
+    ["ota-XY-9_900", "XY-9_900"],
+  ]) {
+    const device = new FakeFM1(image);
+    device.boot(loader, "Felucca Update");
+    const error = await new Updater(device.access).resume(image, null, product).then(() => null, (x) => x);
+    ok(error?.code === "model" && device.upgrades === 0,
+      `fm1ota.js: resume blocks ${loader} with ${product || "no package identity"} before sending an upgrade`);
+  }
+  const unknown = new FakeFM1(image);
+  unknown.boot("XY-9_900", "usb-midi");
+  const wrongDevice = await new Updater(unknown.access).install(image, "Fmini1Pro-FM1_900").then(() => null, (x) => x);
+  ok(wrongDevice?.code === "model" && unknown.upgrades === 0, "fm1ota.js: install rejects an unknown device before sending an upgrade");
+
+  const pro = new FakeFM1(image, { back: ["Fmini1Pro-FM1_900", "FMini-1 Pro (FM-1)"] });
+  pro.boot("ota-Fmini1Pro-FM1_900", "FMini-1 Pro Update");
+  const resumed = await new Updater(pro.access).resume(image, null, "Fmini1Pro-FM1_900");
+  ok(resumed && pro.served > 0 && pro.bad === 0, "fm1ota.js: resumes an FM-1 Pro loader and verifies the installed identity");
 
   const dev3 = new FakeFM1(image, { unplugAfter: 2 });
   const e = await new Updater(dev3.access).install(image, "FM-1_900").then(() => null, (x) => x);
@@ -1798,10 +1801,10 @@ await packages();
 {
   const { sameModel } = await import("./fm1ota.js");
   ok(sameModel("FM-1", "Fmini1Pro-FM1")
-     && sameModel("ota-Fmini1Pro-S37E", "SMK-37 Elite")
-     && !sameModel("ota-Fmini1Pro-S37E", "SMK-37 Pro")
-     && !sameModel("Fmini1Pro-P37", "UNKNOWN"),
-     "fm1ota.js: Pro aliases preserve the exact hardware model");
+     && sameModel("ota-Fmini1Pro-FM1", "FM-1")
+     && !sameModel("ota-XY-9", "FM-1")
+     && !sameModel("ota-XY-9", "XY-9"),
+     "fm1ota.js: model checks accept legacy and Pro FM-1 identities and reject unknowns");
 }
 await updater();
 console.log(failed ? `WEB TESTS FAILED (${failed})` : "web tests passed");

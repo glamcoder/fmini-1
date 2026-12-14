@@ -6,8 +6,8 @@
  * The host serves the package ("logical image") with cmd 0x30 reads (ota.c).
  * The loader:
  *   1. reads the UFW header and finds flash.bin, which must be exactly
- *      [0, LDR_APP_HI): the head and this board's app area (the PRCT end), so
- *      another board's package (its app area another size) is refused;
+ *      [0, LDR_APP_HI): the head and the FM-1 app area (the PRCT end). Packages
+ *      with an unsupported flash.bin size are refused;
  *   2. checks that the package's app area decrypts with THIS chip's key
  *      (taken from isd_config.ini in the device's own flash head), so a
  *      package for another key is refused before anything is erased;
@@ -31,26 +31,11 @@
  *   ldr_progress(done, total)
  * plus the ota.c hooks (frames, time, idle). */
 #define LDR_APP_LO 0x4000u
-#if BOARD_SMK37
-/* SMK-37 Pro: app area up to the stock PRCT end; records only in the VM, so ldr_records_drop can never
- * erase BTIF / USRTRIM (0xC0000..0xC1FFF, the key calibration) or anything above */
-#define LDR_APP_HI 0x9D000u
-#define LDR_REC_LO 0x9D000u
-#define LDR_REC_HI 0xC0000u
-/* records are dropped in the whole VM, where the stock app may have staged its own (its staging address is only
- * known at run time): the store there holds only Felucca's objects (commit records at +0, user samples are in
- * USRFLASH 0xC2000.., outside this window), so no skipped range */
-#define LDR_DATA_LO 0u
-#define LDR_DATA_HI 0u
-_Static_assert(LDR_APP_HI <= LDR_REC_LO && LDR_REC_HI <= 0xC0000u && LDR_APP_LO >= 0x4000u,
-               "SMK loader windows must stay below BTIF / USRTRIM and above the head");
-#else
 #define LDR_APP_HI 0x93000u
 #define LDR_REC_LO 0x93000u                     /* update records live above the app ... */
 #define LDR_REC_HI 0xFC000u                     /* ... and below Felucca's globals (Felucca's records: 0xE4F00, */
 #define LDR_DATA_LO 0x97000u                    /* the stock firmware's: 0xE8F00), never in Felucca's store, whose */
 #define LDR_DATA_HI 0xE0000u                    /* bytes (user samples) the host writes */
-#endif
 #define LDR_NSEC ((LDR_APP_HI - LDR_APP_LO) >> 12)
 
 static int ldr_fread(uint32_t off, void *p, uint32_t n);
@@ -133,7 +118,7 @@ static int ldr_session(void)
     if (!fl_off)
         return -3;
     if (fl_size != LDR_APP_HI)
-        return -14;                                      /* another board's package: refused before any erase */
+        return -14;                                      /* unsupported flash.bin size: refused before any erase */
     for (i = 0; i < ota_rd16(hdr + 8); i++)
         if (ota_rd16(hdr + 0x40 + i * 0x50u) == 0)
             want = ota_rd16(hdr + 0x40 + i * 0x50u + 4u);   /* flash.bin's data CRC16 */

@@ -4,29 +4,13 @@
  * host serves a package over the SysEx protocol, the "device" flash starts as
  * another package's flash.bin (as if that firmware were installed).
  *   ldr_test OLD.fwsc NEW.fwsc
- * With -DBOARD_SMK37=1 (packages from fm1pkg_make.py --board smk37): the SMK-37 Pro windows (app area
- * up to 0x9D000, records 0x9D000..0xBFFFF) and the protected ranges BTIF / USRTRIM 0xC0000..0xC1FFF,
- * USR 0xF4000..0xFDFFF and key_mac 0xFF000 never touched, even with a valid-looking record in them. */
+ */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define __attribute__(x)   /* (the sources' .pool sections: no Mach-O section names) */
 
-#if BOARD_SMK37
-#define FELUCCA_ID "ota-SMK-37 Pro_900"
-#define T_APP_HI 0x9D000u                   /* end of the app area the loader writes */
-#define T_REC 0xBFF00u                      /* the SMK build's update record (ota.c OTA_RES) */
-#define T_REC2 0xAEF00u                     /* a record elsewhere in the VM (the stock app's staging is not fixed) */
-#define T_ERASE_LO 0x9D000u                 /* records: the VM only */
-#define T_ERASE_HI 0xC0000u                 /* nothing erased at or above (BTIF, USRTRIM, ...) */
-#define T_DATA_LO 0u                        /* no store range skipped (user samples are in USRFLASH) */
-#define T_DATA_HI 0u
-#define T_USER 0xC2000u                     /* user sample data (USR1), outside the record window */
-#define T_FL_OTHER 0x93000u                 /* another board's (the FM-1's) flash.bin size */
-#define T_FL_OTHER_NAME "0x93000"
-#define T_FL_NAME "0x9D000"
-#else
 #define FELUCCA_ID "ota-FM-1_900"
 #define T_APP_HI 0x93000u
 #define T_REC 0xE4F00u
@@ -36,10 +20,7 @@
 #define T_DATA_LO 0x97000u
 #define T_DATA_HI 0xE0000u
 #define T_USER 0xA0000u
-#define T_FL_OTHER 0x9D000u                 /* an SMK-37 Pro package's flash.bin size */
-#define T_FL_OTHER_NAME "0x9D000"
 #define T_FL_NAME "0x93000"
-#endif
 #define FELUCCA_OTA_DRYRUN 0
 
 static uint8_t nor[0x100000], *logical;
@@ -164,8 +145,7 @@ static uint32_t flash_off(const uint8_t *lg)        /* flash.bin offset in the l
     return 0;
 }
 
-/* rewrite flash.bin's size in the logical image's UFW entry list (the entries' and the header's CRCs too): a package
- * of the same chip whose app area is another board's size */
+/* Rewrite flash.bin's size in the UFW entry and update the entries' and header's CRCs. */
 static void set_fl_size(uint8_t *lg, uint32_t size)
 {
     uint8_t h[0x40 + 11 * 0x50];
@@ -196,35 +176,6 @@ static void put_record_at(uint32_t at)              /* a valid update record (th
     memcpy(nor + at, r, sizeof r);
 }
 
-#if BOARD_SMK37
-/* the SMK's protected ranges: a pattern, and a valid-looking record in BTIF, USRTRIM and USR */
-static const uint32_t PROT[][2] = {{0xC0000u, 0xC2000u}, {0xF4000u, 0xFE000u}, {0xFF000u, 0x100000u}};
-static uint8_t prot_img[sizeof nor];
-static void protect_fill(void)
-{
-    uint32_t i, k;
-    for (k = 0; k < sizeof PROT / sizeof PROT[0]; k++)
-        for (i = PROT[k][0]; i < PROT[k][1]; i++)
-            nor[i] = (uint8_t)(i * 13u + 5u);
-    memcpy(nor + 0xC1224u, "trimdat", 8);
-    put_record_at(0xC1F00u);                       /* USRTRIM sector: must never be erased */
-    put_record_at(0xC0F00u);                       /* BTIF */
-    put_record_at(0xF4F00u);                       /* USR */
-    memcpy(prot_img, nor, sizeof nor);
-}
-static int protect_ok(void)
-{
-    uint32_t k;
-    for (k = 0; k < sizeof PROT / sizeof PROT[0]; k++)
-        if (memcmp(nor + PROT[k][0], prot_img + PROT[k][0], PROT[k][1] - PROT[k][0]))
-            return 0;
-    return 1;
-}
-#else
-static void protect_fill(void) {}
-static int protect_ok(void) { return 1; }
-#endif
-
 int main(int argc, char **argv)
 {
     size_t olen;
@@ -241,27 +192,25 @@ int main(int argc, char **argv)
      * the stock firmware's 0xE8F00, a first install from it); user sample data that looks like a record */
     memset(nor, 0xFF, sizeof nor);
     memcpy(nor, old + ofo, T_APP_HI);
-    protect_fill();
     memcpy(head, nor, sizeof head);
     put_record_at(T_REC);
     put_record_at(T_REC2);
     for (i = 0; i < 0x1000u; i++) nor[T_USER + i] = (uint8_t)(i * 7u);
     put_record_at(T_USER + 0xF00u);
     memcpy(user, nor + T_USER, sizeof user);
-    /* 1.6.1: flash.bin must be exactly this board's [0, app area end): a package with another board's size (an
-     * SMK-37's app area ends at 0x9D000, the FM-1's at 0x93000; one byte short too) is refused before any erase */
+    /* Refuse any flash.bin that exceeds the FM-1 app area or falls short of it. */
     {
-        static const uint32_t SZ[2] = {T_FL_OTHER, LDR_APP_HI - 1u};
+        static const uint32_t SZ[2] = {LDR_APP_HI + 1u, LDR_APP_HI - 1u};
         uint32_t k;
         for (k = 0; k < 2u; k++) {
             set_fl_size(logical, SZ[k]);
             erases = 0;
             rc = ldr_session();
             bad += check(k ? "flash.bin a byte short of the app area: refused, nothing erased" :
-                             "another board's size (" T_FL_OTHER_NAME "): refused (-14), nothing erased",
+                             "flash.bin a byte past the app area: refused, nothing erased",
                          rc == -14 && erases == 0 && !memcmp(nor + 0x4000, old + ofo + 0x4000, T_APP_HI - 0x4000));
         }
-        set_fl_size(logical, LDR_APP_HI);           /* back: this board's size, the install below takes it */
+        set_fl_size(logical, LDR_APP_HI);           /* restore the valid app area size for the install below */
         requests = 0;
     }
     /* a damaged package (one byte deep in the app area): refused before anything is erased */
@@ -303,7 +252,6 @@ int main(int argc, char **argv)
         bad += check("foreign key / damaged app head refused, nothing erased", rc == -6 && erases == 0);
         logical[nfo + 0x4000 + 5] = save;
     }
-    bad += check("protected ranges untouched (SMK: BTIF, USRTRIM, USR, key_mac)", protect_ok());
     printf("%s\n", bad ? "LOADER TEST FAILED" : "loader test passed");
     return bad != 0;
 }

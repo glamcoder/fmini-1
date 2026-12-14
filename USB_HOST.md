@@ -1,6 +1,6 @@
 # USB MIDI host (FM-1)
 
-Fmini-1 Pro can make the FM-1's USB-C port the **host** of a class-compliant USB-MIDI controller, so a keyboard such as a
+FMini-1 Pro can make the FM-1's USB-C port the **host** of a class-compliant USB-MIDI controller, so a keyboard such as a
 ROLI Piano M (LUMI Keys) plays the FM-1 with no computer, phone or separate MIDI host box in between.
 
 > **Status: validated on one FM-1 (2.6.9).** On one FM-1 a ROLI LUMI Keys played the FM-1 through a StarTech
@@ -94,7 +94,7 @@ pass-through adapter with a charger). Use one source of 5 V.
 
 ## Installing and going back
 
-Install the `.fwsc` like any Fmini-1 Pro release: the web installer (<https://fmini1-pro.glamcoder.org/>, Chrome or Edge, or
+Install the `.fwsc` like any FMini-1 Pro release: the web installer (<https://fmini1-pro.glamcoder.org/>, Chrome or Edge, or
 a local copy of it for your own build: [BUILDING.md](BUILDING.md)) or `python3 tools/fm1_install.py fmini-1-pro-fm1-<version>.fwsc`.
 
 To go back, install the previous release (for example v2.6.8 from the GitHub Releases page) the same way. The update
@@ -104,8 +104,7 @@ installer can always reach it. If an install fails and the FM-1 no longer starts
 
 ## For developers
 
-- `FELUCCA_USB_HOST` (build flag; `firmware/src/felucca.c`): 1 for the FM-1 build of Fmini-1 Pro, 0 for the SMK-37 and
-  Felucca's own UI. The update loader is always built without it. `FELUCCA_USB_HOST=0 ./build.sh` builds the FM-1 without it.
+- `FELUCCA_USB_HOST` (build flag; `firmware/src/felucca.c`): 1 for the FMini-1 Pro firmware, 0 for Felucca's own UI. The update loader is always built without it. `FELUCCA_USB_HOST=0 ./build.sh` builds the FM-1 without it.
 - `firmware/src/usb_host.c` (enumeration, hubs, the endpoint poll), `firmware/src/usb_host_desc.h` (descriptor walk,
   packet filter, product string), `firmware/hal/fm1_usb.h` (`fm1_usb_host_attach`, `fm1_usb_line`), the hooks in
   `firmware/src/usb.c` (`usb_poll`, `usb_retry`, `usb_detach`, `midi_out_event`), `main.c` (`uh_task` in the main loop),

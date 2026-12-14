@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// WASI smoke test for the published Fmini-1 Pro builds.
+// WASI smoke test for the published FMini-1 Pro builds.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 

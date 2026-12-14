@@ -5,24 +5,6 @@
 /* ----------------------------------------------------------- LEDs --- */
 /* The LED picture is built off-line and copied one byte per column: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker. */
-#if BOARD_SMK37
-/* SMK-37 Pro: one flag per id. Ids 0..18 are the button LEDs (smk_input.h); the note keys (no LEDs of their own)
- * take LED_KEY0 + k: ui_leds shows the white keys F3..G5 on the 16 RGB pads (smk_input.h SMK_WHITE_NOTE) */
-#define LED_BUF 64u
-#define LED_KEY0 32u
-static uint8_t smk_fbank, smk_fbank_new;           /* FADER BANK: 0 LEVEL, 1 PAN, 2 REV, 3 DLY (main.c smk_faders) */
-static void led_pos_init(void) {}
-static void led_put(uint8_t *nl, uint32_t id, int on)
-{
-    if (id < LED_BUF && on)
-        nl[id] = 1;
-}
-static void led_clear(uint8_t *nl, uint32_t id)
-{
-    if (id < LED_BUF)
-        nl[id] = 0;
-}
-#else
 #define LED_BUF FM1_NCOL
 #define LED_KEY0 14u                               /* the note keys' ids: 14..40 */
 static uint8_t led_pos[41];                        /* (col << 3) | row bit, 0xFF = none */
@@ -54,7 +36,6 @@ static void led_clear(uint8_t *nl, uint32_t id)
     if (q != 0xFF)
         nl[q >> 3] &= (uint8_t)~(1u << (q & 7u));
 }
-#endif
 
 static const uint8_t FAM_BTN[FAM_COUNT] = {B_HOME, B_ENV, B_LFO, B_FX, B_SCL, B_EDIT, B_GLO, B_SAVE,
                                            B_ARP, B_SEQ, B_HOME};   /* MIXER: HOME's (1.2); REC is transport */
@@ -403,41 +384,6 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
  * rest: the root's keys lit, the scale's at the mid level, the others glowing; the keys held and playing as ever
  * (lit, INV dark). Each picture is built off-line and copied one byte per column, the
  * glow first: an LED going from lit to dim never has a dark frame */
-#if BOARD_SMK37
-/* SMK-37 Pro: an SMK button keeps its own function unless HARDWARE CALIBRATION gave it an FM-1 label */
-static int smk_btn_free(uint32_t id)
-{
-    uint32_t b;
-    for (b = 0; b < NB; b++)
-        if (panel.btn[b] == id)
-            return 0;
-    return 1;
-}
-
-/* SMK-37 Pro: the picture of ui_leds on the panel. The 19 button LEDs are on / off: lit (nl) and breathing (nb) show
- * lit, the glow layers have no LED level here. The 16 RGB pads are the white keys F3..G5 (smk_input.h SMK_WHITE_NOTE)
- * in the theme's colour: lit full, breathing dark .. full and back (~1.1 s, as fm1_input.h), the mid level (nm: the
- * grid's beats, the scale's root) a quarter, the glow of a key that does something (og: the DRUM grid's lanes, sg:
- * SCALE LEDS) a sixteenth; the other keys' idle glow is off: off is off on the pads */
-static void smk_leds(const uint8_t *nl, const uint8_t *nb, const uint8_t *nm, const uint8_t *og, const uint8_t *sg)
-{
-    uint32_t c, th = T_THEME, br = (fm1_ms >> 2) & 0xFFu;
-    uint32_t r = (th >> 11) << 3 | (th >> 13), g = ((th >> 5) & 0x3Fu) << 2 | ((th >> 9) & 3u), b = (th & 0x1Fu) << 3 | ((th >> 2) & 7u);
-    br = br < 128u ? br * 2u : (255u - br) * 2u;        /* the breath: 0..254 over ~1 s */
-    for (c = 0; c < SMK_NLED; c++)
-        fm1_led[c] = (uint8_t)(nl[c] | nb[c]);
-    fm1_led[SMK_BTN_FADER_BANK] = smk_fbank != 0u;      /* FADER BANK lit off bank A */
-    if (smk_btn_free(SMK_BTN_KNOB_BANK))
-        fm1_led[SMK_BTN_KNOB_BANK] = ui.menu != 0;      /* KNOB BANK lit while the menu is up */
-    if ((int32_t)(fm1_ms - padled_hold_until) < 0)      /* (console padtest has them) */
-        return;
-    for (c = 0; c < SMK_NPAD; c++) {                    /* white key c on its pad (the top row first) */
-        uint32_t id = LED_KEY0 + SMK_WHITE_NOTE[c];
-        uint32_t lv = nl[id] ? 256u : nb[id] ? br + 2u : nm[id] ? 64u : og[id] | sg[id] ? 16u : 0u;
-        padled_set(SMK_PAD_OF_WHITE(c), (uint8_t)(r * lv >> 8), (uint8_t)(g * lv >> 8), (uint8_t)(b * lv >> 8));
-    }
-}
-#endif
 
 static void ui_leds(void)
 {
@@ -502,11 +448,6 @@ static void ui_leds(void)
         nl[c] &= (uint8_t)~nb[c];                       /* breathing: neither lit (INV's idle) nor the glow */
         nd[c] &= (uint8_t)~nb[c];
     }
-#if BOARD_SMK37
-    if (song.playing || (seq_counting() && cin_pos < click_beat_len() / 4u))   /* (no green LED: PLAY itself) */
-        led_put(nl, panel.btn[B_PLAY], 1);
-    smk_leds(nl, nb, nm, og, sg);
-#else
     if (song.playing || (seq_counting() && cin_pos < click_beat_len() / 4u))   /* counting in: green on each beat */
         nl[LED_PLAY_GREEN >> 3] |= (uint8_t)(1u << (LED_PLAY_GREEN & 7u));
     fm1_led_dim_level(mode == LEDS_DIM_LO || inv == 1u);   /* (INV LO: the darker mid level, ~8 %; HI ~12.5 %) */
@@ -517,7 +458,6 @@ static void ui_leds(void)
     }
     for (c = 0; c < FM1_NCOL; c++)
         fm1_led[c] = nl[c];
-#endif
 }
 
 /* ---------------------------------------------------------- input --- */
@@ -1493,32 +1433,6 @@ static void ui_notices(void)
     }
 }
 
-#if BOARD_SMK37
-/* SMK-37 Pro < / >: the previous / next page of the page's family (its button tapped again, both ways); on HOME, >
- * is HOME tapped (MIXER, CLOCK) */
-static void smk_page_step(int32_t d)
-{
-    uint32_t n, i = ui.page, fam;
-    if (ui.home) {
-        if (d > 0)
-            home_tap();
-        return;
-    }
-    if (page_over)
-        return;
-    fam = cur_page()->fam;
-    for (n = 0; n < NPAGES; n++) {
-        i = (i + (d > 0 ? 1u : NPAGES - 1u)) % NPAGES;
-        if (PAGES[i].fam == fam && page_visible(i))
-            break;
-    }
-    if (i == ui.page)
-        return;
-    ui.page = (uint8_t)i;
-    ui.fam_last[fam] = ui.page;
-    page_entered();
-}
-#endif
 
 static void ui_input(void)
 {
@@ -1530,18 +1444,6 @@ static void ui_input(void)
     static uint32_t lock_ms;                            /* BPM LOCK: the last locked SELECT turn (fm1_ms | 1; 0 none) */
     midi_take();                                        /* (MIDI IN notes: lights, SCREEN WAKE, AUTO SELECT's) */
     midi_pc_poll();                                     /* MIDI Program Change (before fm6_poll: a bank voice) */
-#if BOARD_SMK37
-    /* KNOB BANK: what holding HOME does (the menu, or leave it); < / >: a page back / forward (in the menu: a row) */
-    uint32_t smk_kb = ((pressed >> SMK_BTN_KNOB_BANK) & 1u) && smk_btn_free(SMK_BTN_KNOB_BANK);
-    int32_t smk_lr = ((pressed >> SMK_BTN_RIGHT) & 1u) && smk_btn_free(SMK_BTN_RIGHT) ? 1 :
-                     ((pressed >> SMK_BTN_LEFT) & 1u) && smk_btn_free(SMK_BTN_LEFT) ? -1 : 0;
-    if (pressed & 1u << SMK_BTN_FADER_BANK) {           /* SMK-37 Pro FADER BANK: what the four faders set */
-        static const char *const FB[4] = {"A  LEVEL", "B  PAN", "C  REV", "D  DLY"};
-        smk_fbank = (uint8_t)((smk_fbank + 1u) % 4u);
-        smk_fbank_new = 1;
-        ui_say("FADER BANK ", FB[smk_fbank]);
-    }
-#endif
     fm6_poll();                                         /* FM6: PTCH turned -> its patch */
     fmini_poll();                                        /* FMINI: SLOT turned -> its patch */
 #if !FELUCCA_FM4
@@ -1633,10 +1535,6 @@ static void ui_input(void)
             ui.hot_t = 40;
         }
     song.grid = (uint8_t)keys_mode();                 /* (the menu, a dialog: the keys play again; NAME: silent) */
-#if BOARD_SMK37
-    if (smk_kb && !lay && home == BT_NONE && !ui.home_t0)
-        home = BT_HOLD;                                 /* SMK-37 Pro KNOB BANK: as HOME held */
-#endif
     if (home == BT_TAP && ui.menu) {                    /* HOME (pressed, or held) closes the menu, from ABOUT too; */
         menu_close();                                   /* the release of the hold that opened it is no tap */
         home = BT_NONE;                                 /* (menu_close went HOME already) */
@@ -1657,18 +1555,10 @@ static void ui_input(void)
         if (ui.save_t0)
             ui.save_t0 |= 2u;
         ui.pg_down = 0;
-#if BOARD_SMK37
-        if (smk_lr && ui.menu == 1)
-            menu_move(smk_lr);                          /* SMK-37 Pro < / >: the previous / next row */
-#endif
         if (!ui.home_t0)
             menu_input(oct);
         return;
     }
-#if BOARD_SMK37
-    if (smk_lr && !lay && !ui.confirm && !name_on())
-        smk_page_step(smk_lr);
-#endif
     if (name_on() && !ui.confirm) {                     /* NAME: the keys type, KNOB 1 / 2, OCT+ / OCT- (ui_name.c); */
         if (ui.save_t0)                                 /* SAVE does nothing */
             ui.save_t0 |= 2u;

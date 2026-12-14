@@ -102,7 +102,7 @@ def raster_font(spec, px, chars, tracking=0.0, gamma=1.0, tabular=True, kern_min
     """-> dict(h, asc, phases, glyphs{ch: (adv16, [(bx, by, bw, bh, bytes) per phase, or one])}, kern{(a,b): d16})
 
     Advances, kerning and the outlines come from the instanced weight at 16 x the size (unhinted): advances in
-    1/16 px, so text width is exact over a string. phases: horizontal positions rasterised per glyph (1, 2, 4):
+    1/16 px, so text width is exact over a string. phases: horizontal positions rasterised per glyph (1, 2, 4, 8):
     phase p is the glyph drawn at a pen of +p/phases px; src/gfx.c cv_text takes one of the two phase positions
     around the pen, so a glyph sits less than a step (1/phases px) from its true place and neighbours keep their
     space within about half a step. The FIXED characters have one phase and sit at the rounded pen: a number

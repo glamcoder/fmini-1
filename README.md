@@ -1,15 +1,15 @@
-# Fmini-1 Pro
+# FMini-1 Pro
 
 <p align="center">
-  <img src="assets/readme/banner.png" alt="Fmini-1 Pro" width="100%">
+  <img src="assets/readme/banner.png" alt="FMini-1 Pro" width="100%">
 </p>
 
 <p align="center">
-  The emulation of the classic Minimoog Model D for the M-Vave FM1 and SMK-37, plus onboard effects, arpeggiator, sequencer and more.
+  The emulation of the classic Minimoog Model D for the M-VAVE FM-1, plus onboard effects, arpeggiator, sequencer and more.
 </p>
 
 <p align="center">
-  <a href="https://fmini1-pro.glamcoder.org/emu/">🎹 Try Fmini-1 Pro in your browser</a> · <a href="https://fmini1-pro.glamcoder.org/editor/">🎛 Patch editor</a>
+  <a href="https://fmini1-pro.glamcoder.org/emu/">🎹 Try FMini-1 Pro in your browser</a> · <a href="https://fmini1-pro.glamcoder.org/editor/">🎛 Patch editor</a>
 </p>
 
 ## 1. Screenshots
@@ -54,7 +54,7 @@ plays back as successive notes. See the [FM-1 manual](docs/manual/fm1/index.html
 
 ## 4. Credits
 
-Fmini-1 Pro is authored and maintained by [Georgiy Mogelashvili (@glamcoder)](https://github.com/glamcoder). It builds on [FMini-1 by Guilherme Ruppert](https://github.com/ruppert/fmini-1) and [Felucca by Leo Kuroshita and Hügelton Instruments](https://github.com/hugelton/Felucca). See [Credits](CREDITS.md) and [Licensing](LICENSING.md).
+FMini-1 Pro is authored and maintained by [Georgiy Mogelashvili (@glamcoder)](https://github.com/glamcoder). It builds on [FMini-1 by Guilherme Ruppert](https://github.com/ruppert/fmini-1) and [Felucca by Leo Kuroshita and Hügelton Instruments](https://github.com/hugelton/Felucca). See [Credits](CREDITS.md) and [Licensing](LICENSING.md).
 
 **AI disclaimer:** this project was developed with the assistance of [Claude](https://claude.ai), an AI model by Anthropic.
 

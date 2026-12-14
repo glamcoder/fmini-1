@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Fmini-1 Pro: builds the firmware (FM-1 and the SMK-37's three models) and publishes the web installer
-# (web/make_fmini_installer.py: one page with the four packages inside) on GitHub Pages, at https://fmini1-pro.glamcoder.org/.
+# FMini-1 Pro: builds the FM-1 firmware and publishes the web installer
+# (web/make_fmini_installer.py: one page with the firmware package) on GitHub Pages, at https://fmini1-pro.glamcoder.org/.
 # Once in the repository's Settings > Pages: Source = GitHub Actions.
 name: Installer
 
@@ -40,22 +40,17 @@ jobs:
           git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
               https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$HOME/fw-AC79_AIoT_SDK"
 
-      - name: Build the firmware (the SMK-37's three models, then the FM-1)
-        run: |
-          BOARD=smk37 ./build.sh
-          BOARD=smk37 MODEL=elite ./build.sh
-          BOARD=smk37 MODEL=mke ./build.sh
-          ./build.sh
+      - name: Build the FM-1 firmware
+        run: ./build.sh
 
-      - name: Rebuild browser emulators
+      - name: Rebuild the browser emulator
         run: |
           curl -fsSL "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz" | tar -xz -C "$RUNNER_TEMP"
           export WASI_SDK="$RUNNER_TEMP/wasi-sdk-25.0-x86_64-linux"
           sh web/emu/build_wasi.sh
-          SMK=1 sh web/emu/build_wasi.sh
 
-      - name: Smoke-test the published WebAssembly builds
-        run: node web/emu/pro_test.mjs docs/emu/felucca.wasm docs/emu/smk/felucca.wasm
+      - name: Smoke-test the published WebAssembly build
+        run: node web/emu/pro_test.mjs docs/emu/felucca.wasm
 
       - name: Stage installer, licences and corresponding source
         run: sh web/stage_pro_site.sh _site

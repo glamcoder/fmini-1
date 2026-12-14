@@ -195,7 +195,7 @@ static int preferences(void)
         host_wire[n - 21] == 0x4B && host_wire[n - 20] == 1 && host_wire[n - 19] == NCOND);
     bad += check("INFO 1.6: 45 01 5, CUSTOM's colours",
         host_wire[n - 18] == 0x45 && host_wire[n - 17] == 1 && host_wire[n - 16] == 5);
-    bad += check("INFO identifies Fmini-1 Pro before the legacy version and patch tail",
+    bad += check("INFO identifies FMini-1 Pro before the legacy version and patch tail",
         host_wire[n - 15] == 0x4A && host_wire[n - 14] == 1 && host_wire[n - 13] == 1);
     bad += check("INFO FMini-1: 47 01 32 (the FMINI patch's size), then 48 01 01 (octave, cmd 84), last",
         host_wire[n - 7] == 0x47 && host_wire[n - 6] == 1 && host_wire[n - 5] == FG_SIZE &&

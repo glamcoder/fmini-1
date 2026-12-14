@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * FMini-1 user manual (FM-1 and SMK-37): the site's look (web/site_fmini.html), the emulator's top bar */
+ * FMini-1 Pro user manual (FM-1): the site's look (web/site_fmini.html), the emulator's top bar */
 :root {
   --bg: #ebe8dd; --surface: #f6f3eb; --surface2: #dfdccf; --line: #777569; --fg: #222522; --dim: #474b43; --mute: #57594e;
   --or: #3659c9; --or2: #2547ad; --ok: #23724a; --bad: #9f3323; --blue: #6fb7ff; --red: #ff5a4a; --yel: #ffd166; --grn: #23724a;

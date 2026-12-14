@@ -1,4 +1,4 @@
-# Contributing to Fmini-1 Pro
+# Contributing to FMini-1 Pro
 
 Thanks for helping! To keep things easy to follow, please use the right place:
 
@@ -14,7 +14,7 @@ Feature requests posted as issues will be moved to Discussions or closed.
 
 ## Reporting a bug
 
-Please include the Fmini-1 Pro version (shown on the ABOUT screen: press GLO and choose ABOUT), your computer's
+Please include the FMini-1 Pro version (shown on the ABOUT screen: press GLO and choose ABOUT), your computer's
 OS and browser if the editor or installer is involved, the steps to reproduce it, what you expected and what happened.
 A photo or a short video helps.
 
@@ -31,7 +31,7 @@ Pull requests are welcome, including AI-assisted ones, with the same bar for all
 
 By contributing you agree that your contribution is licensed under GPL-3.0-only.
 
-Fmini-1 Pro is a fork of [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita. The engines in `firmware/engines/`
+FMini-1 Pro is a fork of [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita. The engines in `firmware/engines/`
 (a git submodule: ANALOG, LOFI, TRIO, WHEEL and NOISE, and the code they share) live in
 [Felucca-Engines](https://github.com/hugelton/Felucca-Engines), under the MIT licence: changes to them go there, as
 pull requests to that repository. Changes to Felucca itself go to its own repository.

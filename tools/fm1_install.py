@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Install a Felucca package (.fwsc) on an FM-1 (or an SMK-37) over USB-MIDI.
+"""Install FM-1 firmware packages (.fwsc) over USB-MIDI.
 
 The same update as the web installer (web/fm1ota.js): step 1, the
 running firmware reads parts of the package and starts the update loader;
@@ -11,7 +11,6 @@ the FM-1 restarts and the installed identity is checked.
 
   fm1_install.py PACKAGE.fwsc [--port NAME] [--yes] [--force]
   fm1_install.py FM-1.fwsc            (the official V15 file: back to the stock firmware)
-  fm1_install.py SMK-37_Pro_016.fwsc (the official SMK-37 Pro V016 file: back to the stock firmware)
   fm1_install.py --info [--port NAME]
 
 If the FM-1 is still in update mode (an earlier install was cut off), the
@@ -21,8 +20,7 @@ Exit codes: 0 done, 1 cancelled or other error, 2 bad arguments or package,
 3 FM-1 not found, 4 connection lost or the device stopped, 5 timeout (no
 loader / no restart), 6 wrong model, or another identity after the install.
 
-Packages: 20 interleave blocks (FM-1, Felucca, the SMK build) or more (the stock SMK-37 Pro v016 has 36: the extra
-markers are 0x7D); the count is detected and checked with the files' CRCs.
+The package interleave block count is detected and checked with the files' CRCs.
 """
 import argparse
 import hashlib
@@ -41,9 +39,7 @@ LOADER_MARK = b"FELUCCA-LOADER-1"
 # the unmodified official FM-1 V15 (FM-1.fwsc from M-VAVE): returning to it is allowed without --force,
 # as the web installer's "Return to official V15" (web/fm1pkg.js validateStockPackage)
 STOCK_V15_SHA256 = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a"
-# the unmodified official SMK-37 Pro V016 (SMK-37_Pro_016.fwsc, 36 interleave blocks): the return of an SMK-37 Pro
-STOCK_SMK016_SHA256 = "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0"
-PORT_RE = re.compile(r"fm-1|fmini|smk|elite|mke-p37|starry|felucca|ota|composite|sinco|usb-midi", re.I)   # never probe other gear
+PORT_RE = re.compile(r"fm-1|fmini|felucca|ota|composite|sinco|usb-midi", re.I)   # never probe other gear
 
 # seconds; the tests shorten them
 DELAY = {"open": 0.3, "start": 2.0, "reply": 0.01, "loader": 3.0, "reboot": 3.0, "retry": 1.0,
@@ -134,14 +130,14 @@ def parse_identity(pkt):
 # --------------------------------------------------------------- package ---
 
 def product_of(raw):
-    """the package identity ("FM-1_906", "SMK-37 Pro_016"): one marker byte after each of the first 20 blocks"""
+    """the package identity: one marker byte after each of the first 20 blocks"""
     if len(raw) < BLOCKS * BLK:
         raise InstallError("badpkg", "not an FM-1 package (too short)")
     return "".join(chr((m - i - 1) & 0xFF) for i in range(BLOCKS) if (m := raw[i * BLK + KEEP]) != 0x7D)
 
 
 def block_count(raw):
-    """interleave blocks: 20, then more while the marker is the unused 0x7D (SMK-37 Pro v016: 36).
+    """interleave blocks: 20, then more while the marker is the unused 0x7D.
     A 20-block package can have 0x7D there by chance: deinterleave checks the CRCs and falls back."""
     n = BLOCKS
     while n < MAX_BLOCKS and (n + 1) * BLK <= len(raw) and raw[n * BLK + KEEP] == 0x7D:
@@ -207,22 +203,14 @@ def deinterleave(raw):
     return logical_image(raw, BLOCKS)
 
 
-PRO_MODELS = {
-    "Fmini1Pro-FM1": "FM-1",
-    "Fmini1Pro-S37P": "SMK-37 Pro",
-    "Fmini1Pro-S37E": "SMK-37 Elite",
-    "Fmini1Pro-P37": "MKE-P37",
-}
-
 def model_of(text):
     model = text.split("_", 1)[0].removeprefix("ota-")
-    return PRO_MODELS.get(model, model)
+    return "FM-1" if model == "Fmini1Pro-FM1" else model
 
 
 def same_model(a, b):
-    """identities a and b name exactly the same model ("ota-" aside): a package installs only on its own model
-    (the SMK-37 Pro, SMK-37 Elite and MKE-P37 builds each on their own model, never an FM-1 and an SMK)"""
-    return model_of(a) == model_of(b)
+    """Both the device and the package must identify as FM-1."""
+    return model_of(a) == model_of(b) == "FM-1"
 
 
 # ------------------------------------------------------------------ MIDI ---
@@ -457,13 +445,13 @@ def load_package(path, force):
     except OSError as e:
         raise InstallError("badpkg", f"cannot read {path}: {e.strerror}")
     product = product_of(raw)
-    if not re.fullmatch(r"[^_]+_\d+", product):
+    if not re.fullmatch(r"(?:FM-1|Fmini1Pro-FM1)_\d+", product):
         raise InstallError("badpkg", f"{path}: not an FM-1 package (identity {product!r})")
-    official = hashlib.sha256(raw).hexdigest() in (STOCK_V15_SHA256, STOCK_SMK016_SHA256)
+    official = hashlib.sha256(raw).hexdigest() == STOCK_V15_SHA256
     if LOADER_MARK not in raw and not official and not force:
         raise InstallError("badpkg", f"{path}: no Felucca update loader in this package; only Felucca's own "
-                                     "packages and the unmodified official V15 (FM-1.fwsc) or SMK-37 Pro V016 "
-                                     "(SMK-37_Pro_016.fwsc) are installed (--force overrides)")
+                                     "FM-1 packages and the unmodified official V15 (FM-1.fwsc) are installed "
+                                     "(--force overrides the loader check)")
     return product, deinterleave(raw)
 
 
@@ -537,7 +525,7 @@ def ask_tty(prompt):
 
 def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("package", nargs="?", help="Felucca package (.fwsc)")
+    ap.add_argument("package", nargs="?", help="FM-1 firmware package (.fwsc)")
     ap.add_argument("--info", action="store_true", help="print the identity of the connected FM-1")
     ap.add_argument("--port", metavar="NAME", help="MIDI port to use (part of its name)")
     ap.add_argument("--yes", action="store_true", help="do not ask for confirmation")

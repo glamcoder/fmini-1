@@ -3,7 +3,6 @@
  * checks that the screen draws and that SELECT / ALGORITHM / PRESETS reach every control. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FMINI_ONLY 1
-#if !BOARD_SMK37
 #include <stdio.h>
 #include <string.h>
 static int cm_text_lint, cm_text_bad;
@@ -37,17 +36,14 @@ static void cm_text_hook(int x0, int y0, int x1, int y1, const char *name)
 #define GFX_HOOK_BLIT(x, y, r0) ((void)0)
 #define GFX_HOOK_PIXELS(n) ((void)0)
 #define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) cm_text_hook(x0, (y0) - cv_oy, x1, (y1) - cv_oy, s)
-#endif
 #include "ui_test.c"
 #include "../firmware/src/fmini_rec.c"
 #include "../firmware/src/fmini_bank.c"
-#if !BOARD_SMK37
 #define FELUCCA_BLE 1                                   /* the FM-1's BLUETOOTH page, its state set by hand (a stand-in for the
                                                          * stack: tests/midi_ble_test_stack.h; no flash: no radio start) */
 #define MIDI_BLE_FAKE_STACK "midi_ble_test_stack.h"
 static uint8_t fm1_c1_on;                               /* (hal/fm1_cpu1.h: the second core never runs here) */
 #include "../firmware/src/midi_ble.c"
-#endif
 #include "../firmware/src/fmini_app.c"
 #include <stdio.h>
 extern int32_t midi_bend_target[NTRK];   /* (voice.c: the bend each part is moving to, Q8 semitones) */
@@ -93,7 +89,6 @@ static void fturn(uint32_t role, int32_t d)
     fframe();
     host_ticks += 200000u;
 }
-#if !BOARD_SMK37
 static int cm_has_text(const char *text)
 {
     unsigned i;
@@ -117,7 +112,6 @@ static int cm_check_screen(const char *dir, int frame, const char *title, const 
     printf("chord screen %d: lint %d, missing %s / %s\n", frame, cm_text_bad, title, notes ? notes : "");
     return 0;
 }
-#endif
 
 int main(int argc, char **argv)
 {
@@ -673,7 +667,6 @@ int main(int argc, char **argv)
         midi_event(0xB0u, 0, 1, 0);
         if (trk[0].mw != 0) { printf("mod wheel back\n"); return 1; }
     }
-#if !BOARD_SMK37
     {   /* CHORD MODE (#5): HOME+ARP in (either first), HOME out, the upper row as chord buttons, the knobs */
         track_t *t = &trk[0];
         uint32_t i, pg;
@@ -939,7 +932,6 @@ int main(int argc, char **argv)
 #undef CM_UP
 #undef CM_LIT
     }
-#endif
     {   /* buttons: ARP tap / hold, SEQ + REC + PLAY, the lit keys, GLO fixes */
         panel_init();
         uint32_t sig, k, i;
@@ -1707,14 +1699,14 @@ int main(int argc, char **argv)
             fa_draw();
             for (b = 0; b < 4u; b++) {                       /* the bar's centre pixel: 4 bars of 4 x 6 px from x 203, y 229..234 */
                 uint16_t c = swap16(host_screen[231u * 240u + 203u + 5u * b + 1u]);
-                lit += c != swap16(FA_RGB(0x0E, 0x0D, 0x0C)) && c != swap16(FA_RGB(0x1E, 0x1B, 0x19)) && (c >> 11) > 12u;
+                lit += c == (B[k].red ? FA_RED : FA_CR);
             }
             for (i = 0; i < 25u * 10u; i++) {
                 uint16_t c = host_screen[(227u + i / 25u) * 240u + 201u + i % 25u];
                 red += c == swap16(FA_RED);
                 bolt += c == swap16(FA_OR);
             }
-            if ((int32_t)lit != B[k].bars - (B[k].bolt ? 0 : 0) && !B[k].bolt) { printf("battery raw %d: %u bars lit, wanted %d\n", B[k].raw, lit, B[k].bars); bad++; }
+            if (!B[k].bolt && (int32_t)lit != B[k].bars) { printf("battery raw %d: %u bars lit, wanted %d\n", B[k].raw, lit, B[k].bars); bad++; }
             if ((red > 0u) != (B[k].red != 0)) { printf("battery raw %d: red %u, wanted %d\n", B[k].raw, red, B[k].red); bad++; }
             if ((bolt > 0u) != (B[k].bolt != 0)) { printf("battery raw %d usb %d: bolt pixels %u, wanted %d\n", B[k].raw, B[k].usb, bolt, B[k].bolt); bad++; }
         }

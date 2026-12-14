@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Fmini-1 Pro: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
+FMini-1 Pro: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
 by Leo Kuroshita). Author of the fork: Guilherme Ruppert. Repository: <https://github.com/glamcoder/fmini-1-pro>. Site, installer,
 patch editor and browser emulator: <https://fmini1-pro.glamcoder.org/>.
 
@@ -13,7 +13,7 @@ toolchain setup.
 - The owner writes Portuguese (pt-BR): answer in Portuguese. Code, comments, commit messages and documents are English.
 - Nothing here has been tested on a real FM-1 unless the owner says so. Say it in the closing message of any firmware change.
 - When something ships, remind the owner of two things: the site is published by the "Installer" GitHub Actions workflow a few
-  minutes after the push to `main`; and the GitHub Release (one per version, tag `vX.Y.Z`, the four `.fwsc`): try `gh release create` (it was refused with 403 in
+  minutes after the push to `main`; and the GitHub Release (one per version, tag `vX.Y.Z`, the FM-1 `.fwsc`): try `gh release create` (it was refused with 403 in
   earlier sessions; if it is, the owner creates it by hand).
 - Commit trailers, on every commit (and the pull request footer from the session's reminder):
   `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and `Claude-Session: <the session URL given in the system reminder>`.
@@ -30,11 +30,9 @@ sh tests/run_tests.sh > /tmp/tests.log 2>&1 # the whole host suite, 20-30 minute
 python3 tools/fmini_filter.py                # regenerate firmware/src/eng_fmini_filter.h (filter laws and tables)
 python3 tools/gen_fmini_presets.py           # regenerate firmware/src/eng_fmini_presets.h from tools/fmini_bank.py
 python3 tools/preset_lab.py --wasm docs/emu/felucca.wasm --out DIR     # render and measure the 200 factory patches
-BOARD=smk37 [MODEL=elite|mke] ./build.sh   # build/fmini-1-pro-smk37[-elite|-mke]-<version>.fwsc (the SMK-37's three models)
 WASI_SDK=<wasi-sdk-25.0 dir> sh web/emu/build_wasi.sh                    # docs/emu (the FM-1 browser emulator)
-SMK=1 WASI_SDK=<wasi-sdk-25.0 dir> sh web/emu/build_wasi.sh              # docs/emu/smk (the SMK-37 browser emulator)
 python3 web/make_fmini_installer.py build/fmini-1-pro-fm1-<version>.fwsc docs/index.html X.Y.Z  # the site and installer (docs/index.html);
-                                             # it embeds the FM-1 package and the three SMK-37 ones of the same version from build/
+                                             # it embeds the FM-1 package from build/
 ```
 
 A single host test is one `cc` line (they are in `tests/run_tests.sh`); `tests/fmini_filter_test.c` and `tests/fmini_app_test.c`
@@ -58,8 +56,7 @@ BUILDING.md has the SDK clone). If a download is refused by the network allowlis
 - Raw CUTOFF / EMPHASIS bytes changed meaning in 1.7.0: a stored patch, user preset, sound file or library entry from 1.6.x sounds
   different. Any change of a stored value's meaning needs a note in `web/EDITOR_PROTOCOL.md` and, if possible, a migration.
 - Every new firmware build the owner gets carries a new version: bump the patch number (0.0.x) before building, never
-  ship a changed firmware under a version already given out. The FM-1 and the SMK-37 share one version (since 2.5.12):
-  every release carries the four packages (FM-1, SMK-37 Pro, Elite, MKE-P37) under one tag `vX.Y.Z`.
+  ship a changed firmware under a version already given out. Each release carries the FM-1 package under one tag `vX.Y.Z`.
 - The version is `FMINI_VER_MAJ/MIN/PATCH` and `FMINI_VERSION` in `firmware/src/core.h`; the workflow, the emulator and the installer read it from there. INFO reports it (tag `49`), and the web editor compares it with `FW_LATEST` in `web/editor_fmini.html`: change both with the version.
   (`FELUCCA_VERSION` in `felucca.c` is Felucca's and stays.) After a version bump rebuild `docs/emu` and `docs/index.html`.
 - Until 1.7.0 "FMINI" was called FMUG (files, identifiers, the engine's name on the device and in the editor protocol). Old
