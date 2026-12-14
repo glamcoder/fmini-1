@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build the Fmini-1 Pro app, loader and installable firmware package.
+"""Build the FMini-1 Pro app, loader and installable firmware package.
 
 --release X.Y.Z adds a distribution directory using
 the same version and firmware bytes as the regular build. See BUILDING.md.

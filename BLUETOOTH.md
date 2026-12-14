@@ -1,6 +1,6 @@
 # Bluetooth MIDI (FM-1)
 
-Fmini-1 Pro can connect the FM-1 to a **Bluetooth LE MIDI** device, such as a ROLI Piano M (LUMI Keys), another synth, or a
+FMini-1 Pro can connect the FM-1 to a **Bluetooth LE MIDI** device, such as a ROLI Piano M (LUMI Keys), another synth, or a
 phone or tablet app that offers a BLE-MIDI port. The FM-1 is the one that connects (the *central*): you pick the
 device on the FM-1, and it plays the FM-1 as a USB MIDI device would. No cable, hub or 5 V supply is needed.
 
@@ -33,7 +33,7 @@ device on the FM-1, and it plays the FM-1 as a USB MIDI device would. No cable, 
    | `LOOKING FOR` + name | the remembered device is being looked for |
    | `FAILED: …` | see *When it fails* below; it stays until you act |
    | `NO RADIO CALIBRATION` | this FM-1 has no stored radio calibration (below): Bluetooth cannot start |
-   | `2ND CORE IS ON` | the second core runs (Fmini-1 Pro has no setting for it; please report this) |
+   | `2ND CORE IS ON` | the second core runs (FMini-1 Pro has no setting for it; please report this) |
 
 While a device is connected the list shows only that one, as `CONNECTED`: the radio has one link and cannot scan
 meanwhile (and a connected device stops advertising). **ALGORITHM** on it disconnects, and the list starts searching;
@@ -77,23 +77,23 @@ hangs; notes held from TRS or USB at that moment are released too.
 ## The radio's calibration
 
 The radio needs the calibration M-VAVE's factory firmware stores on every FM-1 (four small records in the stock
-firmware's settings area at flash `0x0E8000`). Fmini-1 Pro reads it in place and never writes there; Fmini-1 Pro's own storage
+firmware's settings area at flash `0x0E8000`). FMini-1 Pro reads it in place and never writes there; FMini-1 Pro's own storage
 does not reach that area. If it is missing (an FM-1 whose flash was erased or rewritten there by other firmware), the page
 says `NO RADIO CALIBRATION` and nothing is transmitted.
 
 ## Installing and going back
 
-As for any Fmini-1 Pro build: the web installer, or `python3 tools/fm1_install.py fmini-1-pro-fm1-<version>.fwsc`. To go back,
+As for any FMini-1 Pro build: the web installer, or `python3 tools/fm1_install.py fmini-1-pro-fm1-<version>.fwsc`. To go back,
 install the previous release. The update loader is unchanged, and Bluetooth is OFF at every power-on (the radio is
 only started when you switch it ON), so a problem with the radio can never stop the FM-1 from starting or from being
 updated. The remembered device is kept in its own flash object; older firmware ignores it.
 
 ## For developers
 
-- `FELUCCA_BLE` (`firmware/src/felucca.c`): 1 for the Fmini-1 Pro firmware, 0 for Felucca's own UI, the
+- `FELUCCA_BLE` (`firmware/src/felucca.c`): 1 for the FMini-1 Pro firmware, 0 for Felucca's own UI, the
   browser emulator and the update loader.
 - `firmware/src/ble/`, `firmware/hal/fm1_ble.h`, `fm1_ble_rf.h`, `ble_rf_tables_v15.h`: Optimist's stack, radio driver
-  and the radio's start-up values (w0ts/optimist at `517d1de2136f2b426257b8154dc39b7dd425068c`), with two Fmini-1 Pro
+  and the radio's start-up values (w0ts/optimist at `517d1de2136f2b426257b8154dc39b7dd425068c`), with two FMini-1 Pro
   switches in `ble_cfg.h`: `BLE_ADVERTISE` 0 (central only: no advertising) and `BLE_BIG` (the three big blocks in the
   `.pool` section, for the RAM budget; the PLL table too, `FM1_BLE_BIG`). How the stack and the radio work:
   Optimist's `docs/BLE-STACK.md` and `docs/BLE-HW-FACTS.md`.
@@ -104,8 +104,8 @@ updated. The remembered device is kept in its own flash object; older firmware i
   `fmini_app.c` (`fa_bt_*`, `fa_gl` 9 and 10).
 - Threads: the stack runs in the two BLE interrupts (priority 2, below the audio and TIMER5); the main loop calls it with
   them held (`fm1_ble_irqs_hold`). The radio's start-up runs once, from the main loop, at the first ON.
-- The second core: Optimist holds it while the radio's program runs; Fmini-1 Pro cannot start it again after boot, so
-  Bluetooth is refused while it runs (`2ND CORE IS ON`; Fmini-1 Pro's own UI never turns it on).
+- The second core: Optimist holds it while the radio's program runs; FMini-1 Pro cannot start it again after boot, so
+  Bluetooth is refused while it runs (`2ND CORE IS ON`; FMini-1 Pro's own UI never turns it on).
 - Tests: `tests/ble_*_test.c` (Optimist's: primitives and crypto, the stack against simulated peers, the WL82 driver
   against a fake engine, the scanner, the central role), `tests/midi_ble_test.c` (midi_ble.c against a scriptable
   stand-in, `tests/midi_ble_test_stack.h`), `tests/fmini_app_test.c` (the page and the list); none tests the radio itself.

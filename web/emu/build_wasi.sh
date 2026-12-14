@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Fmini-1 Pro in the browser without Emscripten: web/emu/felucca_web.c (FELUCCA_FMINI_ONLY) compiled with wasi-sdk
+# FMini-1 Pro in the browser without Emscripten: web/emu/felucca_web.c (FELUCCA_FMINI_ONLY) compiled with wasi-sdk
 # (https://github.com/WebAssembly/wasi-sdk, a reactor module with no imports) plus the page.
 #   WASI_SDK=/path/to/wasi-sdk web/emu/build_wasi.sh   ->  ${OUT:-docs/emu}/{index.html, worklet.js, felucca.wasm, fonts/}
 # Run after one ./build.sh (build/gen: the tables, the fonts, the CC0 samples).
@@ -16,7 +16,7 @@ mkdir -p "$OUT"
     -Ibuild/gen -Ifirmware/src -Iweb/emu/wasi_shim \
     -Wl,--export-dynamic -Wl,-z,stack-size=1048576 -Wl,--initial-memory=33554432 \
     web/emu/felucca_web.c -o "$OUT/felucca.wasm" -lm
-sed -e "s/@VERSION@/Fmini-1 Pro $VERSION/g" -e "s/@PREVIEW@//g" "web/emu/index.html" > "$OUT/index.html"
+sed -e "s/@VERSION@/FMini-1 Pro $VERSION/g" -e "s/@PREVIEW@//g" "web/emu/index.html" > "$OUT/index.html"
 cp "web/emu/worklet.js" "$OUT/"
 mkdir -p "$OUT/fonts"
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt "$OUT/fonts/"

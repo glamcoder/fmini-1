@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Build the Fmini-1 Pro launch page with its FM-1 installer and firmware embedded.
+"""Build the FMini-1 Pro launch page with its FM-1 installer and firmware embedded.
 
   web/make_fmini_installer.py build/fmini-1-pro-fm1-<version>.fwsc OUT.html [VERSION]
 

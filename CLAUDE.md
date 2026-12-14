@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Fmini-1 Pro: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
+FMini-1 Pro: Minimoog-style firmware for the M-VAVE FM-1 (a fork of [Felucca](https://github.com/hugelton/Felucca), GPL-3.0-only,
 by Leo Kuroshita). Author of the fork: Guilherme Ruppert. Repository: <https://github.com/glamcoder/fmini-1-pro>. Site, installer,
 patch editor and browser emulator: <https://fmini1-pro.glamcoder.org/>.
 

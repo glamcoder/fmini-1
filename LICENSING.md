@@ -1,10 +1,10 @@
 
-# Fmini-1 Pro licensing
+# FMini-1 Pro licensing
 
-Georgiy Mogelashvili (@glamcoder) modified FMini-1 for Fmini-1 Pro in December 2026.
+Georgiy Mogelashvili (@glamcoder) modified FMini-1 for FMini-1 Pro in December 2026.
 See [Credits](CREDITS.md) for the lineage and component authorship.
 
-Fmini-1 Pro is free software, licensed under the GNU General Public License, version 3 only
+FMini-1 Pro is free software, licensed under the GNU General Public License, version 3 only
 (`GPL-3.0-only`, full text in `LICENSE`). That covers the code and its own assets. A few
 bundled or ported parts keep their own licences; they are listed below, and their licence
 texts are in `LICENSES/`.

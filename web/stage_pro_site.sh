@@ -16,8 +16,8 @@ cp -R docs/emu docs/manual docs/sounds "$out/"
 cp LICENSE LICENSING.md CREDITS.md "$out/licenses/"
 cp LICENSES/*.txt "$out/licenses/third-party/"
 cat > "$out/licenses/index.html" <<'HTML'
-<!doctype html><meta charset="utf-8"><title>Fmini-1 Pro licence notices</title>
-<h1>Fmini-1 Pro licence notices</h1>
+<!doctype html><meta charset="utf-8"><title>FMini-1 Pro licence notices</title>
+<h1>FMini-1 Pro licence notices</h1>
 <ul><li><a href="LICENSE">GPL-3.0-only</a></li><li><a href="LICENSING.md">Licensing</a></li><li><a href="CREDITS.md">Credits</a></li></ul>
 <h2>Third-party notices</h2><ul>
 HTML
@@ -28,7 +28,7 @@ done
 printf '</ul>\n' >> "$out/licenses/index.html"
 archive="$stem-$version-source.tar.gz"
 git ls-files --recurse-submodules -z | tar --null -T - -czf "$out/source/$archive"
-printf '<!doctype html><meta charset="utf-8"><title>Fmini-1 Pro source</title><p><a href="%s">Download the corresponding source for Fmini-1 Pro %s</a></p>\n' "$archive" "$version" > "$out/source/index.html"
+printf '<!doctype html><meta charset="utf-8"><title>FMini-1 Pro source</title><p><a href="%s">Download the corresponding source for FMini-1 Pro %s</a></p>\n' "$archive" "$version" > "$out/source/index.html"
 (cd "$out" && if command -v sha256sum >/dev/null 2>&1; then
     sha256sum ./*.fwsc "source/$archive" > SHA256SUMS
 else

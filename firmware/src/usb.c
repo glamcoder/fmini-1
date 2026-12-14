@@ -453,9 +453,9 @@ static uint8_t uac_out_alt;                                /* its alt setting (s
 static const uint8_t STR0[4] = {4, 3, 0x09, 0x04};
 static const uint8_t STR1[] = {42, 3, 'G', 0, 'e', 0, 'o', 0, 'r', 0, 'g', 0, 'i', 0, 'y', 0, ' ', 0, 'M', 0, 'o', 0, 'g', 0, 'e', 0, 'l', 0, 'a', 0, 's', 0, 'h', 0, 'v', 0, 'i', 0, 'l', 0, 'i', 0};
 #ifdef FELUCCA_LOADER
-static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, 'U', 0, 'p', 0, 'd', 0, 'a', 0, 't', 0, 'e', 0};
+static const uint8_t STR2[] = {38, 3, 'F', 0, 'M', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, 'U', 0, 'p', 0, 'd', 0, 'a', 0, 't', 0, 'e', 0};
 #else
-static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ')', 0};
+static const uint8_t STR2[] = {38, 3, 'F', 0, 'M', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ')', 0};
 #endif
 
 static const uint8_t STR3[] = {22, 3, 'F', 0, 'M', 0, '-', 0, '1', 0, ' ', 0, 'A', 0, 'u', 0, 'd', 0, 'i', 0, 'o', 0};   /* the audio output's name (the speaker terminal) */

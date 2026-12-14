@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Fmini-1 Pro: builds the FM-1 firmware and publishes the web installer
+# FMini-1 Pro: builds the FM-1 firmware and publishes the web installer
 # (web/make_fmini_installer.py: one page with the firmware package) on GitHub Pages, at https://fmini1-pro.glamcoder.org/.
 # Once in the repository's Settings > Pages: Source = GitHub Actions.
 name: Installer

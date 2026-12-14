@@ -25,7 +25,7 @@ static volatile uint8_t cm_on;                         /* FM-1 chord mode, publi
 #define NPART 4                  /* synth parts: tracks 1..4 */
 #define NTRK NPART               /* tracks (the formats and the protocol count these): every track is a part */
 #define NSTEP 64
-/* Fmini-1 Pro firmware version: the one the device shows and INFO reports (tag 0x49). Bump it on every firmware change. */
+/* FMini-1 Pro firmware version: the one the device shows and INFO reports (tag 0x49). Bump it on every firmware change. */
 #define FMINI_VER_MAJ 1u
 #define FMINI_VER_MIN 0u
 #define FMINI_VER_PATCH 0u

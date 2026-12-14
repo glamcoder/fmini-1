@@ -1376,6 +1376,6 @@ the presets written before it stay. The question's default is NO, so a restore i
 The test bridge (`tests/editor_bridge.c`) answers the question itself when `FM_RESTORE_ANSWER` is set (`yes` or `no`): it is a
 test hook, not a device behaviour.
 
-### Fmini-1 Pro family
+### FMini-1 Pro family
 
 The INFO reply inserts `0x4A, 1, 1` immediately before the final eleven bytes beginning with `0x49`. The existing version, patch capability and octave fields retain their offsets from the end. The Pro editor uses this family marker before comparing the Pro version against its current release.

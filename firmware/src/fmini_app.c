@@ -2220,7 +2220,7 @@ static void fa_about(void)
     for (band = 0; band < 2u; band++) {
         cv_begin(240, 120, FA_PAPER);
         cv_oy = -(int32_t)band * 120;
-        fa_ctext(120, 25, &AF_N, "Fmini-1 Pro", FA_OR);
+        fa_ctext(120, 25, &AF_N, "FMini-1 Pro", FA_OR);
         fa_ctext(120, 65, &AF_M, "Georgiy Mogelashvili", FA_CR);
         fa_ctext(120, 85, &AF_S, "@glamcoder", FA_CR);
         cv_rect(22, 116, 196, 1, FA_RULE);

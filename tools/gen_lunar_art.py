@@ -22,7 +22,7 @@ def art(width, height, size):
         draw.polygon([(cx + x * scale, cy + y * scale) for x, y in polygon], fill=color)
     font = ImageFont.truetype(FONT, size)
     font.set_variation_by_name("Bold")
-    draw.text((cx, cy + 40 * scale), "Fmini-1 Pro", font=font, anchor="mm", fill=INK)
+    draw.text((cx, cy + 40 * scale), "FMini-1 Pro", font=font, anchor="mm", fill=INK)
     return image
 
 

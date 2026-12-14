@@ -1764,8 +1764,8 @@ async function updater() {
   const wrongDevice = await new Updater(unknown.access).install(image, "Fmini1Pro-FM1_900").then(() => null, (x) => x);
   ok(wrongDevice?.code === "model" && unknown.upgrades === 0, "fm1ota.js: install rejects an unknown device before sending an upgrade");
 
-  const pro = new FakeFM1(image, { back: ["Fmini1Pro-FM1_900", "Fmini-1 Pro (FM-1)"] });
-  pro.boot("ota-Fmini1Pro-FM1_900", "Fmini-1 Pro Update");
+  const pro = new FakeFM1(image, { back: ["Fmini1Pro-FM1_900", "FMini-1 Pro (FM-1)"] });
+  pro.boot("ota-Fmini1Pro-FM1_900", "FMini-1 Pro Update");
   const resumed = await new Updater(pro.access).resume(image, null, "Fmini1Pro-FM1_900");
   ok(resumed && pro.served > 0 && pro.bad === 0, "fm1ota.js: resumes an FM-1 Pro loader and verifies the installed identity");
 

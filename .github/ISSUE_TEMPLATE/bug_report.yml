@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Fmini-1 Pro doesn't work as it should (one bug per issue)
+description: Something in FMini-1 Pro doesn't work as it should (one bug per issue)
 labels: [bug]
 body:
   - type: markdown
@@ -9,7 +9,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Fmini-1 Pro version
+      label: FMini-1 Pro version
       description: The version appears during boot and on GLOBAL > ABOUT.
       placeholder: "v0.0.0"
     validations:

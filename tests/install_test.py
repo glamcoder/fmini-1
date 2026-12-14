@@ -327,7 +327,7 @@ def official():
     rc, out, err = cli([str(v15), "--yes"], dev)
     ok(rc == 0 and dev.bad == 0 and "FM-1_015" in out and dev.identity == "FM-1_015",
        "official V15 (FM-1.fwsc) from Felucca: installed without --force, back as FM-1_015")
-    pro = FakeFM1(I.logical_image(raw), identity="Fmini1Pro-FM1_900", name="Fmini-1 Pro (FM-1)",
+    pro = FakeFM1(I.logical_image(raw), identity="Fmini1Pro-FM1_900", name="FMini-1 Pro (FM-1)",
                   after_write="FM-1_015", loader=("ota-FM-1_015", "FM-1 Update"))
     rc, out, err = cli([str(v15), "--yes"], pro)
     ok(rc == 0 and pro.bad == 0 and pro.upgrades == 2 and pro.identity == "FM-1_015",
@@ -366,7 +366,7 @@ ok(I.same_model("FM-1_015", "FM-1_900")
    and not I.same_model("ota-XY-9_900", "FM-1_900")
    and not I.same_model("ota-XY-9_900", "XY-9_900"),
    "model checks identify FM-1 across legacy and Pro identities and reject unknowns")
-ok(all(I.PORT_RE.search(n) for n in ("FM-1", "Felucca", "Felucca Update", "Fmini-1 Pro Update"))
+ok(all(I.PORT_RE.search(n) for n in ("FM-1", "Felucca", "Felucca Update", "FMini-1 Pro Update"))
    and not I.PORT_RE.search("IAC Driver Bus 1"),
    "stock, legacy and Pro FM-1 ports are probed")
 
@@ -375,7 +375,7 @@ for legacy in ("FM-1_015", "FM-1_900"):
     raw = package(pro)
     name = "FM-1" if legacy == "FM-1_015" else "Felucca"
     device = FakeFM1(I.logical_image(raw), identity=legacy, name=name,
-                     after_write=pro, loader=("ota-" + pro, "Fmini-1 Pro Update"))
+                     after_write=pro, loader=("ota-" + pro, "FMini-1 Pro Update"))
     rc, out, err = cli([pkgfile(pro + ".fwsc", raw), "--yes"], device)
     ok(rc == 0 and device.bad == 0 and device.upgrades == 2 and pro in out,
        f"Pro install: {legacy} -> Pro loader -> {pro}")
