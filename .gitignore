@@ -3,3 +3,5 @@ build/
 __pycache__/
 *.fwsc
 
+# oh-my-claudecode metadata
+.omc/
