@@ -72,23 +72,15 @@ Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `c
 | `FELUCCA_UAC_48K` | 1 | `0`: the USB audio input at 44.1 kHz only, as up to 1.0.5.2 (`firmware/src/usb.c`) |
 | `FELUCCA_UAC_AS_FIRST` | 1 | the audio control header lists the audio streaming interface before the MIDI one, so the USB audio driver of older macOS (up to 15) finds it; `0`: 1.0 to 1.5's order, byte for byte (`firmware/src/usb.c`) |
 | `FELUCCA_CPU2` | 1 | the second core is built in (MENU > SYSTEM > 2ND CORE, OFF by default); `0`: none of it, 1.6's one-core code and RAM (`firmware/hal/fm1_cpu1.h`, `firmware/src/fx.c`) |
-| `FELUCCA_UART` | 1 (SMK-37 Pro: 0) | TRS MIDI IN; must stay 0 on the SMK-37 Pro (PH8 is a key row there) |
+| `FELUCCA_UART` | 1 | TRS MIDI IN |
 | `FELUCCA_SLICE` | 1 | the SLICE engine |
 | `FELUCCA_ICONS` | 1 | parameter icons on the knob cards |
 | `FELUCCA_FM4` | 0 | the retired DIGITAL engine (4-operator FM) instead of its FM6 conversion |
-| `FELUCCA_USB_HOST` | 1 (FM-1), 0 (SMK-37) | GLO > MIDI SETTINGS > USB HOST: the USB-C port hosts a USB-MIDI controller ([USB_HOST.md](USB_HOST.md)); never in the update loader |
-| `FELUCCA_BLE` | 1 (FM-1), 0 (SMK-37) | GLO > MIDI SETTINGS > BLUETOOTH: Bluetooth LE MIDI as central ([BLUETOOTH.md](BLUETOOTH.md)); never in the update loader or the browser emulator |
+| `FELUCCA_USB_HOST` | 1 | GLO > MIDI SETTINGS > USB HOST: the USB-C port hosts a USB-MIDI controller ([USB_HOST.md](USB_HOST.md)); never in the update loader |
+| `FELUCCA_BLE` | 1 | GLO > MIDI SETTINGS > BLUETOOTH: Bluetooth LE MIDI as central ([BLUETOOTH.md](BLUETOOTH.md)); never in the update loader or the browser emulator |
 
 `FELUCCA_USB_LAYOUT` (`0` to `3`, default `0`) picks other USB descriptor layouts for testing; see
 `firmware/src/usb.c`.
-
-Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds Fmini-1 Pro for the
-M-Vave SMK-37 (beta): `-DBOARD_SMK37=1` for the app and the update loader, identity `Fmini1Pro-S37P_900`, the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH) and the
-package `build/fmini-1-pro-smk37-<version>.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware under the SMK-37
-Elite's or the MKE-P37's model name (`build/fmini-1-pro-smk37-elite-<version>.fwsc`, `build/fmini-1-pro-smk37-mke-<version>.fwsc`),
-so the stock updater still takes that unit's factory package. Controls: [SMK37.md](SMK37.md). The intermediate files
-(`build/loader/ota.bin`, `build/felucca.dis`, `build/gen`) are shared: build the FM-1 again before `tests/run_tests.sh`.
-The default stays the FM-1, byte for byte.
 
 ## Browser emulator
 
@@ -156,6 +148,6 @@ python3 -m http.server 8000 --directory /tmp/fmini-1-pro-site
 Installing firmware is at your own risk. If an install fails and the FM-1 no longer
 starts, recovery needs [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter).
 
-The Pro staging command expects the FM-1, SMK-37 Pro, Elite and MKE-P37 packages, and both browser emulator builds. Regenerate the Lunar Console art and support code with `python3 tools/gen_lunar_art.py` (Pillow and qrcode), then run `python3 tools/gen_splash.py`.
+The Pro staging command expects the FM-1 firmware package and the browser emulator build. Regenerate the Lunar Console art and support code with `python3 tools/gen_lunar_art.py` (Pillow and qrcode), then run `python3 tools/gen_splash.py`.
 
 Before redirecting the old domain, serve `web/emulator_saves.html` at `/emulator-saves/` there so users can export their local data. The same path on the Pro website imports those files. DNS and redirects alone cannot move browser storage.

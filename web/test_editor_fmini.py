@@ -58,7 +58,7 @@ MOCK = """
 })();
 """
 
-# two devices with one port name (an FM-1 and an SMK-37 on FMini-1 are both "FM-1 Midi"): the first never answers, the
+# two devices with one port name ("FM-1 Midi"): the first never answers, the
 # second is the bridge. Each input must go with its own output.
 MOCK2 = """
 (() => {
@@ -401,15 +401,6 @@ with sync_playwright() as pw:
     if errs2: print(errs2)
     pg2.close()
 
-    # the SMK-37 on 2.5.13 and later: the port is "SMK-37"; the editor finds it and says so in the status line
-    pg3 = br.new_page(viewport={"width": 1100, "height": 820})
-    pg3.expose_function("__tx", on_tx)
-    pg3.add_init_script(MOCK.replace("'FM-1 Midi'", "'SMK-37'"))
-    pg3.goto((ROOT / "web" / "editor_fmini.html").as_uri())
-    pg3.click("#connect")
-    pg3.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("a port named SMK-37 connects, and the status line says SMK-37", "SMK-37" in pg3.inner_text("#stxt"))
-    check("  .. and the panel's question names its keys: K4 and BT (not SAVE)", "BT" in pg3.evaluate("__fmini.waitText()") and "SAVE" not in pg3.evaluate("__fmini.waitText()"))
     # A legacy release may have a numerically higher version than Pro 1.0.0.
     def legacy_tx(data):
         result = on_tx(data)

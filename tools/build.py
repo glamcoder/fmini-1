@@ -3,8 +3,7 @@
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 """Build the Fmini-1 Pro app, loader and installable firmware package.
 
-Use --board smk37 with --model pro, elite or mke to select the hardware variant.
-The default board is FM-1. --release X.Y.Z adds a distribution directory using
+--release X.Y.Z adds a distribution directory using
 the same version and firmware bytes as the regular build. See BUILDING.md.
 """
 import argparse
@@ -43,13 +42,7 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "Fmini1Pro-FM1_900"                # Pro app/package identity for the default board
-BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
-BOARD_PREFIX = {"fm1": "Fmini1Pro-FM1", "smk37": "Fmini1Pro-S37P"}   # a distinct transport model for each board
-BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}       # the FM-1 build gets no new flag (byte-identical)
-BOARD_STEM = {"fm1": "fmini-1-pro-fm1", "smk37": "fmini-1-pro-smk37"}   # package name: <stem>[-elite|-mke]-<version>.fwsc
-# smk37: the keyboard's model name (MODEL env or --model); one hardware, three names. pro adds no flag
-MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}
+PRODUCT = "Fmini1Pro-FM1_900"                # Pro app/package identity
 STEM = "fmini-1-pro-fm1"                # output stem: fmini-1-pro-fm1-<version> (set by main)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (1.6.1): the second core is built in, its entry and
 # stacks (firmware/hal/fm1_cpu1.S) linked and its waiting loop (.c1_text) checked; MENU > SYSTEM > 2ND CORE starts it
@@ -151,7 +144,7 @@ def ldr_wrap(image):
 def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
-    flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", f'-DFELUCCA_ID="ota-{PRODUCT}"']
+    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", f'-DFELUCCA_ID="ota-{PRODUCT}"']
     tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
            ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"))
     elf = LDR / "loader.elf"
@@ -190,7 +183,7 @@ def ld_regions():
 
 
 def build_app():
-    flags = [*CFLAGS, *BOARD_DEFS[BOARD], "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
+    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_FM4",
                  "FELUCCA_CDC_DEFAULT", "FELUCCA_UAC_AS_FIRST", "FELUCCA_CPU2", "FELUCCA_FMINI_ONLY",
@@ -221,12 +214,6 @@ def build_app():
            OUT / "felucca_size.ll", "-o", OUT / "felucca.o")
     elf = OUT / "felucca.elf"
     ld = FW / "app.ld"
-    if APP_SLOT != 0x8DFBC:          # another board's app slot (SMK-37 Pro): the same script, its XIP length
-        txt = ld.read_text()
-        if txt.count("LENGTH = 0x8DFBC") != 1:
-            raise SystemExit("app.ld: the XIP LENGTH line was not found")
-        ld = OUT / "app.ld"
-        ld.write_text(txt.replace("LENGTH = 0x8DFBC", f"LENGTH = {APP_SLOT:#X}".replace("0X", "0x")))
     tc("pi32v2/bin/ld", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
        *([OUT / "fm1_cpu1.o"] if CPU2 else []), OUT / "felucca.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):
@@ -377,34 +364,17 @@ def mmio_check():
 
 
 def main():
-    global PRODUCT, BOARD, APP_SLOT
+    global STEM
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", metavar="X.Y.Z", help="stage distribution files for FMINI_VERSION")
-    ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
-                    help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
-    ap.add_argument("--model", choices=sorted(MODELS), default=None,
-                    help="smk37: the model name, pro (default), elite or mke (default: $MODEL, else pro)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
-    global STEM
-    BOARD = (a.board or os.environ.get("BOARD") or "fm1").lower().replace("-", "")
-    if BOARD not in BOARD_PREFIX:
-        raise SystemExit(f"BOARD={BOARD}: use fm1 or smk37")
-    model = (a.model or (os.environ.get("MODEL") if BOARD == "smk37" else None) or "pro").lower()
-    if model not in MODELS or (model != "pro" and BOARD != "smk37"):
-        raise SystemExit(f"MODEL={model}: pro, elite or mke, with BOARD=smk37")
-    fm1pkg_make.set_board(BOARD)
-    APP_SLOT = fm1pkg_make.APP_SLOT
-    stem = BOARD_STEM[BOARD]
-    identity = BOARD_PREFIX[BOARD]
-    if model != "pro":              # another model name: identity, loader and update record (fm1_cc.h SMK_MODEL)
-        BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"', "-DFMINI_SMK_VARIANT=" + ("1" if model == "elite" else "2")]
-        identity = {"elite": "Fmini1Pro-S37E", "mke": "Fmini1Pro-P37"}[model]
-        stem += "-" + model
-    PRODUCT = identity + "_900"
+    board = os.environ.get("BOARD", "fm1").lower().replace("-", "")
+    if board != "fm1" or os.environ.get("MODEL"):
+        ap.error("this build targets FM-1 only")
     core_h = (FW / "src" / "core.h").read_text()
-    m0 = re.search(r'#define FMINI_VERSION "v(\d+\.\d+\.\d+)"', core_h)   # (one version for the FM-1 and the SMK-37)
-    STEM = f"{stem}-" + (m0[1] if m0 else "dev")   # fmini-1-pro-fm1-<version>, fmini-1-pro-smk37[-elite|-mke]-<version>
+    m0 = re.search(r'#define FMINI_VERSION "v(\d+\.\d+\.\d+)"', core_h)
+    STEM = "fmini-1-pro-fm1-" + (m0[1] if m0 else "dev")
     if a.release and (not m0 or a.release != m0[1]):
         raise SystemExit("--release must match FMINI_VERSION in firmware/src/core.h")
     name = STEM + ".fwsc"
@@ -436,7 +406,7 @@ def main():
     (OUT / name).write_bytes(pkg)
     print(f"app      {OUT / (STEM + '.bin')}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
-    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}, board {BOARD}")
+    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}")
     if a.release:                   # what a release carries: the package, the app and every licence they need
         rel = OUT / f"release-{a.release}"
         shutil.rmtree(rel, ignore_errors=True)

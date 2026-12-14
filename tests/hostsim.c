@@ -27,9 +27,7 @@
 #undef memset
 #undef memcpy
 #undef memcmp
-#ifndef HOSTSIM_NO_FM1_IN                    /* (the SMK-37 emulator brings its own: web/emu/smk_web_input.h) */
 static struct { volatile uint32_t notes, buttons; } fm1_in;
-#endif
 #include "../firmware/src/core.h"
 #include "../firmware/src/engines.c"
 #include "../firmware/src/fmini_rec.c"
@@ -48,7 +46,7 @@ __attribute__((constructor)) static void hostsim_fmini_presets(void) { fb_names_
 #include "../firmware/src/slicer.c"
 #include "../firmware/src/fx.c"
 static void fm1_delay_ms(uint32_t ms) { (void)ms; }
-#if !defined(FELUCCA_USB_HOST) && defined(HOSTSIM_USB_HOST) && FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if !defined(FELUCCA_USB_HOST) && defined(HOSTSIM_USB_HOST) && FELUCCA_FMINI_ONLY
 #define FELUCCA_USB_HOST 1                    /* as src/felucca.c: the FM-1's USB HOST line (usb_host.c; the port is never
                                                * switched here). Opt-in: the includer defines fm1_wdt_feed (ui_test.c) */
 #endif

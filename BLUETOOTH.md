@@ -90,7 +90,7 @@ updated. The remembered device is kept in its own flash object; older firmware i
 
 ## For developers
 
-- `FELUCCA_BLE` (`firmware/src/felucca.c`): 1 for the FM-1 build of Fmini-1 Pro, 0 for the SMK-37, Felucca's own UI, the
+- `FELUCCA_BLE` (`firmware/src/felucca.c`): 1 for the Fmini-1 Pro firmware, 0 for Felucca's own UI, the
   browser emulator and the update loader.
 - `firmware/src/ble/`, `firmware/hal/fm1_ble.h`, `fm1_ble_rf.h`, `ble_rf_tables_v15.h`: Optimist's stack, radio driver
   and the radio's start-up values (w0ts/optimist at `517d1de2136f2b426257b8154dc39b7dd425068c`), with two Fmini-1 Pro

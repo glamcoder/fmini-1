@@ -118,7 +118,7 @@ static uint32_t trk_nvoice(const track_t *t)
 /* the part's voice mode: P_VOICE, POLY for an engine of hits (engine_t.oneshot: DRUM) */
 static uint32_t trk_vmode(const track_t *t)
 {
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (t == &trk[0] && cm_on)
         return V_POLY;
 #endif

@@ -173,7 +173,7 @@ of meaning matters to users, add a marker byte there and convert on load.
 
 ### Chord mode (FM-1)
 
-`chord.c`, `seq.c` and `fmini_app.c` implement chord mode under `FELUCCA_FMINI_ONLY && !BOARD_SMK37`. HOME+ARP sets `cm_on`
+`chord.c`, `seq.c` and `fmini_app.c` implement chord mode under `FELUCCA_FMINI_ONLY`. HOME+ARP sets `cm_on`
 and `trk_vmode()` returns POLY while the mode is active. The preset's `P_VOICE` stays available for SAVE and takes effect again
 on exit. On key-down, the engine reads the debounced button scan and honors pop-up ownership. `cm_mods` is the panel's copy
 for drawing the screen and LEDs.

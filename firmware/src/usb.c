@@ -247,12 +247,6 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 #if FELUCCA_BLE && !defined(FELUCCA_LOADER)
     ble_midi_out(pkt);
 #endif
-#if BOARD_SMK37 && !defined(FELUCCA_LOADER)
-    if (smk_out_mode != 1u)                         /* SMK-37 MIDI OUT ALL / TRS: the jack too (smk_midi_out.c) */
-        smk_trs_put(pkt);
-    if (smk_out_mode == 2u)
-        return;                                     /* TRS only */
-#endif
     if (usb_midi_out_ready() && mo_w - mo_r < MQ) {
         midi_out_q[mo_w % MQ] = pkt;
         RING_PUBLISH();
@@ -460,21 +454,11 @@ static const uint8_t STR0[4] = {4, 3, 0x09, 0x04};
 static const uint8_t STR1[] = {42, 3, 'G', 0, 'e', 0, 'o', 0, 'r', 0, 'g', 0, 'i', 0, 'y', 0, ' ', 0, 'M', 0, 'o', 0, 'g', 0, 'e', 0, 'l', 0, 'a', 0, 's', 0, 'h', 0, 'v', 0, 'i', 0, 'l', 0, 'i', 0};
 #ifdef FELUCCA_LOADER
 static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, 'U', 0, 'p', 0, 'd', 0, 'a', 0, 't', 0, 'e', 0};
-#elif BOARD_SMK37 && FMINI_SMK_VARIANT == 1
-static const uint8_t STR2[] = {54, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0, ' ', 0, 'E', 0, 'l', 0, 'i', 0, 't', 0, 'e', 0, ')', 0};
-#elif BOARD_SMK37 && FMINI_SMK_VARIANT == 2
-static const uint8_t STR2[] = {44, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'M', 0, 'K', 0, 'E', 0, '-', 0, 'P', 0, '3', 0, '7', 0, ')', 0};
-#elif BOARD_SMK37
-static const uint8_t STR2[] = {50, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ')', 0};
 #else
 static const uint8_t STR2[] = {38, 3, 'F', 0, 'm', 0, 'i', 0, 'n', 0, 'i', 0, '-', 0, '1', 0, ' ', 0, 'P', 0, 'r', 0, 'o', 0, ' ', 0, '(', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ')', 0};
 #endif
 
-#if BOARD_SMK37
-static const uint8_t STR3[] = {26, 3, 'S', 0, 'M', 0, 'K', 0, '-', 0, '3', 0, '7', 0, ' ', 0, 'A', 0, 'u', 0, 'd', 0, 'i', 0, 'o', 0};   /* the audio output's name on the SMK-37 */
-#else
 static const uint8_t STR3[] = {22, 3, 'F', 0, 'M', 0, '-', 0, '1', 0, ' ', 0, 'A', 0, 'u', 0, 'd', 0, 'i', 0, 'o', 0};   /* the audio output's name (the speaker terminal) */
-#endif
 
 static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 {

@@ -39,18 +39,6 @@
 #define FA_NPAGE 7u
 
 static uint8_t fa_page;                                  /* 0..6 */
-#if BOARD_SMK37                                          /* the knobs by their SMK-37 names: K2 PRESETS, K3 SELECT, K4 ALGORITHM, the
-                                                          * page's four K5..K8; its SCL button SCALE */
-#define FA_K14 "K5-K8"
-#define FA_K13 "K5-K7"
-#define FA_SCL "SCALE"
-#define FA_SEL "K3"
-#define FA_ALG "K4"
-#define FA_PRS "K2"
-#define FA_GLO "GLOBE"                                    /* the buttons by their SMK-37 names in the hints */
-#define FA_EDT "PARA"
-#define FA_SAV "BT"
-#else
 #define FA_K14 "K1-K4"
 #define FA_K13 "K1-K3"
 #define FA_SCL "SCL"
@@ -60,7 +48,6 @@ static uint8_t fa_page;                                  /* 0..6 */
 #define FA_GLO "GLO"
 #define FA_EDT "EDIT"
 #define FA_SAV "SAVE"
-#endif
 static uint8_t fa_env_last;                              /* ENV: the page it opened last (F.ENV or A.ENV) */
 static uint32_t fa_sig_prev = 0xFFFFFFFFu;
 static uint16_t fa_knob_bmp[38 * 38];                    /* the baked knob: 0 = transparent */
@@ -791,7 +778,6 @@ static void fa_ar_dialog(void)
     fa_ctext(120, 196, &AF_S, FA_SEL "  " FA_ALG "  " FA_K14 "  ARP=CLOSE", FA_MU);
 }
 
-#if !BOARD_SMK37
 /* CHORD MODE: the panel and screen use the same order as the six scanner bits (chord.c). */
 static uint8_t fa_cm_prev = 3u;                           /* HOME returns to the page before entry */
 static uint8_t fa_cm_hot;                                 /* the last knob moved, plus one */
@@ -952,7 +938,6 @@ static void fa_cm_draw(void)
     }
 }
 
-#endif
 
 /* the ARP button: a tap turns it on / off (on another screen, while it is on, a tap only opens the pop-up); held HOLD on / off.
  * The pop-up stays open until it is closed: no timeout */
@@ -1203,36 +1188,18 @@ static uint32_t fa_sound_keys(void)
 #define FA_NPG 47u                                        /* the controls of the seven screens (FMG_PAGE: 8+8+9+6+4+4+8; CTRL's VOICES has no CC) */
 #define FA_NCC (FA_NPG + FA_AR_N)                         /* .. and the ARP pop-up's six lines */
 static uint8_t fa_gl;                                     /* 0 closed, 1 the list, 2 MIDI CC, 3 ABOUT */
-#if BOARD_SMK37
-#define FA_GL_N 8u                                        /* GLOBAL's rows: the SMK-37 has PEDAL POLARITY (4) before FACTORY RESET */
-#define FA_GL_PED 4u
-#define FA_GL_FR 5u
-#define FA_GL_SUP 6u
-#define FA_GL_ABT 7u
-#else
 #define FA_GL_N 7u
 #define FA_GL_FR 4u
 #define FA_GL_SUP 5u
 #define FA_GL_ABT 6u
-#endif
 static uint8_t fa_gl_row;                                 /* GLOBAL (fa_gl 1): 0 MIDI SETTINGS, 1 TUNING, 2 TRANSPOSE, 3 NOTE PRIORITY,
                                                            * 4 FACTORY RESET (fa_gl 8: its question), 5 SUPPORT, 6 ABOUT;
-                                                           * MIDI SETTINGS (fa_gl 4): 0 MIDI IN, 1 CHANNEL, 2 MIDI CC, 3 CLOCK;
-                                                           * on the SMK-37 (FA_MS_*): 0 MIDI OUT, 1 MIDI OUT CH, 2 MIDI IN CH, 3 MIDI IN CC,
-                                                           * 4 MIDI CLOCK, 5 MIDI IN MONITOR (MIDI IN is always USB: its TRS jack is an OUT) */
+                                                           * MIDI SETTINGS (fa_gl 4): 0 MIDI IN, 1 CHANNEL, 2 MIDI CC, 3 CLOCK, 4 MIDI IN MONITOR */
 static uint16_t fa_tune_hz = 440;                         /* TUNING: the reference A, 410 .. 470 Hz (the global glo_tune_c) */
 /* the TUNING in cents from A 440, for 410 .. 470 Hz: round(1200 * log2(hz / 440)) */
 static const int16_t FA_TUNE_C[61] = {-122, -118, -114, -110, -105, -101, -97, -93, -89, -85, -81, -76, -72, -68, -64, -60, -56, -52, -48, -44, -40, -36, -32, -28, -24, -20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20, 23, 27, 31, 35, 39, 43, 47, 50, 54, 58, 62, 66, 69, 73, 77, 81, 84, 88, 92, 96, 99, 103, 107, 111, 114};
 static uint8_t fa_clk;                                    /* MIDI CLOCK: 0 OFF (internal), 1 USB, 2 TRS: the global CLK */
 static const char *const FA_CLK[3] = {"OFF", "USB", "TRS"};
-#if BOARD_SMK37
-#define FA_NCLK 2u                                        /* SMK-37: OFF, USB (no MIDI IN on its jack) */
-#define FA_MS_N 6u                                        /* MIDI SETTINGS' lines */
-#define FA_MS_CC 3u                                       /* MIDI IN CC */
-#define FA_MS_CLK 4u
-#define FA_MS_MON 5u                                      /* MIDI IN MONITOR */
-static const char *const FA_OUT[3] = {"ALL", "USB", "TRS"};   /* MIDI OUT: smk_midi_out.c smk_out_mode */
-#else
 #define FA_NCLK 3u
 #define FA_MS_N (5u + FELUCCA_USB_HOST + FELUCCA_BLE)      /* MIDI SETTINGS' lines */
 #if FELUCCA_USB_HOST
@@ -1244,7 +1211,6 @@ static const char *const FA_OUT[3] = {"ALL", "USB", "TRS"};   /* MIDI OUT: smk_m
 #define FA_MS_CC 2u
 #define FA_MS_CLK 3u
 #define FA_MS_MON 4u
-#endif
 static uint8_t fa_cc_i;                                   /* the control highlighted in MIDI CC */
 static uint8_t fa_cc[FA_NCC];                             /* its CC, 0 = none */
 static uint8_t fa_cfg_dirty;
@@ -1272,17 +1238,11 @@ static void fa_cfg_defaults(void)                         /* GLOBAL's settings a
 {
     fm_midi_src = 3;
     fm_midi_ch = 0;
-#if BOARD_SMK37
-    fm_midi_src = 0;                                        /* MIDI IN: USB, always; MIDI OUT ALL on channel 1 */
-    smk_out_mode = 0;
-    smk_out_ch = 0;
-#endif
     fm_bend_mode = 0;
     fm_vel_sens = 0;
     fm_bt = 0;
     fa_clk = 0;
     glo_note_prio = 0;                      /* LAST: the default (2.6.3) */
-    sus_rev = 0;                            /* PEDAL POLARITY: NORMAL */
     fa_tune_hz = 440;
     glo_tune_c = 0;
     glo_transpose = 0;
@@ -1305,19 +1265,6 @@ static void fa_cfg_load(void)
         {   uint32_t b = *fa_cfg_byte(17u + FA_NCC);   /* 0xC0 | clock; an erased byte (0xFF) reads OFF */
             fa_clk = (b & 0xFCu) == 0xC0u && (b & 3u) < FA_NCLK ? (uint8_t)(b & 3u) : 0u;
         }
-#if BOARD_SMK37
-        {   uint32_t mo = *fa_cfg_byte(21u + FA_NCC), oc = *fa_cfg_byte(22u + FA_NCC);   /* 0x80 | MIDI OUT, MIDI OUT CH 0..15;
-                                                                                         * anything else (erased): ALL, 1 */
-            smk_out_mode = (uint8_t)((mo & 0xFCu) == 0x80u && (mo & 3u) <= 2u ? mo & 3u : 0u);
-            smk_out_ch = (uint8_t)(oc <= 15u ? oc : 0u);
-        }
-        fm_midi_src = 0;                                    /* MIDI IN: USB, always */
-#endif
-#if BOARD_SMK37
-        {   uint32_t pb = *fa_cfg_byte(24u + FA_NCC);   /* PEDAL POLARITY: 0xE0 | 0 NORMAL, 1 REVERSE; erased (0xFF): NORMAL */
-            sus_rev = (pb & 0xFEu) == 0xE0u ? (uint8_t)(pb & 1u) : 0u;
-        }
-#endif
         {   uint32_t tb = *fa_cfg_byte(18u + FA_NCC), tr = *fa_cfg_byte(19u + FA_NCC);   /* TUNING 410 + v Hz, TRANSPOSE v - 12; erased (0xFF): 440, 0 */
             fa_tune_hz = (uint16_t)(tb <= 60u ? 410u + tb : 440u);
             glo_transpose = tr <= 24u ? (int32_t)tr - 12 : 0;
@@ -1351,11 +1298,6 @@ static void fa_cfg_save(void)
     *fa_cfg_byte(19u + FA_NCC) = (uint8_t)(glo_transpose + 12);
     *fa_cfg_byte(20u + FA_NCC) = glo_note_prio;
     *fa_cfg_byte(17u + FA_NCC) = (uint8_t)(0xC0u | fa_clk);
-#if BOARD_SMK37
-    *fa_cfg_byte(21u + FA_NCC) = (uint8_t)(0x80u | smk_out_mode);
-    *fa_cfg_byte(22u + FA_NCC) = smk_out_ch;
-    *fa_cfg_byte(24u + FA_NCC) = (uint8_t)(0xE0u | sus_rev);
-#endif
     {
         static const uint8_t GID[4] = {G_RSIZE, G_DRREV, G_CRATE, G_DRLVL};
         for (i = 0; i < 4u; i++)
@@ -1611,18 +1553,12 @@ static void fa_mon_dialog(void)
     char l[16], r[24];
     uint32_t total = midi_mon_total(), k;
     char hd[32] = "USB ", nb[12];
-#if BOARD_SMK37
-    fa_frame("MIDI IN MONITOR");
-    fmt_int(nb, (int32_t)midi_mon_rx());                  /* the diagnosis: USB packets taken (no MIDI IN on the jack) */
-    str_cpy(hd + str_len(hd), nb, 12);
-#else
     fa_frame("MIDI MONITOR");
     fmt_int(nb, (int32_t)midi_mon_rx());                  /* the diagnosis: USB packets taken, MIDI messages queued */
     str_cpy(hd + str_len(hd), nb, 12);
     str_cpy(hd + str_len(hd), "  TRS ", 10);
     fmt_int(nb, (int32_t)midi_mon_trs());
     str_cpy(hd + str_len(hd), nb, 12);
-#endif
     fa_ctext(120, 48, &AF_S, hd, FA_MU);
     if (!total)
         fa_ctext(120, 110, &AF_S, "WAITING FOR MIDI", FA_MU);
@@ -1858,28 +1794,12 @@ static void fa_gl_dialog(void)
             fa_line(96, "TRANSPOSE", tr, fa_gl_row == 2u);
         }
         fa_line(113, "NOTE PRIORITY", glo_note_prio == 2u ? "HIGH" : glo_note_prio == 0u ? "LAST" : "LOW", fa_gl_row == 3u);
-#if BOARD_SMK37
-        fa_line(62 + 17 * FA_GL_PED, "PEDAL POLARITY", sus_rev ? "REVERSE" : "NORMAL", fa_gl_row == FA_GL_PED);
-#endif
         fa_line(62 + 17 * FA_GL_FR, "FACTORY RESET", ">", fa_gl_row == FA_GL_FR);
         fa_line(62 + 17 * FA_GL_SUP, "SUPPORT FMINI-1 PRO", ">", fa_gl_row == FA_GL_SUP);
         fa_line(62 + 17 * FA_GL_ABT, "ABOUT", ">", fa_gl_row == FA_GL_ABT);
         fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
     } else if (fa_gl == 4u) {                             /* MIDI SETTINGS: the MIDI options, one folder down */
         fa_frame("MIDI SETTINGS");
-#if BOARD_SMK37
-        fa_line(62, "MIDI OUT", FA_OUT[smk_out_mode % 3u], fa_gl_row == 0u);
-        fmt_int(b, (int32_t)(smk_out_ch & 15u) + 1);
-        fa_line(79, "MIDI OUT CH", b, fa_gl_row == 1u);
-        if (fm_midi_ch)
-            fmt_int(b, fm_midi_ch);
-        else
-            str_cpy(b, "ANY", 4);
-        fa_line(96, "MIDI IN CH", b, fa_gl_row == 2u);
-        fa_line(113, "MIDI IN CC", ">", fa_gl_row == 3u);
-        fa_line(130, "MIDI CLOCK", FA_CLK[fa_clk], fa_gl_row == 4u);
-        fa_line(147, "MIDI IN MONITOR", ">", fa_gl_row == 5u);
-#else
         fa_line(62, "MIDI IN", FA_SRC[fm_midi_src == 3u ? 2u : fm_midi_src & 1u], fa_gl_row == 0u);
         if (fm_midi_ch)
             fmt_int(b, fm_midi_ch);
@@ -1905,17 +1825,12 @@ static void fa_gl_dialog(void)
 #if FELUCCA_BLE
         fa_line(62 + 17 * (int32_t)FA_MS_BT, "BLUETOOTH", fa_bt_val(), fa_gl_row == FA_MS_BT);
 #endif
-#endif
         fa_ctext(120, 199, &AF_S, FA_SEL "  " FA_ALG "  " FA_GLO "=BACK", FA_MU);
     } else {                                              /* MIDI CC: a window of six lines on the list, a scroll bar */
         uint32_t top = fa_cc_i < 3u ? 0u : fa_cc_i - 3u, k;
         if (top + 6u > FA_NCC)
             top = FA_NCC - 6u;
-#if BOARD_SMK37
-        fa_frame("MIDI IN CC");
-#else
         fa_frame("MIDI CC");
-#endif
         for (k = 0; k < 6u; k++) {
             uint32_t n = top + k;
             const char *tag;
@@ -1951,9 +1866,6 @@ static void fa_gl_dialog(void)
 static int16_t fa_last_sl = -2;                           /* SLOT as last seen: -1 = not a factory patch (edited / saved one) */
 static uint8_t fa_primed;                                 /* the first frame has been seen: no pop-up at power-on */
 static uint32_t fa_pp_until;                              /* the preset pop-up shows until fm1_ms passes this */
-#if BOARD_SMK37
-static int16_t fa_pp_pend = -1;                           /* < / > held: the slot they have run to, loaded on release (-1 none) */
-#endif
 static void fa_preset_label(char *num, char *name)
 {
     uint32_t k = fa_cur_slot();
@@ -1966,12 +1878,6 @@ static void fa_pp_draw(void)
 {
     char num[8], nm[16];
     const aafont_t *f = &AF_L;
-#if BOARD_SMK37
-    if (fa_pp_pend >= 0) {                                /* < / > held: the slot they would load */
-        fa_slot_num(num, (uint32_t)fa_pp_pend);
-        str_cpy(nm, ENGINES[ENGI_FMINI]->presets[fa_pp_pend].name, 16);
-    } else
-#endif
     fa_preset_label(num, nm);
     if (text_w(&AF_L, nm) > 204)
         f = &AF_M;
@@ -2126,11 +2032,9 @@ static void fa_page_draw(void)
 
 static void fa_scene(void)
 {
-#if !BOARD_SMK37
     if (cm_on)
         fa_cm_draw();
     else
-#endif
         fa_page_draw();
     if (fb_rs_state() == FB_RS_ASK || fb_rs == FB_RS_OK)
         fa_restore_dialog();                              /* the restore question / its progress: over everything */
@@ -2168,9 +2072,7 @@ static void fa_scene(void)
         fa_cpu_draw();
 }
 
-#if !BOARD_SMK37
 static int fa_cm_popup(void);
-#endif
 
 static uint32_t fa_signature(void)
 {
@@ -2179,7 +2081,6 @@ static uint32_t fa_signature(void)
 #ifdef FMINI_DIAG                                    /* the diagnostic pop-up redraws when its numbers move */
     h = (h ^ dg_bend_n ^ dg_on_n << 8 ^ (uint32_t)dg_bend_raw << 12 ^ (uint32_t)dg_run_q8 << 20) * 16777619u;
 #endif
-#if !BOARD_SMK37
     if (cm_on) {
         h = (h ^ fa_cm_values() ^ 0x80000000u) * 16777619u;
         h = (h ^ cm_mods ^ (uint32_t)chord_last[0].gen << 6 ^ fa_cm_hot_knob() << 14 ^
@@ -2190,7 +2091,6 @@ static uint32_t fa_signature(void)
             return h;
 #endif
     }
-#endif
     h = (h ^ fa_page ^ (uint32_t)fb_rs_state() << 8 ^ (uint32_t)fb_rs_yes << 12) * 16777619u;
     for (i = 0; i < FMG_NPG; i++)
         h = (h ^ fmg_cur[i]) * 16777619u;
@@ -2212,9 +2112,6 @@ static uint32_t fa_signature(void)
         h = (h ^ fa_cc[i]) * 16777619u;
     h = (h ^ fa_tp ^ (uint32_t)fa_clk << 1) * 16777619u;
 
-#if BOARD_SMK37
-    h = (h ^ smk_out_mode ^ (uint32_t)smk_out_ch << 2) * 16777619u;   /* MIDI OUT, MIDI OUT CH */
-#endif
     h = (h ^ fa_sv ^ (uint32_t)fa_ar << 4 ^ (uint32_t)fa_ar_row << 5 ^ (uint32_t)song.g[G_BPM] << 8) * 16777619u;
     h = (h ^ (uint32_t)song.g[G_RSIZE] ^ (uint32_t)song.g[G_DRREV] << 7 ^ (uint32_t)song.g[G_CRATE] << 14 ^ (uint32_t)song.g[G_DRLVL] << 21) * 16777619u;   /* FX: DECAY TIME RATE TONE */
     for (i = 0; i < 8u; i++)                                 /* the pop-ups' others, and which pop-up is open */
@@ -2271,115 +2168,6 @@ static void fa_diag(void)
 }
 #endif
 
-#if BOARD_SMK37
-/* K1 (the virtual MASTER pot, smk_input.h smk_master) turned: the MASTER VOLUME pop-up, 0..100 with its bar, 1.2 s */
-/* a fader or K5..K8 moved shows its bank's page for 1 s (after the last move), then the page before comes back (the
- * owner's). Meanwhile "the screen" of the Screen Knobs banks is still that page before (fa_base_page); any button but
- * the four SMK extras brings it back at once, before the button acts */
-static uint8_t fa_tmp_back = 0xFF, fa_tmp_pg;            /* the page to come back to (0xFF none), the page shown meanwhile */
-static uint32_t fa_tmp_until;
-static int fa_tmp_on(void) { return fa_tmp_back != 0xFFu && fa_page == fa_tmp_pg; }
-static uint32_t fa_base_page(void) { return fa_tmp_on() ? fa_tmp_back : fa_page; }
-static void fa_tmp_end(void)                              /* back to the page before (unless another page was chosen) */
-{
-    if (fa_tmp_on())
-        fa_page = fa_tmp_back;
-    fa_tmp_back = 0xFF;
-}
-static void fa_tmp_show(uint32_t pg)                      /* the bank's page for 1 s; the base page itself: back at once */
-{
-    uint32_t base = fa_base_page();
-    if (pg == base) {
-        fa_tmp_end();
-        return;
-    }
-    fa_tmp_back = (uint8_t)base;
-    fa_tmp_pg = (uint8_t)pg;
-    fa_page = (uint8_t)pg;
-    fa_tmp_until = fm1_ms + 1000u;
-}
-static void fa_tmp_poll(void)
-{
-    if (fa_tmp_back != 0xFFu && (!fa_tmp_on() || (int32_t)(fm1_ms - fa_tmp_until) >= 0))
-        fa_tmp_end();
-}
-static uint32_t fa_mv_until;
-static uint32_t fa_bp_until;                              /* (the bank pop-up's end: below) */
-static int32_t fa_mv_last = -1;
-static uint32_t fa_mv_val(void) { return (uint32_t)smk_master * 100u / 1023u; }
-static int fa_mv_on(void) { return fa_mv_until && (int32_t)(fm1_ms - fa_mv_until) < 0; }
-static void fa_mv_poll(void)
-{
-    int32_t v = (int32_t)fa_mv_val();
-    static int32_t cc_last = -1;
-    int32_t c = (int32_t)(smk_master >> 3);                /* K1 (MASTER) on MIDI OUT: its CC, 0..127 */
-    if (c > 127)
-        c = 127;
-    if (c != cc_last) {
-        if (cc_last >= 0)
-            smk_out_cc(SMK_CC_KNOB0, (uint32_t)c);
-        cc_last = c;
-    }
-    if (fa_mv_last >= 0 && v != fa_mv_last) {
-        fa_mv_until = fm1_ms + 1200u;
-        fa_bp_until = 0;                                  /* (one pop-up at a time: the newest) */
-    }
-    fa_mv_last = v;
-}
-/* FADER BANK / KNOB BANK pressed: a pop-up naming what the faders / K5..K8 now set, two lines, 1.2 s (the owner's) */
-static const char *fa_bp_l1, *fa_bp_l2;
-static uint8_t fa_bp_def;                                 /* the bank shown is the default one */
-static int fa_bp_on(void) { return fa_bp_until && (int32_t)(fm1_ms - fa_bp_until) < 0; }
-static void fa_bp_show(const char *l1, const char *l2, int dflt)
-{
-    fa_bp_def = (uint8_t)(dflt != 0);
-    fa_bp_l1 = l1;
-    fa_bp_l2 = l2;
-    fa_bp_until = fm1_ms + 1200u;
-    fa_mv_until = 0;                                      /* (one pop-up at a time: the newest) */
-    ui.force = 1;
-}
-static void fa_bp_draw(void)
-{
-    const uint16_t bg = FA_SURFACE;
-    int32_t w1, w2, w;
-    if (!fa_bp_on())
-        return;
-    int dflt = fa_bp_def;                                 /* the default bank: "(default)" on a third line (the owner's) */
-    int32_t y = dflt ? 60 : 70, h = dflt ? 120 : 100;
-    w1 = text_w(&AF_N, fa_bp_l1);                         /* AF_N: a step under the preset pop-up's AF_L (the owner's) */
-    w2 = text_w(&AF_N, fa_bp_l2);
-    w = (w1 > w2 ? w1 : w2) + 40;
-    if (w < 216)
-        w = 216;
-    if (w > 236)
-        w = 236;
-    cv_rect(120 - w / 2, y, w, h, FA_OR);
-    cv_rect(122 - w / 2, y + 2, w - 4, h - 4, bg);
-    fa_ctext(120, y + 16, &AF_N, fa_bp_l1, FA_CR);
-    fa_ctext(120, y + 52, &AF_N, fa_bp_l2, FA_OR);
-    if (dflt)
-        fa_ctext(120, y + 84, &AF_N, "(default)", FA_MU);
-}
-static void fa_mv_draw(void)
-{
-    const uint16_t bg = FA_SURFACE;
-    uint32_t v = fa_mv_val();
-    char b[8];
-    if (!fa_mv_on())
-        return;
-    /* the preset pop-up's size (the owner's): AF_L, "MASTER VOLUME" on two lines (one is wider than the screen), the bar
-     * as much larger */
-    cv_rect(12, 36, 216, 168, FA_OR);
-    cv_rect(14, 38, 212, 164, bg);
-    fa_ctext(120, 46, &AF_L, "MASTER", FA_CR);
-    fa_ctext(120, 78, &AF_L, "VOLUME", FA_CR);
-    cv_rect(28, 118, 184, 26, FA_LINE);
-    cv_rect(31, 121, (int32_t)(178u * v / 100u), 20, FA_OR);
-    fmt_int(b, (int32_t)v);
-    fa_ctext(120, 154, &AF_L, b, FA_OR);
-}
-#endif
 
 static void fa_draw(void)
 {
@@ -2387,10 +2175,6 @@ static void fa_draw(void)
     uint32_t band;
     fa_cpu_watch();
     sig = fa_signature();
-#if BOARD_SMK37
-    sig = (sig ^ (fa_mv_on() ? 0x80000000u | fa_mv_val() : 0u)) * 16777619u;   /* (the MASTER VOLUME pop-up) */
-    sig = (sig ^ (fa_bp_on() ? 0x40000000u ^ (uint32_t)(uintptr_t)fa_bp_l2 : 0u)) * 16777619u;   /* (the bank pop-up) */
-#endif
     if (sig == fa_sig_prev && !ui.force)
         return;
     fa_sig_prev = sig;
@@ -2405,10 +2189,6 @@ static void fa_draw(void)
         cv_oy = -(int32_t)band * 120;
         cv_cy0 = 0;
         fa_scene();
-#if BOARD_SMK37
-        fa_mv_draw();
-        fa_bp_draw();
-#endif
 #ifdef FMINI_DIAG
         fa_diag();
 #endif
@@ -2472,7 +2252,6 @@ static void fa_home(void)
     fa_goto(FA_HOME_PAGE);
 }
 
-#if !BOARD_SMK37
 static void fa_cm_enter(void)
 {
     uint32_t i;
@@ -2556,7 +2335,6 @@ static int fa_cm_buttons(uint32_t *pressed)
     }
     return 0;
 }
-#endif
 
 /* SELECT: one control on; past a page's last control the next page's first (the other way: the last) */
 static void fa_select(int32_t s)
@@ -2676,12 +2454,10 @@ static int fa_save_slot(uint32_t k, const char *name)
                                (uint8_t)(t->p[P_REL] & 127), (uint8_t)(fm_vel_sens & 1u)};   /* as they are now */
         n = fr_put(rec, FB_SLOT, n, FR_PSET, ps, sizeof ps);
     }
-#if !BOARD_SMK37
     if (n) {
         const uint8_t chord[FR_CHORD_SIZE] = {FR_CHORD_VERSION, cm_root, cm_scale, (uint8_t)cm_voicing, cm_strum, cm_strum_down};
         n = fr_put(rec, FB_SLOT, n, FR_CHORD, chord, sizeof chord);
     }
-#endif
     if (!n)
         return -1;
     return fb_write(k, rec, n);                       /* flash (fmini_bank.c), or the host's RAM copy */
@@ -2757,10 +2533,8 @@ static void fa_buttons(uint32_t pressed)
 {
     static const uint8_t PG_BTN[5] = {B_LFO, B_EDIT, B_SCL, B_FX, B_ENV};   /* (GLO: global, ARP, SEQ, REC, PLAY: their own) */
     uint32_t i;
-#if !BOARD_SMK37
     if (fa_cm_buttons(&pressed))
         return;
-#endif
     if (fa_gl == 6u && pressed) {                         /* SUPPORT: any key goes back to GLOBAL */
         fa_gl = 1u;
         fa_gl_row = FA_GL_SUP;
@@ -2796,10 +2570,8 @@ static void fa_buttons(uint32_t pressed)
          * cursor on ABOUT, so GLO or an encoder goes back to it) */
         static uint8_t fa_glo_down;
         static uint32_t fa_glo_t0;
-#if !BOARD_SMK37
         if (cm_on && cm_panel == CM_PANEL_KEYS)
             fa_glo_down = 0;                              /* the chord button has no ABOUT hold */
-#endif
         if ((pressed >> panel.btn[B_GLO]) & 1u) {
             fa_glo_down = 1;
             fa_glo_t0 = fm1_ms;
@@ -3033,189 +2805,6 @@ static void fa_reload_reset(void)
     fa_factory_extras(t, cur);
 }
 
-#if BOARD_SMK37
-/* ------------------------------------------------ the SMK-37's extras --- *
- * (smk37-port.yaml, the owner's choices) The 16 pads are the UI's (smk_input.h smk_pad_ui): a preset picker, the 16
- * presets of the page that holds the loaded one, dim blue (the loaded one bright white), a pad
- * loads its preset; in the SEQ pop-up they show 16 of its 64 slots (the page of the step that plays, or of the slot a
- * take writes next) in the pop-up's colours. FADER BANK: the faders set the four knobs of A.ENV (the default), F.ENV,
- * MIX, or the page on the screen (its four knobs, the FM-1's K1..K4); KNOB BANK: K5..K8 set the four knobs of FILT (the
- * default), CTRL (LFO), FX, or the page on the screen. Each press shows a pop-up naming the bank for 1.2 s; the button
- * is lit off its default. < / >: the previous / next preset; held 1 s, ten a second. K1 (MASTER) turned: the MASTER
- * VOLUME pop-up. */
-#define FA_BANK_SCREEN 3u                                 /* the fourth bank of both: the page on the screen */
-static uint8_t fa_fbank, fa_fbank_new = 1;                /* 0 A.ENV, 1 F.ENV, 2 MIX, 3 the screen */
-static const uint8_t FA_FB_PAGE[3] = {5u, 4u, 2u};
-static const char *const FA_FB_NAME[4] = {"AMP ENV", "FILTER ENV", "MIXER", "Screen Knobs"};
-static uint8_t fa_kbank;                                  /* 0 FILT, 1 CTRL (LFO), 2 FX, 3 the screen */
-static const uint8_t FA_KB_PAGE[3] = {3u, 0u, 6u};
-static const char *const FA_KB_NAME[4] = {"FILTER", "LFO", "FX", "Screen Knobs"};
-static uint32_t fa_kbank_page(void)                       /* the page K5..K8 set */
-{
-    return fa_kbank >= FA_BANK_SCREEN ? fa_base_page() : FA_KB_PAGE[fa_kbank];
-}
-
-static uint32_t fa_ctl_of(uint32_t pg, uint32_t i)       /* page pg's control i -> the control number (fa_ctl_apply) */
-{
-    uint32_t p, n = 0;
-    for (p = 0; p < pg; p++)
-        n += fmg_count(p) - (p == 0u);                   /* (as fa_ctl_loc) */
-    return n + i;
-}
-
-/* the four faders on the bank's page (main.c calls it each frame); a fader takes over only once it moves (also after a
- * bank change), so nothing jumps; one moved shows its page (when no pop-up is up) */
-static void fa_smk_faders(void)
-{
-    static uint8_t last[4] = {0xFF, 0xFF, 0xFF, 0xFF};
-    uint32_t i, scr = fa_fbank >= FA_BANK_SCREEN, pg = scr ? fa_base_page() : FA_FB_PAGE[fa_fbank % 3u];
-    if (fa_fbank_new) {
-        fa_fbank_new = 0;
-        for (i = 0; i < 4u; i++)
-            last[i] = 0xFF;
-    }
-    for (i = 0; i < 4u; i++) {
-        uint32_t v = fm1_in.fader[i];
-        if (last[i] == 0xFF || fm1_in.frames < 200u) {   /* (the first readings settle) */
-            last[i] = (uint8_t)v;
-            continue;
-        }
-        if (v == last[i])
-            continue;
-        last[i] = (uint8_t)v;
-        smk_out_cc(SMK_CC_FADER0 + i, v);                 /* the fader's own CC on MIDI OUT (smk_midi_out.c) */
-        if (!fa_gl && !fa_sq && !fa_ar && !fa_sv && !fa_sc && !fmg_fx)
-            fa_tmp_show(pg);                              /* its page for 1 s (Screen Knobs: the page before, at once) */
-        fmg_force_page = (int8_t)pg;
-        fa_ctl_apply(fa_ctl_of(pg, i), v);
-        fmg_force_page = (int8_t)fa_page;
-        ui.force = 1;
-    }
-}
-
-static void fa_smk_input(uint32_t pressed)
-{
-    static uint32_t lr_t0, lr_next;
-    static int32_t lr_dir;
-    uint32_t hits, p, cur;
-    int32_t d = ((pressed >> SMK_BTN_RIGHT) & 1u) ? 1 : ((pressed >> SMK_BTN_LEFT) & 1u) ? -1 : 0;
-    smk_pad_ui = 1;
-    fa_mv_poll();
-    fa_tmp_poll();
-    if ((pressed >> SMK_BTN_FADER_BANK) & 1u) {            /* FADER BANK: A.ENV -> F.ENV -> MIX -> the screen, its pop-up */
-        fa_fbank = (uint8_t)((fa_fbank + 1u) % 4u);
-        fa_fbank_new = 1;
-        fa_bp_show("Faders:", FA_FB_NAME[fa_fbank], fa_fbank == 0u);
-    }
-    if ((pressed >> SMK_BTN_KNOB_BANK) & 1u) {             /* KNOB BANK: FILT -> CTRL (LFO) -> FX -> the screen, its pop-up */
-        fa_kbank = (uint8_t)((fa_kbank + 1u) % 4u);
-        fa_bp_show("Knobs K5-K8:", FA_KB_NAME[fa_kbank], fa_kbank == 0u);
-    }
-    /* < / >: the previous / next preset; held 0.66 s, they run on, ten a second (the owner's). They only choose: the
-     * pop-up shows the slot they have reached and it is loaded when the button is let go (in the SAVE dialog they move
-     * its slot at once, as PRESETS does) */
-    if (fa_gl || fa_sq || fa_ar || fa_sc) {               /* (a pop-up opened meanwhile: the run is dropped) */
-        if (fa_pp_pend >= 0)
-            fa_pp_until = 0;
-        fa_pp_pend = -1;
-    }
-    if (d) {
-        lr_dir = d;
-        lr_t0 = fm1_ms;
-        lr_next = fm1_ms + 660u;
-    } else if (lr_dir && !((fm1_in.buttons >> (lr_dir > 0 ? SMK_BTN_RIGHT : SMK_BTN_LEFT)) & 1u)) {
-        lr_dir = 0;
-        if (fa_pp_pend >= 0) {                            /* let go: the slot reached is loaded */
-            int32_t k = fa_pp_pend, c = (int32_t)fa_cur_slot();
-            fa_pp_pend = -1;
-            if (k != c && !fa_sv)
-                fa_preset(k - c);
-            ui.force = 1;
-        }
-    } else if (lr_dir && (int32_t)(fm1_ms - lr_next) >= 0) {
-        d = lr_dir;
-        lr_next += 100u;
-        (void)lr_t0;
-    }
-    if (d && !fa_gl) {
-        if (fa_sv)
-            fa_preset(d);
-        else if (!fa_sq && !fa_ar && !fa_sc) {
-            int32_t k = (fa_pp_pend >= 0 ? fa_pp_pend : (int32_t)fa_cur_slot()) + d;
-            fa_pp_pend = (int16_t)((k + (int32_t)FMINI_NSLOT) % (int32_t)FMINI_NSLOT);
-            ui.force = 1;
-        }
-    }
-    if (fa_pp_pend >= 0)
-        fa_pp_until = fm1_ms + 1000u;                     /* the pop-up stays while they run */
-    fm1_irq_off();
-    hits = smk_pad_hits;
-    smk_pad_hits = 0;
-    fm1_irq_on();
-    if (!hits || fa_gl || fa_sq || fa_sc)                 /* (the SEQ's pads show its steps: no action) */
-        return;
-    cur = fa_sv ? fa_sv_slot : fa_cur_slot();
-    for (p = 0; p < SMK_NPAD; p++)
-        if ((hits >> p) & 1u) {
-            uint32_t k = cur / 16u * 16u + p;             /* pads 1-8 the top row: hardware pads 0..7 */
-            if (k >= FMINI_NSLOT)
-                continue;
-            if (fa_sv) {                                  /* the SAVE dialog: the slot it writes */
-                fa_sv_slot = (uint8_t)k;                  /* (the name stays: 2.5.1) */
-            } else if (k != cur) {
-                fa_preset((int32_t)k - (int32_t)cur);
-            }
-            cur = k;
-        }
-}
-
-/* the pads' colours, over smk_leds' picture (fa_leds) */
-static void fa_pad(uint32_t p, uint32_t rgb, uint32_t lv)   /* lv 0..256 */
-{
-    padled_set(p, (uint8_t)(((rgb >> 16) & 255u) * lv >> 8), (uint8_t)(((rgb >> 8) & 255u) * lv >> 8),
-               (uint8_t)((rgb & 255u) * lv >> 8));
-}
-static void fa_smk_pads(void)
-{
-    uint32_t p;
-    if ((int32_t)(fm1_ms - padled_hold_until) < 0)        /* (console padtest has them) */
-        return;
-    if (fa_sq) {                                          /* the SEQ pop-up: 16 of its 64 slots, as on its grid */
-        const track_t *t = TSEL;
-        uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), now = song.playing ? t->seq_idx % len : 99u, base;
-        base = (now < NSTEP ? now : fa_sq_rec ? fa_sq_cur : 0u) / 16u * 16u;   /* the bank of 16 follows the step that
-                                                                                 * plays (stopped: the slot a take writes) */
-        for (p = 0; p < SMK_NPAD; p++) {
-            uint32_t i = base + p;
-            /* (the owner's) each window of 16 its colour: 1..16 blue, 17..32 red, 33..48 yellow, 49..64 green; a step
-             * with a note lit in it, the one that plays white, the others (rests, empty) dark */
-            static const uint32_t WIN[4] = {0x1E50FFu, 0xFF2010u, 0xFFC000u, 0x18E040u};
-            if (i >= NSTEP)
-                fa_pad(p, 0, 0);
-            else if (i == now)
-                fa_pad(p, 0xFFFFFFu, 256u);               /* the step that plays: white */
-            else if (i < len && t->step[i].n)
-                fa_pad(p, WIN[i / 16u], 128u);            /* a note: its window's colour */
-            else if (fa_sq_rec && i == fa_sq_cur && fa_sq_blink())
-                fa_pad(p, 0xECE4D0u, 160u);               /* the next slot of the take: cream */
-            else
-                fa_pad(p, 0, 0);                          /* no note: dark */
-        }
-        return;
-    }
-    {
-        uint32_t cur = fa_sv ? fa_sv_slot : fa_pp_pend >= 0 ? (uint32_t)fa_pp_pend : fa_cur_slot(), base = cur / 16u * 16u;
-        for (p = 0; p < SMK_NPAD; p++) {
-            uint32_t k = base + p;
-            if (k >= FMINI_NSLOT)
-                fa_pad(p, 0, 0);
-            else
-                fa_pad(p, k == cur ? 0xFFFFFFu : 0x1E50FFu, k == cur ? 256u : 20u);   /* (the owner's, 2.5.10) dim blue, the
-                                                                                     * chosen one bright white */
-        }
-    }
-}
-#endif
 
 static void fa_input(void)
 {
@@ -3275,29 +2864,10 @@ static void fa_input(void)
     fmg_force_page = (int8_t)fa_page;
     if (!fa_ar && !fa_sq && !fa_sc)
         fa_tp = 0;                                          /* the TAP TEMPO pop-up lives over the ARP or SEQ pop-up alone */
-#if BOARD_SMK37
-    if (pressed & ~((1u << SMK_BTN_KNOB_BANK) | (1u << SMK_BTN_FADER_BANK) | (1u << SMK_BTN_LEFT) | (1u << SMK_BTN_RIGHT)))
-        fa_tmp_end();                                       /* a button: the page a fader or K5..K8 showed goes first */
-#endif
     fa_buttons(pressed);
-#if !BOARD_SMK37
     if (cm_on)
         fa_cm_poll();
-#endif
-#if BOARD_SMK37
-    fa_smk_input(pressed);
-#endif
     if ((s = panel_enc(EN_PRESET)) != 0 && !fa_gl) {
-#if BOARD_SMK37
-        {   /* SMK-37 (the owner's): the PRESETS knob accelerates, so 000..199 is quick: detents less than 120 ms apart
-             * step 2 each, less than 60 ms apart 5 each */
-            static uint32_t pt;
-            uint32_t dt = fm1_ms - pt;
-            pt = fm1_ms;
-            if (!fa_sv)
-                s *= dt < 60u ? 5 : dt < 120u ? 2 : 1;
-        }
-#endif
         fa_preset(s);
     }
     fa_track_preset();                                      /* a new preset (the knob, a Program Change, a saved one): the screen stays */
@@ -3381,11 +2951,6 @@ static void fa_input(void)
                     glo_note_prio = NP[k2];
                     panic_req |= 1u;                       /* the note sounding may change: none may hang */
                     fa_cfg_dirty = 1;
-#if BOARD_SMK37
-                } else if (fa_gl_row == FA_GL_PED) {         /* PEDAL POLARITY: NORMAL, REVERSE */
-                    sus_rev ^= 1u;
-                    fa_cfg_dirty = 1;
-#endif
                 } else if (fa_gl_row == FA_GL_FR) {
                     fa_gl = 8u;                            /* FACTORY RESET: its question, NO first */
                     fa_fr_yes = 0;
@@ -3398,22 +2963,6 @@ static void fa_input(void)
             if ((s = panel_enc(EN_SELECT)) != 0)
                 fa_gl_row = (uint8_t)((fa_gl_row + FA_MS_N + (s > 0 ? 1u : FA_MS_N - 1u)) % FA_MS_N);
             if ((s = panel_enc(EN_ALGO)) != 0) {
-#if BOARD_SMK37
-                if (fa_gl_row == 0u) {                      /* MIDI OUT: ALL, USB, TRS */
-                    smk_out_mode = (uint8_t)clamp((int32_t)smk_out_mode + (s > 0 ? 1 : -1), 0, 2);
-                    smk_trs_reset();                       /* (a jack given up tries again) */
-                    panic_req |= 1u;
-                    fa_cfg_dirty = 1;
-                } else if (fa_gl_row == 1u) {               /* MIDI OUT CH: 1..16 */
-                    smk_out_ch = (uint8_t)clamp((int32_t)smk_out_ch + (s > 0 ? 1 : -1), 0, 15);
-                    panic_req |= 1u;                       /* (the notes held end on the channel they started on) */
-                    fa_cfg_dirty = 1;
-                } else if (fa_gl_row == 2u) {               /* MIDI IN CH: ANY, 1..16 */
-                    fm_midi_ch = (uint8_t)clamp((int32_t)fm_midi_ch + (s > 0 ? 1 : -1), 0, 16);
-                    panic_req |= 1u;
-                    fa_cfg_dirty = 1;
-                } else
-#else
                 if (fa_gl_row == 0u) {
                     static const uint8_t SRC[3] = {0, 1, 3};
                     int32_t d = (fm_midi_src == 3u ? 2 : (int32_t)(fm_midi_src & 1u)) + (s > 0 ? 1 : -1);
@@ -3425,10 +2974,9 @@ static void fa_input(void)
                     panic_req |= 1u;
                     fa_cfg_dirty = 1;
                 } else
-#endif
                 if (fa_gl_row == FA_MS_CC) {
                     fa_gl = 2u;                            /* MIDI CC: its list (fa_gl_row stays on it) */
-                } else if (fa_gl_row == FA_MS_CLK) {        /* MIDI CLOCK: OFF, USB, TRS (the SMK-37: OFF, USB) */
+                } else if (fa_gl_row == FA_MS_CLK) {        /* MIDI CLOCK: OFF, USB, TRS */
                     fa_clk = (uint8_t)((fa_clk + FA_NCLK + (s > 0 ? 1u : FA_NCLK - 1u)) % FA_NCLK);
                     fa_clk_apply();
                     panic_req |= 1u;                       /* the clock changes: no note may hang */
@@ -3598,7 +3146,6 @@ static void fa_input(void)
             (void)panel_enc(EN_K1 + k);
         return;
     }
-#if !BOARD_SMK37
     if (cm_on) {                                          /* CHORD MODE: KNOB 1..4 KEY SCALE VOICING STRUM, ALGORITHM direction */
         (void)panel_enc(EN_SELECT);
         if ((s = panel_enc(EN_ALGO)) != 0)
@@ -3608,7 +3155,6 @@ static void fa_input(void)
                 fa_cm_turn(k, s);
         return;
     }
-#endif
     if ((s = panel_enc(EN_SELECT)) != 0)
         fa_select(s);
     fmg_force_page = (int8_t)fa_page;
@@ -3616,17 +3162,6 @@ static void fa_input(void)
         fmg_algo(s);
     for (k = 0; k < 4u; k++)
         if ((s = panel_enc(EN_K1 + k)) != 0) {
-#if BOARD_SMK37
-            {   /* KNOB BANK: K5..K8 set its page's knobs, shown for 1 s (Screen Knobs: the page before stays theirs) */
-                uint32_t pg = fa_kbank_page();
-                fa_tmp_show(pg);
-                fmg_force_page = (int8_t)pg;
-                fmg_knob(k, s);
-                fmg_cur[pg] = (uint8_t)k;
-                fmg_force_page = (int8_t)fa_page;
-                continue;
-            }
-#endif
             fmg_force_page = (int8_t)fa_page;
             fmg_knob(k, s);
             fmg_cur[fa_page] = (uint8_t)k;                  /* the highlight follows the knob last turned */
@@ -3648,9 +3183,7 @@ static void fa_leds(void)
         led_put(nd, panel.btn[k], 1);                       /* every button's glow */
     for (k = 0; k < 27u; k++)
         led_put(nd, LED_KEY0 + k, 1);                       /* every key's glow too: the keys lit when held or sounding stand over it */
-#if !BOARD_SMK37
     if (!cm_on)                                             /* (CHORD MODE: no page; its buttons are lit below) */
-#endif
     {
         static const uint8_t PG_LED[FA_NPAGE] = {B_LFO, B_SCL, B_SCL, B_EDIT, B_ENV, B_ENV, B_FX};
         led_put(nl, panel.btn[PG_LED[fa_page]], 1);          /* the page's button */
@@ -3666,32 +3199,20 @@ static void fa_leds(void)
     led_put(nl, panel.btn[B_GLO], fa_gl != 0u);
     led_put(nl, panel.btn[B_OCTDN], song.octave < 0);
     led_put(nl, panel.btn[B_OCTUP], song.octave > 0);
-#if !BOARD_SMK37
     if (cm_on) {                                            /* CHORD MODE: HOME (the way out) and the chord buttons held, lit */
         led_put(nl, panel.btn[B_HOME], 1);
         for (k = 0; k < 6u; k++)
             led_put(nl, panel.btn[FA_CM_BTN[k]], (cm_mods >> k) & 1u);
     }
-#endif
     c = fm1_in.notes | fa_sound_keys();                     /* the keys held, and the notes sounding: arpeggio, sequence, MIDI */
     for (k = 0; k < 27u; k++)
         led_put(nl, LED_KEY0 + k, (int)((c >> k) & 1u));
-#if BOARD_SMK37
-    {
-        static const uint8_t Z[LED_BUF];                    /* (no DRUM-grid lanes, no SCALE LEDS on FMini-1) */
-        smk_leds(nl, nb, nm, Z, Z);                         /* the 19 button LEDs (ui_input.c) */
-        fa_smk_pads();                                      /* the pads: the picker or the SEQ's steps */
-        fm1_led[SMK_BTN_FADER_BANK] = fa_fbank != 0u;       /* FADER BANK / KNOB BANK lit off their default (the owner's) */
-        fm1_led[SMK_BTN_KNOB_BANK] = fa_kbank != 0u;
-    }
-#else
     for (k = 0; k < FM1_NCOL; k++) {
         fm1_led_dim[k] = nd[k];
         fm1_led_breath[k] = nb[k];
         fm1_led_mid[k] = nm[k];
         fm1_led[k] = nl[k];
     }
-#endif
 }
 
 /* power-on: track 1 is the instrument (the first factory patch), the others are muted FMINI parts */

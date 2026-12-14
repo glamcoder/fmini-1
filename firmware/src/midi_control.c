@@ -120,7 +120,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint8_t nn[CHORD_MAX];
     uint32_t n, i, f = 0;
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (cm_on) {                                        /* chord mode is played from the panel keys */
         nn[0] = (uint8_t)note;
         n = 1;
@@ -207,7 +207,7 @@ static void __attribute__((noinline)) midi_forget_track(uint32_t track)
     }
     midi_owners[track] = 0;
     mchord_forget(track);
-#if FELUCCA_FMINI_ONLY && !BOARD_SMK37
+#if FELUCCA_FMINI_ONLY
     if (track == 0u)
         cm_strum_keys = 0;
 #endif

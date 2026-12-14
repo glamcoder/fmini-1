@@ -118,4 +118,4 @@ by those owners.
 
 ## Radio
 
-The FM-1 build supports Bluetooth LE MIDI when enabled through its MIDI settings. SMK-37 builds leave BLE disabled.
+The FM-1 build supports Bluetooth LE MIDI when enabled through its MIDI settings.

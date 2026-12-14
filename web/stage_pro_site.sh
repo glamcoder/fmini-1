@@ -7,8 +7,7 @@ out=${1:-build/site-preview}
 stem="fmini-1-pro"
 mkdir -p "$out/editor" "$out/licenses/third-party" "$out/source" "$out/emulator-saves"
 python3 web/make_fmini_installer.py "build/$stem-fm1-$version.fwsc" "$out/index.html" "$version"
-cp "build/$stem-fm1-$version.fwsc" "build/$stem-smk37-$version.fwsc" \
-   "build/$stem-smk37-elite-$version.fwsc" "build/$stem-smk37-mke-$version.fwsc" "$out/"
+cp "build/$stem-fm1-$version.fwsc" "$out/"
 cp "build/$stem-fm1-$version.fwsc" "$out/$stem-$version.fwsc"
 cp docs/favicon.png docs/pro-social.png "$out/"
 cp web/editor_fmini.html "$out/editor/index.html"

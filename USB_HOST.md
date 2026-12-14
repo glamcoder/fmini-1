@@ -104,8 +104,7 @@ installer can always reach it. If an install fails and the FM-1 no longer starts
 
 ## For developers
 
-- `FELUCCA_USB_HOST` (build flag; `firmware/src/felucca.c`): 1 for the FM-1 build of Fmini-1 Pro, 0 for the SMK-37 and
-  Felucca's own UI. The update loader is always built without it. `FELUCCA_USB_HOST=0 ./build.sh` builds the FM-1 without it.
+- `FELUCCA_USB_HOST` (build flag; `firmware/src/felucca.c`): 1 for the Fmini-1 Pro firmware, 0 for Felucca's own UI. The update loader is always built without it. `FELUCCA_USB_HOST=0 ./build.sh` builds the FM-1 without it.
 - `firmware/src/usb_host.c` (enumeration, hubs, the endpoint poll), `firmware/src/usb_host_desc.h` (descriptor walk,
   packet filter, product string), `firmware/hal/fm1_usb.h` (`fm1_usb_host_attach`, `fm1_usb_line`), the hooks in
   `firmware/src/usb.c` (`usb_poll`, `usb_retry`, `usb_detach`, `midi_out_event`), `main.c` (`uh_task` in the main loop),

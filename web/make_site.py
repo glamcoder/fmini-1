@@ -13,7 +13,7 @@
   web/make_site.py build/felucca-X.Y.fwsc X.Y OUT_DIR
 
 The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no vendor files).
-Its identity (FM-1_9xx) is read from the package; the device must report it after
+Its FM-1 identity is read from the package; the device must report it after
 the install.
 """
 import json
@@ -33,6 +33,8 @@ def strip_module(src):
 
 def product_of(raw):
     """the package identity: one marker byte after each of the first 20 blocks (fm1pkg.js productOf)"""
+    if len(raw) < BLOCKS * BLK:
+        raise SystemExit("not an FM-1 package (too short)")
     return "".join(chr((m - i - 1) & 0xFF) for i in range(BLOCKS) if (m := raw[i * BLK + KEEP]) != 0x7D)
 
 
@@ -40,8 +42,8 @@ def main(pkg, version, out):
     pkg, out = Path(pkg), Path(out)
     raw = pkg.read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"(FM-1|SMK-37 Pro)_9\d\d", product):
-        raise SystemExit(f"{pkg}: identity {product!r} is not a Felucca package (FM-1_9xx, SMK-37 Pro_9xx)")
+    if not re.fullmatch(r"(?:FM-1|Fmini1Pro-FM1)_9\d\d", product):
+        raise SystemExit(f"{pkg}: identity {product!r} is not an FM-1 package (FM-1_9xx, Fmini1Pro-FM1_9xx)")
     if b"FELUCCA-LOADER-1" not in raw:              # Felucca loader marker: never publish a package with vendor files
         raise SystemExit(f"{pkg}: no Felucca loader in it; the site ships only fm1pkg_make.py packages "
                          "(a package patched from an official one carries vendor files)")

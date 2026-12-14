@@ -6,16 +6,14 @@
 <title>Emulator saves · Fmini-1 Pro</title>
 <style>
   body { max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; background: #ebe8dd; color: #222522; font: 1rem/1.6 system-ui, sans-serif; }
-  button, select { margin: .25rem .4rem .25rem 0; padding: .5rem .75rem; font: inherit; }
+  button { margin: .25rem .4rem .25rem 0; padding: .5rem .75rem; font: inherit; }
   button { background: #3659c9; color: white; border: 0; border-radius: .25rem; }
   :focus-visible { outline: 2px solid #3659c9; outline-offset: 3px; }
 </style>
 </head>
 <body>
-<h1>Move emulator saves</h1>
+<h1>Move FM-1 emulator saves</h1>
 <p>Close other emulator tabs before importing. Export your save from the previous website, then import the file on the new website in the browser you use to play.</p>
-<label for="model">Emulator</label>
-<select id="model"><option value="fm1">FM-1</option><option value="smk37">SMK-37</option></select>
 <div>
   <button id="export" type="button">Export save</button>
   <button id="import" type="button">Import save</button>
@@ -23,14 +21,13 @@
 </div>
 <p id="status" role="status"></p>
 <script>
-  const storage = {
-    fm1: { key: "fmini-emu-flash", areas: [[0x97000, 0xE0000], [0xE5000, 0xE8000], [0xFC000, 0x100000]] },
-    smk37: { key: "fmini-smk-emu-flash", areas: [[0x9D000, 0xBB000], [0xC2000, 0xEA000]] },
-  };
+  const model = "fm1";
+  const key = "fmini-emu-flash";
+  const areas = [[0x97000, 0xE0000], [0xE5000, 0xE8000], [0xFC000, 0x100000]];
   const id = (name) => document.getElementById(name);
   const show = (message) => { id("status").textContent = message; };
   const file = id("file");
-  function validate(sectors, { areas }) {
+  function validate(sectors) {
     if (!sectors || typeof sectors !== "object" || Array.isArray(sectors)) throw Error("The save file has an invalid sector map.");
     for (const [offset, bytes] of Object.entries(sectors)) {
       const start = Number(offset);
@@ -42,10 +39,8 @@
   }
   id("export").onclick = () => {
     try {
-      const model = id("model").value;
-      const config = storage[model];
-      const sectors = JSON.parse(localStorage.getItem(config.key) || "{}");
-      validate(sectors, config);
+      const sectors = JSON.parse(localStorage.getItem(key) || "{}");
+      validate(sectors);
       if (!Object.keys(sectors).length) { show("There is no save for this emulator on this website."); return; }
       const payload = JSON.stringify({ format: "fmini-emulator-save", version: 1, model, sectors });
       const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
@@ -64,15 +59,13 @@
     if (!input) return;
     try {
       if (input.size > 2 * 1024 * 1024) throw Error("This save file is too large.");
-      const model = id("model").value;
-      const config = storage[model];
       const save = JSON.parse(await input.text());
       if (save.format !== "fmini-emulator-save" || save.version !== 1 || save.model !== model)
-        throw Error("Select the emulator that matches this save file.");
-      validate(save.sectors, config);
-      const old = localStorage.getItem(config.key);
+        throw Error("This file is not an FM-1 emulator save.");
+      validate(save.sectors);
+      const old = localStorage.getItem(key);
       if (old && old !== "{}" && !confirm("Replace this emulator's current save?")) return;
-      localStorage.setItem(config.key, JSON.stringify(save.sectors));
+      localStorage.setItem(key, JSON.stringify(save.sectors));
       show("Save imported. Open the emulator to use it.");
     } catch (error) { show(error.message); }
   };

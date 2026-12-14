@@ -6,10 +6,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Fmini-1 Pro: a Minimoog emulation firmware for the M-Vave FM-1 and SMK-37, mono and polyphonic. Analog Circuit Modelling, 3 oscillators, ladder filter, 200 presets, arpeggiator, sequencer, MIDI.">
+<meta name="description" content="Fmini-1 Pro: a Minimoog emulation firmware for the M-Vave FM-1, mono and polyphonic. Analog Circuit Modelling, 3 oscillators, ladder filter, 200 presets, arpeggiator, sequencer, MIDI.">
 <link rel="icon" href="./favicon.png">
 <meta property="og:image" content="https://fmini1-pro.glamcoder.org/pro-social.png">
-<title>Fmini-1 Pro — a Minimoog emulation for the M-Vave FM-1 and SMK-37</title>
+<title>Fmini-1 Pro — a Minimoog emulation for the M-Vave FM-1</title>
 <style>
   :root {
     --bg: #ebe8dd; --surface: #f6f3eb; --surface2: #dfdccf; --line: #777569; --fg: #222522; --dim: #474b43; --mute: #57594e;
@@ -39,16 +39,6 @@
   .lang { font: 600 12px/1 var(--mono); color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; }
   .lang:hover { color: var(--fg); border-color: var(--mute); }
   header.nav nav a.try .ts, header.nav nav .try .ts { display: none; }
-  .trywrap { position: relative; }
-  header.nav nav button.try { font: 500 14px/1.65 var(--sans); color: var(--dim); background: transparent; border: 0; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
-  header.nav nav button.try:hover, header.nav nav button.try[aria-expanded=true] { color: var(--fg); background: var(--surface2); }
-  header.nav nav button.try .car { font-size: 10px; margin-left: 5px; opacity: .7; }
-  .trymenu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.55); z-index: 40; }
-  header.nav nav .trymenu a { display: flex; align-items: baseline; gap: 10px; color: var(--fg); padding: 10px 12px; border-radius: 8px; font-weight: 600; }
-  header.nav nav .trymenu a small { color: var(--mute); font: 500 11.5px/1 var(--mono); }
-  header.nav nav .trymenu a:hover { background: var(--surface2); }
-  header.nav nav .trymenu a { white-space: nowrap; }
-  header.nav nav #manmenu { min-width: 130px; }
   header.nav nav a.donate { color: var(--or2); }
   /* a phone: the section links go, the emulator's ("Try in browser") and Install stay; on a narrow one the short label */
   @media (max-width: 720px) {
@@ -56,7 +46,7 @@
     header.nav .wrap { gap: 10px; }
     header.nav nav a { padding: 8px 9px; font-size: 13px; }
     header.nav nav a.keep { margin-left: 2px; }
-    header.nav nav a.try, header.nav nav button.try { color: var(--fg); border: 1px solid var(--line); padding: 8px 9px; font-size: 13px; }
+    header.nav nav a.try { color: var(--fg); border: 1px solid var(--line); padding: 8px 9px; font-size: 13px; }
   }
   @media (max-width: 430px) {
     header.nav .wrap { gap: 6px; padding-inline: 12px; }
@@ -64,7 +54,7 @@
     header.nav nav a.donate { display: none; }
     header.nav nav .try .tl { display: none; }
     header.nav nav .try .ts { display: inline; }
-    header.nav nav a.keep, header.nav nav button.try, header.nav .lang { padding-inline: 7px; }
+    header.nav nav a.keep, header.nav nav a.try, header.nav .lang { padding-inline: 7px; }
   }
   .tipbg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .tipbg[hidden] { display: none; }
@@ -99,12 +89,10 @@
   .stage .by { font-size: 15px; }
   .stage .tag { margin-top: 21px; }
   .cta-ver { color: var(--dim); font-size: 13px; }
-  .cta .trymenu { left: 0; right: auto; }
   .devices { display: grid; gap: 24px; }
   .fm { position: relative; margin: 0; }
   .fm .body { display: block; width: 100%; }
   .fm .lcd { position: absolute; left: 30.73%; top: 15.23%; width: 16.76%; height: 28.3%; overflow: hidden; }
-  .fm.smk .lcd { left: 13.702%; top: 11.423%; width: 17.107%; height: 38.713%; }
   .fm .lcd img { display: block; width: 100%; height: 100%; }
   @media (max-width: 760px) {
     .stage { grid-template-columns: 1fr; gap: 26px; padding-block: 34px 28px; }
@@ -260,10 +248,6 @@
   .fwlist li { margin: 6px 0; font-size: 14px; }
   .fwlist li span { color: var(--mute); font: 500 12px/1 var(--mono); margin-left: 8px; }
   .portpick label { display: block; margin-top: 14px; color: var(--dim); font-size: 13px; }
-  .devs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .devs label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); font-size: 14px; cursor: pointer; }
-  .devs label:has(input:checked) { border-color: var(--or); background: rgba(255,122,26,.10); }
-  .devs input { accent-color: var(--or); margin: 0; }
   .note.warn { color: #ffb37a; }
   details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
   summary { cursor: pointer; color: var(--dim); font-size: 14.5px; }
@@ -296,10 +280,8 @@
       <a href="#screens" data-t="nav_s"></a>
       <a href="#feat" data-t="nav_ft"></a>
       <a href="editor/" data-t="nav_ed"></a>
-      <div class="trywrap"><button type="button" class="try" id="manbtn" aria-haspopup="true" aria-expanded="false"><span data-t="nav_man"></span><span class="car">▾</span></button>
-        <div class="trymenu" id="manmenu" hidden><a href="manual/fm1/">FM-1</a><a href="manual/smk37/">SMK-37</a></div></div>
-      <div class="trywrap"><button type="button" class="try" id="trybtn" aria-haspopup="true" aria-expanded="false"><span class="tl" data-t="nav_try"></span><span class="ts" data-t="nav_try_s"></span><span class="car">▾</span></button>
-        <div class="trymenu" id="trymenu" hidden><a href="emu/">FM-1 <small data-t="try_fm1"></small></a><a href="emu/smk/">SMK-37 <small data-t="try_smk"></small></a></div></div>
+      <a href="manual/fm1/" class="try" data-t="nav_man"></a>
+      <a href="emu/" class="try"><span class="tl" data-t="nav_try"></span><span class="ts" data-t="nav_try_s"></span></a>
       <a href="https://ko-fi.com/glamcoder" class="try donate" target="_blank" rel="noopener"><span class="tl" data-t="donate"></span><span class="ts" data-t="donate_s"></span></a>
       <a href="#install" class="keep" data-t="nav_i"></a>
     </nav>
@@ -315,9 +297,7 @@
       <p class="tag" data-t="announce"></p>
       <div class="cta">
         <a class="btn pri" href="#install" data-t="cta_install"></a>
-        <div class="trywrap heroTry"><button type="button" class="btn sec2" id="herotry" aria-haspopup="true" aria-expanded="false"><span data-t="cta_try"></span><span class="car">▾</span></button>
-          <div class="trymenu" id="heromenu" hidden><a href="emu/">FM-1 <small data-t="try_fm1"></small></a><a href="emu/smk/">SMK-37 <small data-t="try_smk"></small></a></div>
-        </div>
+        <a href="emu/" class="btn sec2" data-t="cta_try"></a>
       </div>
       <p class="cta-ver curver"></p>
     </div>
@@ -325,10 +305,6 @@
       <figure class="fm">
         <img class="body" id="fm-body" alt="M-VAVE FM-1 running Fmini-1 Pro">
         <div class="lcd"><img id="fm-screen" alt=""></div>
-      </figure>
-      <figure class="fm smk">
-        <img class="body" id="smk-body" alt="M-VAVE SMK-37 running Fmini-1 Pro">
-        <div class="lcd"><img id="smk-screen" alt=""></div>
       </figure>
     </div>
   </section>
@@ -480,8 +456,6 @@
 
       <dialog class="portpick" id="portpick"><b data-t="pick_t"></b><p data-t="pick_d"></p>
         <label data-t="pick_port"></label><select id="portsel" size="4" aria-label="MIDI"></select>
-        <label data-t="pick_dev"></label>
-        <div class="devs" id="devsel"><label><input type="radio" name="dev" value="FM-1" checked> FM-1</label><label><input type="radio" name="dev" value="SMK-37 Pro"> SMK-37 Pro</label><label><input type="radio" name="dev" value="SMK-37 Elite"> SMK-37 Elite</label><label><input type="radio" name="dev" value="MKE-P37"> MKE-P37</label></div>
         <button id="portgo" type="button" data-t="pick_b"></button><button id="portno" type="button" class="ghost" data-t="pick_c"></button></dialog>
       <div class="busywarn" role="alert"><b data-t="busy_t"></b><span data-t="busy_d"></span></div>
       <div class="prog">
@@ -495,7 +469,6 @@
       <div class="side">
       <p class="note" data-t="intro"></p>
       <p class="note" data-t="compat"></p>
-      <p class="note" data-t="smknote"></p>
       <p class="note warn" data-t="warn"></p>
       <p class="note" data-t="direct"></p>
       <p class="note" data-t="beta"></p>
@@ -527,93 +500,89 @@
 const $ = (id) => document.getElementById(id);
 const TEXT = {
   pt: {
-    intro: "Conecte o FM-1 ou o SMK-37 por USB. O instalador reconhece o aparelho e grava o firmware certo. (Funciona no Chrome ou no Edge.)",
+    intro: "Conecte o FM-1 por USB. O instalador reconhece o aparelho e grava o firmware certo. (Funciona no Chrome ou no Edge.)",
     compat: "Compatível com as novas versões do FM-1 (com o chip de flash UC25HQ80).",
     warn: "Não desconecte o cabo USB durante a gravação.",
     install: "Instalar", other: "English",
-    smknote: "SMK-37 (Pro, Elite e MKE-P37): a primeira inicialização apaga as configurações do firmware original. Para voltar ao original, use o firmware e o atualizador da M-Vave para o seu modelo.",
     det: "Dispositivo detectado: ", det_ota: " (em modo de atualização)", det_fw: " · instalando o Fmini-1 Pro ",
     editor: "Editor",
     direct: "Ligue o cabo USB direto no computador. Não precisa de Probe nem de Transporter.",
-    beta: "O Fmini-1 Pro é uma versão experimental. O autor não se responsabiliza se o seu FM-1 ou SMK-37 for danificado ou se comportar de forma estranha por causa deste firmware personalizado. Use por sua conta e risco.",
+    beta: "O Fmini-1 Pro é uma versão experimental. O autor não se responsabiliza se o seu FM-1 for danificado ou se comportar de forma estranha por causa deste firmware personalizado. Use por sua conta e risco.",
     nomidi: "Este navegador não consegue. Abra a página no Chrome ou no Edge.", loadfail: "Não foi possível carregar: ",
     start: "Iniciando", verify: "Verificando", loader: "Entrando no modo de atualização", write: "Gravando",
     reboot: "Reiniciando", done: "Pronto! Seu teclado está executando o Fmini-1 Pro", e_support: "Apoio", h_support: "Suporte o projeto", l_support: "Apoie o desenvolvimento do Fmini-1 Pro por Georgiy Mogelashvili (@glamcoder).", btn_support: "Doar", tip_t: "Firmware instalado!", tip_b: "Se você gostar dele, considere dar uma ajuda para o projeto para continuar o aprimoramento dele. Obrigado!", tip_go: "Contribuir", tip_x: "Fechar", donate: "Apoiar", donate_s: "☕", stopped: "Interrompido. Desconecte e reconecte o USB e aperte Instalar de novo.",
     error: "Erro: ",
     denied: "O acesso ao MIDI (SysEx) não foi permitido. Permita o MIDI nas configurações do site (barra de endereço) e aperte Instalar de novo.",
-    notfound: "Nenhum FM-1 ou SMK-37 encontrado. Confira o cabo USB (precisa ser de dados), feche outros apps que usam MIDI e aperte Instalar de novo.",
+    notfound: "Nenhum FM-1 encontrado. Confira o cabo USB (precisa ser de dados), feche outros apps que usam MIDI e aperte Instalar de novo.",
     model: "O firmware não combina com o aparelho conectado: ",
-    unknown: "O aparelho conectado não é um FM-1 nem um SMK-37: ",
     lost: "A conexão USB caiu. Reconecte e aperte Instalar de novo.",
     noloader: "O aparelho em modo de atualização não foi encontrado. Reconecte o USB e aperte Instalar de novo (ele fica em modo de atualização até terminar).",
     noreturn: "O aparelho não voltou. Desligue e ligue de novo.",
     mismatch: "Gravado, mas o aparelho informa outra versão: ",
     badpkg: "O arquivo a instalar está danificado. Recarregue a página.",
     leave: "Gravando. Não feche a página.",
-    pick_t: "Qual é o seu teclado?", pick_d: "Não achei o FM-1 nem o SMK-37 pelo nome: outro firmware personalizado pode dar outro nome ao USB. Escolha a entrada MIDI do aparelho (com o USB dele conectado) e qual é o aparelho:", pick_port: "Entrada MIDI", pick_dev: "Dispositivo", pick_b: "Instalar neste dispositivo", pick_c: "Cancelar",
+    pick_t: "Escolha a entrada MIDI", pick_d: "O FM-1 não foi detectado automaticamente. Se o firmware atual usa outro nome USB, selecione a entrada MIDI do FM-1 para verificar o aparelho.", pick_port: "Entrada MIDI", pick_b: "Verificar o dispositivo", pick_c: "Cancelar",
     busy_t: "Instalação em andamento: não feche esta página!", busy_d: "Não feche a página, não desconecte o USB nem desligue o teclado até aparecer \"Pronto\".",
     license: "GPL-3.0, sem garantia. Código-fonte:",
-    ready: "Pronto. Conecte o FM-1 ou o SMK-37 e aperte Instalar.",
+    ready: "Pronto. Conecte o FM-1 e aperte Instalar.",
     step1: "Conectar", step2: "Instalar", step3: "Tocar",
-    s1: "Ligue o FM-1 ou o SMK-37 ao computador com um cabo USB de dados.", s2: "Aperte Instalar: o aparelho é detectado e o firmware certo é gravado. Mantenha o cabo conectado até aparecer Pronto.", s3: "O teclado reinicia como Fmini-1 Pro, com a tela de abertura.",
+    s1: "Ligue o FM-1 ao computador com um cabo USB de dados.", s2: "Aperte Instalar: o aparelho é detectado e o firmware certo é gravado. Mantenha o cabo conectado até aparecer Pronto.", s3: "O teclado reinicia como Fmini-1 Pro, com a tela de abertura.",
     ph_verify: "Verificar", ph_loader: "Modo de atualização", ph_write: "Gravar", ph_reboot: "Reiniciar", ph_done: "Pronto",
-    tagline: "Emulação do Minimoog para o FM-1 e o SMK-37 (mono/poly)",
+    tagline: "Emulação do Minimoog para o FM-1 (mono/poly)",
     feat: "3 osciladores · filtro ladder · 200 presets · arpejador · MIDI",
     risk: "Use por sua conta e risco", logT: "Baixar firmware", fw: "Firmware",
-    fwdl: "Os firmwares desta página (.fwsc), para baixar:",
+    fwdl: "Firmware para download (.fwsc).",
   },
   en: {
-    intro: "Connect the FM-1 or the SMK-37 by USB. The installer recognises it and writes the right firmware. (Works in Chrome or Edge.)",
+    intro: "Connect the FM-1 by USB. The installer recognises it and writes the right firmware. (Works in Chrome or Edge.)",
     compat: "Supports the new FM-1 versions (with the UC25HQ80 flash chip).",
     warn: "Do not unplug the USB cable while writing.",
     install: "Install", other: "Português",
-    smknote: "SMK-37 (Pro, Elite and MKE-P37): the first start clears the stock firmware's settings. To go back to the stock firmware, use M-Vave's firmware and updater for your model.",
     det: "Detected device: ", det_ota: " (in update mode)", det_fw: " · installing Fmini-1 Pro ",
     editor: "Editor (after installing: edit sounds and sequences from the computer)",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
-    beta: "Fmini-1 Pro is an experimental release. The author accepts no responsibility if your FM-1 or SMK-37 is damaged or misbehaves because of this custom firmware. Use it at your own risk.",
+    beta: "Fmini-1 Pro is an experimental release. The author accepts no responsibility if your FM-1 is damaged or misbehaves because of this custom firmware. Use it at your own risk.",
     nomidi: "This browser cannot do it. Open the page in Chrome or Edge.", loadfail: "Could not load: ",
     start: "Starting", verify: "Verifying", loader: "Switching to update mode", write: "Writing",
     reboot: "Restarting", done: "Done! Your keyboard is running Fmini-1 Pro", e_support: "Support", h_support: "Buy me a Coffee", l_support: "Support development of Fmini-1 Pro by Georgiy Mogelashvili (@glamcoder).", btn_support: "Tip", tip_t: "Firmware installed!", tip_b: "If you like it, consider a tip to support the project. Thank you!", tip_go: "Donate", tip_x: "Close", donate: "Support", donate_s: "☕", stopped: "Stopped. Replug the USB cable and press Install again.",
     error: "Error: ",
     denied: "MIDI (SysEx) access was not allowed. Allow MIDI in the site settings (address bar) and press Install again.",
-    notfound: "No FM-1 or SMK-37 found. Check the USB cable (a data cable), close other apps that use MIDI, and press Install again.",
+    notfound: "No FM-1 found. Check the USB cable (a data cable), close other apps that use MIDI, and press Install again.",
     model: "The firmware does not match the connected device: ",
-    unknown: "The connected device is neither an FM-1 nor an SMK-37: ",
     lost: "The USB connection was lost. Replug it and press Install again.",
     noloader: "The device in update mode was not found. Replug the USB cable and press Install again (it stays in update mode until it is finished).",
     noreturn: "The device did not come back. Power-cycle it.",
     mismatch: "Written, but the device reports another version: ",
     badpkg: "The file to install is damaged. Reload the page.",
     leave: "Writing. Do not close the page.",
-    pick_t: "Which is your keyboard?", pick_d: "I could not find the FM-1 or the SMK-37 by name: another custom firmware may name its USB device differently. Pick the device's MIDI input (with its USB connected) and which device it is:", pick_port: "MIDI input", pick_dev: "Device", pick_b: "Install on this device", pick_c: "Cancel",
+    pick_t: "Choose the MIDI input", pick_d: "The FM-1 was not detected automatically. If its current firmware uses another USB name, select the FM-1’s MIDI input to verify the device.", pick_port: "MIDI input", pick_b: "Check device", pick_c: "Cancel",
     busy_t: "Installing: do not close this page!", busy_d: "Do not close the page, unplug the USB cable or power off the keyboard until it says Done.",
     license: "GPL-3.0, no warranty. Source:",
-    ready: "Ready. Connect your FM-1 or SMK-37 and press Install.",
+    ready: "Ready. Connect your FM-1 and press Install.",
     step1: "Connect", step2: "Install", step3: "Play",
-    s1: "Plug the FM-1 or the SMK-37 into the computer with a USB data cable.", s2: "Press Install: the device is detected and the right firmware is written. Keep the cable connected until it says Done.", s3: "The keyboard restarts as Fmini-1 Pro with its splash screen.",
+    s1: "Plug the FM-1 into the computer with a USB data cable.", s2: "Press Install: the device is detected and the right firmware is written. Keep the cable connected until it says Done.", s3: "The keyboard restarts as Fmini-1 Pro with its splash screen.",
     ph_verify: "Verify", ph_loader: "Update mode", ph_write: "Write", ph_reboot: "Restart", ph_done: "Done",
-    tagline: "A Minimoog emulation for the M-Vave FM-1 and SMK-37 (mono/poly)",
+    tagline: "A Minimoog emulation for the M-Vave FM-1 (mono/poly)",
     feat: "3 oscillators · ladder filter · 200 presets · arpeggiator · MIDI",
     risk: "Use at your own risk", logT: "Download firmware", fw: "Firmware",
-    fwdl: "This page's firmwares (.fwsc), to download:",
+    fwdl: "Firmware download (.fwsc).",
   },
 };
 /* ---- the site: texts (PT / EN / JA) and the parts it draws itself ---- */
 const SITE = {
   pt: {
     nav_f: "Som", nav_s: "Telas", nav_ft: "Features", nav_ed: "Editor", nav_i: "Instalar",
-    sub: "Um firmware aberto que transforma o M-VAVE FM-1 e o SMK-37 em sintetizadores monofônicos e polifônicos. O Fmini-1 Pro usa a técnica de Analog Circuit Modelling, criada a partir dos esquemas reais do Minimoog para reproduzir com precisão o comportamento do instrumento original: três osciladores, filtro ladder, contornos, efeitos e tudo ao alcance dos botões e knobs do seu teclado.",
+    sub: "Um firmware aberto que transforma o M-VAVE FM-1 em um sintetizador monofônico e polifônico. O Fmini-1 Pro usa a técnica de Analog Circuit Modelling, criada a partir dos esquemas reais do Minimoog para reproduzir com precisão o comportamento do instrumento original: três osciladores, filtro ladder, contornos, efeitos e tudo ao alcance dos botões e knobs do seu teclado.",
     chip_f: "Filtro ladder", chip_p: "200 presets", chip_bt: "Bluetooth MIDI (FM-1)",
     cta_install: "Instalar agora", cta_try: "Testar no navegador", cta_screens: "Ver as telas",
-    h_sound: "O som", l_sound: "Cada bloco do painel do Minimoog tem seu lugar na tela de 240 × 240, a mesma no FM-1 e no SMK-37, com knobs físicos para tocar de verdade.",
+    h_sound: "O som", l_sound: "Cada bloco do painel do Minimoog tem seu lugar na tela de 240 × 240 do FM-1, com knobs físicos para tocar de verdade.",
     f1t: "Banco de osciladores", f1d: "Três osciladores com faixas de LO a 2', forma de onda individual, ajuste fino (detune) independente nos osciladores 2 e 3 e uma leve deriva de afinação, como a dos VCOs analógicos.",
     f2t: "Filtro ladder", f2d: "Ladder de 4 polos, 24 dB/oitava, com saturação em cada estágio e o atraso de realimentação do circuito do Minimoog. Com a ênfase a partir de 8 o filtro auto-oscila numa senoide pura que acompanha o teclado em 1 V/oitava. O corte é lido de −5 a +5, como no painel.",
     f3t: "Contornos", f3d: "Dois contornos (filtro e volume) com ataque, decaimento e sustentação. O ataque é exponencial, como o do circuito original. Glide, LFO e modulação completam a seção.",
     f4t: "200 presets", f4d: "Vinte grupos de dez: uma vitrine de estilos, hard leads, soft leads, baixos, pads e cordas, metais, plucks, teclas, atmosferas e efeitos sonoros.",
-    f5t: "Arpejador e sequenciador", f5d: "Um toque no ARP liga e desliga; segurar ativa o HOLD. O sequenciador grava até 64 notas (REC) e toca (PLAY). Os LEDs das teclas (no SMK-37, os pads) acendem junto com as notas.",
+    f5t: "Arpejador e sequenciador", f5d: "Um toque no ARP liga e desliga; segurar ativa o HOLD. O sequenciador grava até 64 notas (REC) e toca (PLAY). Os LEDs das teclas acendem junto com as notas.",
     f6t: "Efeitos por preset", f6d: "Reverb, delay, chorus e drive, cada preset com a sua própria combinação, para que baixos, leads e pads tenham ambientes bem diferentes.",
-    h_screens: "As telas", l_screens: "O painel foi desenhado para a tela do FM-1 e do SMK-37, com knobs estriados, chaves vermelhas e azuis e gráficos de filtro e contornos. Escolha uma página:",
+    h_screens: "As telas", l_screens: "O painel foi desenhado para a tela do FM-1, com knobs estriados, chaves vermelhas e azuis e gráficos de filtro e contornos. Escolha uma página:",
     views: [
       { t: "CTRL · Controladores", d: "Afinação geral, glide, quantidade de modulação e velocidade do LFO (botão LFO).", l: ["Quatro knobs: TUNE, GLIDE, MOD MIX e LFO RATE", "Chaves MOD OSC, MOD FLT, GLIDE e LFO SQR"] },
       { t: "OSC · Banco de osciladores", d: "Os três osciladores: faixa de oitava, forma de onda e detune dos osciladores 2 e 3.", l: ["Faixas LO, 32', 16', 8', 4' e 2'", "Seis formas de onda, desenhadas nas caixas da tela"] },
@@ -642,25 +611,24 @@ const SITE = {
     ft6t: "Sequenciador de 64 notas", ft6d: "Grave até 64 notas (REC) e toque (PLAY).",
     ft7t: "Arpegiador", ft7d: "Um toque liga e desliga, segurar ativa o HOLD.",
     ft8t: "Editor web", ft8d: "Edite sons e presets pelo navegador, ligado ao FM-1 por USB-MIDI.",
-    ft9t: "Emuladores online", ft9d: "Experimente o Fmini-1 Pro no navegador, no FM-1 ou no SMK-37, sem instalar nada.",
-    h_install: "Instalar", l_install: "O instalador roda aqui mesmo, no navegador: reconhece se o aparelho é um FM-1 ou um SMK-37 e grava o firmware certo pelo cabo USB.",
-    try_fm1: "emulador", try_smk: "emulador",
+    ft9t: "Emulador online", ft9d: "Experimente o Fmini-1 Pro no navegador, sem instalar nada.",
+    h_install: "Instalar", l_install: "O instalador roda aqui mesmo, no navegador: confirma que o aparelho é um FM-1 e grava o firmware pelo cabo USB.",
     nav_man: "Manual",
     smp_h: "Amostras dos primeiros presets", smp_l: "Dez amostras de 10 segundos, gravadas pelo próprio firmware, cada uma com uma linha que mostra o timbre. Toque para ouvir; toque de novo para parar.", smp_play: "Tocar", smp_stop: "Parar", 
   },
   en: {
     nav_f: "Sound", nav_s: "Screens", nav_ft: "Features", nav_ed: "Editor", nav_i: "Install",
-    sub: "An open firmware that turns the M-VAVE FM-1 and SMK-37 into monophonic and polyphonic synths. Fmini-1 Pro uses Analog Circuit Modelling, built from the actual Minimoog schematics to accurately reproduce the behaviour of the real instrument: three oscillators, a ladder filter, contours and effects, all within reach of your keyboard's buttons and knobs.",
+    sub: "An open firmware that turns the M-VAVE FM-1 into a monophonic and polyphonic synth. Fmini-1 Pro uses Analog Circuit Modelling, built from the actual Minimoog schematics to accurately reproduce the behaviour of the real instrument: three oscillators, a ladder filter, contours and effects, all within reach of your keyboard's buttons and knobs.",
     chip_f: "Ladder filter", chip_p: "200 presets", chip_bt: "Bluetooth MIDI (FM-1)",
     cta_install: "Install now", cta_try: "Try in browser", cta_screens: "See the screens",
-    h_sound: "The sound", l_sound: "Each block of the Minimoog panel has its place on the 240 × 240 screen, the same on the FM-1 and the SMK-37, with real knobs to play it for real.",
+    h_sound: "The sound", l_sound: "Each block of the Minimoog panel has its place on the 240 × 240 screen of the FM-1, with real knobs to play it for real.",
     f1t: "Oscillator bank", f1d: "Three oscillators with ranges from LO to 2', a waveform each, independent detune on oscillators 2 and 3 and a touch of pitch drift, like analog VCOs.",
     f2t: "Ladder filter", f2d: "A four-pole ladder, 24 dB/octave, with saturation in every stage and the feedback lag of the Minimoog circuit. From emphasis 8 up it self-oscillates as a pure sine that follows the keyboard at 1 V/octave. Cutoff reads -5 to +5, as on the panel.",
     f3t: "Contours", f3d: "Two contours (filter and loudness) with attack, decay and sustain. The attack is exponential, like the original circuit. Glide, LFO and modulation complete the section.",
     f4t: "200 presets", f4d: "Twenty groups of ten: a showcase of styles, hard leads, soft leads, basses, pads and strings, brass, plucks, keys, atmospheres and sound effects.",
-    f5t: "Arpeggiator and sequencer", f5d: "One tap on ARP turns it on and off; holding it sets HOLD. The sequencer records up to 64 notes (REC) and plays them (PLAY). The key LEDs (the pads on the SMK-37) light with the notes.",
+    f5t: "Arpeggiator and sequencer", f5d: "One tap on ARP turns it on and off; holding it sets HOLD. The sequencer records up to 64 notes (REC) and plays them (PLAY). The key LEDs light with the notes.",
     f6t: "Effects per preset", f6d: "Reverb, delay, chorus and drive, each preset with its own combination, so basses, leads and pads live in very different spaces.",
-    h_screens: "The screens", l_screens: "The panel is drawn for the screen of the FM-1 and the SMK-37, with fluted knobs, red and blue rocker switches and graphs of the filter and contours. Pick a page:",
+    h_screens: "The screens", l_screens: "The panel is drawn for the screen of the FM-1, with fluted knobs, red and blue rocker switches and graphs of the filter and contours. Pick a page:",
     views: [
       { t: "CTRL · Controllers", d: "Master tune, glide, modulation amount and LFO speed (the LFO button).", l: ["Four knobs: TUNE, GLIDE, MOD MIX and LFO RATE", "Switches MOD OSC, MOD FLT, GLIDE and LFO SQR"] },
       { t: "OSC · Oscillator bank", d: "The three oscillators: octave range, waveform and detune for oscillators 2 and 3.", l: ["Ranges LO, 32', 16', 8', 4' and 2'", "Six waveforms, drawn in the boxes on the screen"] },
@@ -689,24 +657,23 @@ const SITE = {
     ft6t: "64-note sequencer", ft6d: "Record up to 64 notes (REC) and play them back (PLAY).",
     ft7t: "Arpeggiator", ft7d: "One tap turns it on and off, holding it enables HOLD.",
     ft8t: "Web editor", ft8d: "Edit sounds and presets in the browser, connected to the FM-1 over USB-MIDI.",
-    ft9t: "Online emulators", ft9d: "Try the Fmini-1 Pro in your browser, on the FM-1 or the SMK-37, with nothing to install.",
-    h_install: "Install", l_install: "The installer runs right here, in the browser: it recognises whether the device is an FM-1 or an SMK-37 and writes the right firmware over the USB cable.",
-    try_fm1: "emulator", try_smk: "emulator",
+    ft9t: "Online emulator", ft9d: "Try the Fmini-1 Pro in your browser with nothing to install.",
+    h_install: "Install", l_install: "The installer runs right here, in the browser: it checks that the device is an FM-1 and writes the firmware over USB.",
     nav_man: "Manual",
     smp_h: "Samples of the first presets", smp_l: "Ten 10-second samples, rendered by the firmware itself, each with a short line that shows the sound. Press to listen; press again to stop.", smp_play: "Play", smp_stop: "Stop", 
   },
 };
 for (const l in SITE) Object.assign(TEXT[l], SITE[l]);
 const SITE2 = {
-  pt: { announce: "Firmware gratuito e de código aberto para o M-VAVE FM-1 e SMK-37", e_sound: "Som", h_sound: "Três osciladores, um filtro ladder e muito corpo", e_screens: "Telas", h_screens: "Cada página, uma seção do painel",
+  pt: { announce: "Firmware gratuito e de código aberto para o M-VAVE FM-1", e_sound: "Som", h_sound: "Três osciladores, um filtro ladder e muito corpo", e_screens: "Telas", h_screens: "Cada página, uma seção do painel",
         e_feat: "Features", h_feat: "Tudo o que o Fmini-1 Pro faz", e_install: "Instalar", h_install: "Instale direto do navegador" },
-  en: { announce: "Free, open-source firmware for the M-VAVE FM-1 and SMK-37", e_sound: "Sound", h_sound: "Three oscillators, a ladder filter and plenty of body", e_screens: "Screens", h_screens: "Every page, one section of the panel",
+  en: { announce: "Free, open-source firmware for the M-VAVE FM-1", e_sound: "Sound", h_sound: "Three oscillators, a ladder filter and plenty of body", e_screens: "Screens", h_screens: "Every page, one section of the panel",
         e_feat: "Features", h_feat: "Everything the Fmini-1 Pro does", e_install: "Install", h_install: "Install straight from the browser" },
 };
 for (const l in SITE2) Object.assign(TEXT[l], SITE2[l]);
 const SITE3 = {
-  pt: { hero2_t: "Um clássico dentro do FM-1 e do SMK-37.", hero2_s: "Firmware gratuito. Instale direto do navegador e volte ao original quando quiser.", hint: "Role" },
-  en: { hero2_t: "A classic, inside the FM-1 and the SMK-37.", hero2_s: "Free firmware. Install straight from the browser and go back to the original whenever you like.", hint: "Scroll" },
+  pt: { hero2_t: "Um clássico dentro do FM-1.", hero2_s: "Firmware gratuito. Instale direto do navegador e volte ao original quando quiser.", hint: "Role" },
+  en: { hero2_t: "A classic, inside the FM-1.", hero2_s: "Free firmware. Install straight from the browser and go back to the original whenever you like.", hint: "Scroll" },
 };
 for (const l in SITE3) Object.assign(TEXT[l], SITE3[l]);
 const SITE4 = {
@@ -817,13 +784,6 @@ $("tipx").addEventListener("click", () => { $("tip").hidden = true; });
     pls.forEach((p) => { const s = j.samples[+p.el.dataset.i]; if (s) p.peaks = s.peaks; draw(p); });
   }).catch(() => { /* no waveform: the flat bars stay */ });
 })();
-/* "Try in browser": the two emulators, FM-1 and SMK-37 */
-$("trybtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("trymenu").hidden; $("trymenu").hidden = !open; $("trybtn").setAttribute("aria-expanded", String(open)); $("manmenu").hidden = true; $("manbtn").setAttribute("aria-expanded", "false"); });
-$("manbtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("manmenu").hidden; $("manmenu").hidden = !open; $("manbtn").setAttribute("aria-expanded", String(open)); $("trymenu").hidden = true; $("trybtn").setAttribute("aria-expanded", "false"); });
-document.addEventListener("click", (e) => { if (!e.target.closest(".trywrap")) { $("trymenu").hidden = true; $("trybtn").setAttribute("aria-expanded", "false"); $("manmenu").hidden = true; $("manbtn").setAttribute("aria-expanded", "false"); } });
-$("herotry").addEventListener("click", (e) => { e.stopPropagation(); const open = $("heromenu").hidden; $("heromenu").hidden = !open; $("herotry").setAttribute("aria-expanded", String(open)); });
-document.addEventListener("click", (e) => { if (!e.target.closest(".heroTry")) { $("heromenu").hidden = true; $("herotry").setAttribute("aria-expanded", "false"); } });
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("trymenu").hidden = true; $("trybtn").setAttribute("aria-expanded", "false"); $("manmenu").hidden = true; $("manbtn").setAttribute("aria-expanded", "false"); } });
 $("tip").addEventListener("click", (e) => { if (e.target.id === "tip") $("tip").hidden = true; });
 $("lang").addEventListener("click", () => {
   lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
@@ -831,7 +791,7 @@ $("lang").addEventListener("click", () => {
   applyLang();
 });
 applyLang();
-const sayK = (k, arg = "") => { lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg; if (k === "done") $("tip").hidden = false; document.body.classList.toggle("bad", ["error","denied","notfound","model","unknown","lost","noloader","noreturn","mismatch","badpkg","stopped","loadfail","nomidi"].includes(k)); };
+const sayK = (k, arg = "") => { lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg; if (k === "done") $("tip").hidden = false; document.body.classList.toggle("bad", ["error","denied","notfound","model","lost","noloader","noreturn","mismatch","badpkg","stopped","loadfail","nomidi"].includes(k)); };
 const say = (txt) => { lastKey = null; $("status").textContent = txt; };
 const log = (t) => { $("log").textContent += t + "\n"; };
 const PHASES = ["verify", "loader", "write", "reboot", "done"];
@@ -865,19 +825,19 @@ function writeBar(n) {
   }, 100);
 }
 function stopCrawl() { if (crawl) clearInterval(crawl); crawl = null; }
-/* the packages: the FM-1's and the SMK-37's (Pro, Elite, MKE-P37), each for exactly one model (fm1ota.js sameModel) */
+/* Firmware package for the FM-1. */
 const meta = /*META*/;
-const PKGS = meta.pkgs;                       /* [{product, label, file, version, pkg}] */
-const modelOf = (product) => hardwareModel(product.split("_")[0]);
-const images = {};                            /* product -> the logical image */
-let ready = false;
-document.querySelectorAll(".curver").forEach((e) => { e.textContent = meta.smkVersion && meta.smkVersion !== meta.version ? "FM-1 v" + meta.version + " · SMK-37 v" + meta.smkVersion : "v" + meta.version + " · FM-1 · SMK-37"; });
-document.querySelectorAll(".curver-b").forEach((e) => { e.textContent = ""; });
-for (const p of PKGS) {
-  const li = document.createElement("li"), a = document.createElement("a"), sp = document.createElement("span");
-  a.href = p.pkg; a.download = p.file; a.textContent = p.label + " · v" + p.version; sp.textContent = p.file;
-  li.append(a, sp); $("fwlist").appendChild(li);
-}
+const [pkgInfo] = meta.pkgs;
+let image, ready = false;
+document.querySelectorAll(".curver").forEach((e) => { e.textContent = "v" + meta.version + " · FM-1"; });
+document.querySelectorAll(".curver-b").forEach((e) => { e.textContent = "v" + meta.version; });
+const li = document.createElement("li"), download = document.createElement("a"), filename = document.createElement("span");
+download.href = pkgInfo.pkg;
+download.download = pkgInfo.file;
+download.textContent = pkgInfo.label + " · v" + pkgInfo.version;
+filename.textContent = pkgInfo.file;
+li.append(download, filename);
+$("fwlist").appendChild(li);
 
 let writing = false;
 let wake = null;
@@ -911,13 +871,11 @@ window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault
 (async () => {
   if (!navigator.requestMIDIAccess) { sayK("nomidi"); return; }
   try {
-    for (const p of PKGS) {
-      const r = await fetch(p.pkg);
-      if (!r.ok) throw new Error(`${p.file}: HTTP ${r.status}`);
-      const pkg = new Uint8Array(await r.arrayBuffer());
-      if (productOf(pkg) !== p.product) { sayK("badpkg"); return; }
-      images[p.product] = logicalImage(pkg);
-    }
+    const r = await fetch(pkgInfo.pkg);
+    if (!r.ok) throw new Error(`${pkgInfo.file}: HTTP ${r.status}`);
+    const pkg = new Uint8Array(await r.arrayBuffer());
+    if (hardwareModel(pkgInfo.product.split("_")[0]) !== "FM-1" || productOf(pkg) !== pkgInfo.product) { sayK("badpkg"); return; }
+    image = logicalImage(pkg);
     ready = true;
     say(t("ready"));
     $("go").disabled = false;
@@ -934,7 +892,7 @@ function showDetected(label, ota, pk) {
   box.append(t("det"), b, (ota ? t("det_ota") : "") + (pk ? t("det_fw") + "v" + pk.version : ""));
   box.hidden = false;
 }
-async function runInstall(portName, chosen) {
+async function runInstall(portName) {
   if (writing) return;
   if ($("portpick").open) $("portpick").close();
   lockInstaller(true);
@@ -956,18 +914,19 @@ async function runInstall(portName, chosen) {
       if (k === "reboot") { stopCrawl(); sayK("reboot"); setBar(100, "reboot"); }
       if (k === "done") { stopCrawl(); setBar(100, "done"); sayK("done"); }
     };
-    /* which device is it: its identity (the running firmware's, or the update loader's) */
-    const dev = await up.find(() => true);
-    if (!dev && !portName) { sayK("notfound"); offerPorts(midi); lockInstaller(false); return; }
-    const ota = !!dev && /^ota-/i.test(dev.id.model);
-    const model = dev ? hardwareModel(dev.id.model) : chosen;
-    if (dev) dev.link.close();
-    const pk = PKGS.find((p) => modelOf(p.product) === model);
-    if (!pk) { sayK("unknown", dev ? dev.id.text : String(model)); lockInstaller(false); return; }
-    showDetected(dev ? model : chosen, ota, pk);
-    const image = images[pk.product];
-    if (ota) sayK((await up.resume(image, step, pk.product)) ? "done" : "stopped");
-    else await up.install(image, pk.product, step);
+    /* Verify the hardware identity before using either update path. */
+    const dev = await up.find((id) => hardwareModel(id.model) === "FM-1");
+    if (!dev) {
+      sayK("notfound");
+      if (!portName) offerPorts(midi);
+      lockInstaller(false);
+      return;
+    }
+    const ota = /^ota-/i.test(dev.id.model);
+    dev.link.close();
+    showDetected("FM-1", ota, pkgInfo);
+    if (ota) sayK((await up.resume(image, step, pkgInfo.product)) ? "done" : "stopped");
+    else await up.install(image, pkgInfo.product, step);
   } catch (e) {
     if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.detail || "");
     else sayK("error", e && e.message);
@@ -976,8 +935,7 @@ async function runInstall(portName, chosen) {
   }
   lockInstaller(false);
 }
-// not found by name (another custom firmware may name its USB device differently): the player picks the MIDI port and
-// the device
+// A player can select the port explicitly when the current firmware uses a different USB name.
 function offerPorts(midi) {
   const names = [...new Set([...midi.inputs.values()].filter((i) => i.state !== "disconnected").map((i) => i.name).filter(Boolean))];
   const sel = $("portsel");
@@ -987,18 +945,16 @@ function offerPorts(midi) {
   if (names.length && $("portpick").showModal) $("portpick").showModal();
 }
 $("portgo").addEventListener("click", () => {
-  const n = $("portsel").value, d = (document.querySelector('#devsel input:checked') || {}).value || "FM-1";
+  const n = $("portsel").value;
   $("portpick").close();
-  if (n) runInstall(n, d);
+  if (n) runInstall(n);
 });
 $("portno").addEventListener("click", () => $("portpick").close());
-$("go").addEventListener("click", () => runInstall(null, null));
+$("go").addEventListener("click", () => runInstall());
 
 
 $("fm-body").src = IMG.fm1;
-$("smk-body").src = IMG.smk37;
 $("fm-screen").src = IMG.splash;
-$("smk-screen").src = IMG.splash;
 </script>
 <div class="tipbg" id="tip" hidden><div class="tipbox" role="dialog" aria-modal="true" aria-labelledby="tipt">
   <h3 id="tipt" data-t="tip_t"></h3><p data-t="tip_b"></p>

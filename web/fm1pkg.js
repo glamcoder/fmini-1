@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 //
-// FM-1 (and SMK-37 Pro) .fwsc packages in the browser: the package identity and the image the
+// FM-1 .fwsc packages in the browser: the package identity and the image the
 // device reads during an update.
 
 const BLOCKS = 20, BLK = 0x30, KEEP = 0x2F, MAX_BLOCKS = 64;
@@ -208,7 +208,7 @@ export class Package {
   }
 }
 
-// the package identity ("FM-1_904", "SMK-37 Pro_016"): one marker byte after each of the first 20 blocks
+// the package identity: one marker byte after each of the first 20 blocks
 export function productOf(fwsc) {
   if (fwsc.length < BLOCKS * BLK) throw new Error("not an FM-1 package (too short)");
   let s = "";
@@ -219,7 +219,7 @@ export function productOf(fwsc) {
   return s;
 }
 
-// interleave blocks: 20, then more while the marker is the unused 0x7D (the stock SMK-37 Pro v016 has 36)
+// interleave blocks: 20, then more while the marker is the unused 0x7D
 export function blockCount(fwsc) {
   let n = BLOCKS;
   while (n < MAX_BLOCKS && (n + 1) * BLK <= fwsc.length && fwsc[n * BLK + KEEP] === 0x7D) n++;

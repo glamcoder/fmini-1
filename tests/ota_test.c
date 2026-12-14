@@ -11,28 +11,10 @@
 #include <string.h>
 #define __attribute__(x)   /* (the sources' .pool sections: no Mach-O section names) */
 
-#if BOARD_SMK37                          /* -DBOARD_SMK37=1: the SMK-37 Pro build of ota.c */
-#if T_MODEL == 1                         /* -DT_MODEL=1 / 2: the MODEL=elite / mke build */
-#define SMK_MODEL "SMK-37 Elite"
-#elif T_MODEL == 2
-#define SMK_MODEL "MKE-P37"
-#else
-#define SMK_MODEL "SMK-37 Pro"
-#endif
-#define FELUCCA_ID SMK_MODEL "_900"
-#define T_AREA 0xBB000u
-#define T_FL_LEN "0x9D000"               /* flash.bin: this board's [0, app area end) */
-#define T_FL_OTHER 0x93000u              /* the other board's (the FM-1's) */
-#define T_FL_OTHER_NAME "0x93000"
-#define T_PARM_ID "ota-" SMK_MODEL "_016"
-#else
 #define FELUCCA_ID "FM-1_900"
 #define T_AREA 0xE0000u
 #define T_PARM_ID "ota-FM-1_015"
 #define T_FL_LEN "0x93000"
-#define T_FL_OTHER 0x9D000u              /* an SMK-37 Pro package's */
-#define T_FL_OTHER_NAME "0x9D000"
-#endif
 #define T_AREA_HI (T_AREA + 0x5000u)
 #define FELUCCA_OTA_DRYRUN 0
 
@@ -153,8 +135,7 @@ static uint32_t ota_body_off(void)                  /* ota.bin data + 0x20 in th
     return 0;
 }
 
-/* rewrite flash.bin's size in the logical image's UFW entry list (the entries' and the header's CRCs too): a package
- * of the same chip whose app area is another board's size */
+/* Rewrite flash.bin's size in the UFW entry and update the entries' and header's CRCs. */
 static void set_fl_size(uint8_t *lg, uint32_t size)
 {
     uint8_t h[0x40 + 11 * 0x50];
@@ -252,14 +233,14 @@ int main(int argc, char **argv)
     bad += check("boot cleanup erases the area", ota_boot_cleanup() == 1 && area_erased());
     bad += check("second boot: nothing to do", ota_boot_cleanup() == 0);
 
-    /* 1.6.1: another board's package (flash.bin not this board's app area size): refused in step 1, nothing erased */
+    /* An unsupported flash.bin size is refused in step 1, before any erase. */
     {
         uint8_t keep[0x40 + 11 * 0x50];
         memcpy(keep, logical, sizeof keep);
         reset_dev();
-        set_fl_size(logical, T_FL_OTHER);
+        set_fl_size(logical, OTA_FL_LEN + 1u);
         rc = ota_session();
-        bad += check("another board's size (" T_FL_OTHER_NAME "): -15, no commit, no erase", rc == -15 && !committed && erases == 0 &&
+        bad += check("unsupported flash.bin size: -15, no commit, no erase", rc == -15 && !committed && erases == 0 &&
                      area_erased());
         memcpy(logical, keep, sizeof keep);
     }
