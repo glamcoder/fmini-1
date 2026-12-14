@@ -20,10 +20,10 @@ SMK_STEMS = (("fmini-1-pro-smk37", "SMK-37 Pro"), ("fmini-1-pro-smk37-elite", "S
 
 
 PRODUCTS = {
-    "FM-1": "Fmini1Pro-FM1_900",
-    "SMK-37 Pro": "Fmini1Pro-S37P_900",
-    "SMK-37 Elite": "Fmini1Pro-S37E_900",
-    "MKE-P37": "Fmini1Pro-P37_900",
+    "FM-1": "FM-1_900",
+    "SMK-37 Pro": "SMK-37 Pro_900",
+    "SMK-37 Elite": "SMK-37 Elite_900",
+    "MKE-P37": "MKE-P37_900",
 }
 
 def package(path, want, label, version):

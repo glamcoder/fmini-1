@@ -43,9 +43,9 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "Fmini1Pro-FM1_900"                # Pro app/package identity for the default board
+PRODUCT = "FM-1_900"                # hardware package identity for the default board
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
-BOARD_PREFIX = {"fm1": "Fmini1Pro-FM1", "smk37": "Fmini1Pro-S37P"}   # a distinct transport model for each board
+BOARD_PREFIX = {"fm1": "FM-1", "smk37": "SMK-37 Pro"}   # hardware model identity for each board
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}       # the FM-1 build gets no new flag (byte-identical)
 BOARD_STEM = {"fm1": "fmini-1-pro-fm1", "smk37": "fmini-1-pro-smk37"}   # package name: <stem>[-elite|-mke]-<version>.fwsc
 # smk37: the keyboard's model name (MODEL env or --model); one hardware, three names. pro adds no flag
@@ -399,7 +399,7 @@ def main():
     identity = BOARD_PREFIX[BOARD]
     if model != "pro":              # another model name: identity, loader and update record (fm1_cc.h SMK_MODEL)
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"', "-DFMINI_SMK_VARIANT=" + ("1" if model == "elite" else "2")]
-        identity = {"elite": "Fmini1Pro-S37E", "mke": "Fmini1Pro-P37"}[model]
+        identity = MODELS[model]
         stem += "-" + model
     PRODUCT = identity + "_900"
     core_h = (FW / "src" / "core.h").read_text()

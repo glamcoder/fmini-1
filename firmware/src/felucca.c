@@ -60,9 +60,9 @@
 #endif
 #ifndef FELUCCA_ID
 #if BOARD_SMK37
-#define FELUCCA_ID "Fmini1Pro-S37P_900"   /* package identity (build.py: the .fwsc marker string) */
+#define FELUCCA_ID "SMK-37 Pro_900"   /* package identity (build.py: the .fwsc marker string) */
 #else
-#define FELUCCA_ID "Fmini1Pro-FM1_900"    /* package identity (build.py: the .fwsc marker string) */
+#define FELUCCA_ID "FM-1_900"    /* package identity (build.py: the .fwsc marker string) */
 #endif
 #endif
 #ifndef FELUCCA_CPU2

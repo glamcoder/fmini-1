@@ -15,9 +15,9 @@
 #include "fm1_cc.h"                             /* BOARD_SMK37 */
 #ifndef FELUCCA_ID
 #if BOARD_SMK37
-#define FELUCCA_ID "ota-Fmini1Pro-S37P_900"
+#define FELUCCA_ID "ota-" SMK_MODEL "_900"
 #else
-#define FELUCCA_ID "ota-Fmini1Pro-FM1_900"
+#define FELUCCA_ID "ota-FM-1_900"
 #endif
 #endif
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")

@@ -57,7 +57,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
 `./build.sh --release 1.0.0` builds the FM-1 release under `build/release-1.0.0/`. The
-Pro transport identity is `Fmini1Pro-FM1_900`. The app and installer display `v1.0.0`.
+Hardware transport identity stays `FM-1_900` so existing FM-1 updaters work cleanly. The app and installer display `v1.0.0`.
 The release folder holds the package, application binary, checksums and licensing files.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `core.h` and `icons.c`):
@@ -83,7 +83,7 @@ Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `c
 `firmware/src/usb.c`.
 
 Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds Fmini-1 Pro for the
-M-Vave SMK-37 (beta): `-DBOARD_SMK37=1` for the app and the update loader, identity `Fmini1Pro-S37P_900`, the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH) and the
+M-Vave SMK-37 (beta): `-DBOARD_SMK37=1` for the app and the update loader, identity `SMK-37 Pro_900`, the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH) and the
 package `build/fmini-1-pro-smk37-<version>.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware under the SMK-37
 Elite's or the MKE-P37's model name (`build/fmini-1-pro-smk37-elite-<version>.fwsc`, `build/fmini-1-pro-smk37-mke-<version>.fwsc`),
 so the stock updater still takes that unit's factory package. Controls: [SMK37.md](SMK37.md). The intermediate files
