@@ -744,7 +744,7 @@ int main(int argc, char **argv)
             if (kb_chn[7] != N[i]) { printf("chord mode: button %u made %u notes\n", i, kb_chn[7]); return 1; }
             if (!cm_check_screen(dir, (int)i + 144, TITLE[i], NOTES[i]))
                 return 1;
-            if (i == 0u && (host_screen[174 * 240 + 72] != swap16(FA_CR) ||
+            if (i == 0u && (host_screen[174 * 240 + 72] != swap16(FA_RED) ||
                             host_screen[174 * 240 + 98] != swap16(FA_OR))) {
                 printf("chord mode: key strip root or third color\n"); return 1;
             }
