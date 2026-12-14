@@ -843,17 +843,18 @@ static void fa_cm_keys(uint32_t root, const uint8_t *notes, uint32_t n)
 {
     static const uint8_t WHITE_X[12] = {0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6};
     uint32_t pass, note, j;
+    cv_rect(15, 127, 16 * 13 + 1, 54, FA_RULE);
     for (pass = 0; pass < 2u; pass++)
         for (note = KB_FIRST_NOTE; note < KB_FIRST_NOTE + sizeof kb_note; note++) {
             uint32_t pc = note % 12u, black = (0x54Au >> pc) & 1u;
             uint32_t white = WHITE_X[pc] + 7u * (note / 12u - KB_FIRST_NOTE / 12u) - WHITE_X[KB_FIRST_NOTE % 12u];
             int32_t x = 16 + 13 * (int32_t)white;
-            uint16_t color = black ? FA_RGB(0x28, 0x23, 0x1E) : FA_RGB(0x60, 0x55, 0x48);
+            uint16_t color = black ? FA_CR : FA_SURFACE;
             if (black != pass)
                 continue;
             for (j = 0; j < n; j++)
                 if (notes[j] == note)
-                    color = pc == root % 12u ? FA_CR : FA_OR;
+                    color = pc == root % 12u ? FA_RED : FA_OR;
             cv_rect(black ? x - 4 : x, 128, black ? 8 : 12, black ? 33 : 52, color);
         }
 }

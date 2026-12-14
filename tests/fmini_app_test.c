@@ -705,7 +705,7 @@ int main(int argc, char **argv)
             for (k = 0; k < sizeof KEY; k++) {
                 key_down(KEY[k]);
                 fa_draw();
-                if (host_screen[PIXEL[k]] != swap16(FA_CR)) {
+                if (host_screen[PIXEL[k]] != swap16(FA_RED)) {
                     printf("chord mode: wrong key strip position for key %u\n", KEY[k]); return 1;
                 }
                 key_up(KEY[k]);
@@ -737,7 +737,7 @@ int main(int argc, char **argv)
             if (kb_chn[7] != N[i]) { printf("chord mode: button %u made %u notes\n", i, kb_chn[7]); return 1; }
             if (!cm_check_screen(dir, (int)i + 144, TITLE[i], NOTES[i]))
                 return 1;
-            if (i == 0u && (host_screen[174 * 240 + 72] != swap16(FA_CR) ||
+            if (i == 0u && (host_screen[174 * 240 + 72] != swap16(FA_RED) ||
                             host_screen[174 * 240 + 98] != swap16(FA_OR))) {
                 printf("chord mode: key strip root or third color\n"); return 1;
             }
