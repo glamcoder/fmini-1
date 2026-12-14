@@ -1,16 +1,16 @@
 name: Bug report
-description: Something in FMini-1 doesn't work as it should (one bug per issue)
+description: Something in Fmini-1 Pro doesn't work as it should (one bug per issue)
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Issues are for reproducible bugs only. Suggestions, ideas or Questions go to [Discussions](https://github.com/ruppert/fmini-1/discussions).
+        Issues are for reproducible bugs only. Suggestions, ideas or Questions go to [Discussions](https://github.com/glamcoder/fmini-1-pro/discussions).
   - type: input
     id: version
     attributes:
-      label: Fmini-1 version
-      description: The version appears during boot (or GLOBAL->Version).
+      label: Fmini-1 Pro version
+      description: The version appears during boot and on GLOBAL > ABOUT.
       placeholder: "v0.0.0 - FM-1 or SMK-37?"
     validations:
       required: true

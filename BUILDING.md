@@ -1,12 +1,12 @@
-# Building Felucca
+# Building Fmini-1 Pro
 
 The build makes three files in `build/`:
 
 | File | What |
 | --- | --- |
-| `fmini-1-fm1-<version>.bin` | the firmware app |
+| `fmini-1-pro-fm1-<version>.bin` | the firmware app |
 | `loader/ota.bin` | the update loader |
-| `fmini-1-fm1-<version>.fwsc` | the installable package (app + loader) |
+| `fmini-1-pro-fm1-<version>.fwsc` | the installable package (app + loader) |
 
 ## Get the source
 
@@ -14,11 +14,11 @@ Five engines are in a git submodule (`firmware/engines/`, [Felucca-Engines](http
 MIT), so clone with `--recurse-submodules`:
 
 ```
-git clone --recurse-submodules https://github.com/hugelton/Felucca.git
+git clone --recurse-submodules https://github.com/glamcoder/fmini-1-pro.git
 ```
 
 In a clone made without it, run `git submodule update --init` once. GitHub's "Download ZIP" and the source archives
-it adds to a release leave `firmware/engines/` empty; each release also has `felucca-X.Y.Z-source.tar.gz`, the whole
+it adds to a release leave `firmware/engines/` empty; each release also has `fmini-1-pro-X.Y.Z-source.tar.gz`, the whole
 source with the submodule's files in it. The build stops with "firmware/engines is empty" when they are missing.
 
 ## Prerequisites (macOS)
@@ -56,11 +56,9 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 1.0` makes a release build: the package identity becomes `FM-1_910`
-and the version string `v1.0`; the package is `build/felucca-1.0.fwsc`, and
-`build/release-1.0/` holds what a release ships: the package, the app
-(`felucca-1.0-app.bin`), `SHA256SUMS`, the sample attribution, `LICENSE`, `LICENSING.md` and
-`LICENSES/` (the package contains Apache-2.0 SDK files, so the licence texts travel with it).
+`./build.sh --release 1.0.0` builds the FM-1 release under `build/release-1.0.0/`. The
+Hardware transport identity stays `FM-1_900` so existing FM-1 updaters work cleanly. The app and installer display `v1.0.0`.
+The release folder holds the package, application binary, checksums and licensing files.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `core.h` and `icons.c`):
 
@@ -84,11 +82,10 @@ Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `c
 `FELUCCA_USB_LAYOUT` (`0` to `3`, default `0`) picks other USB descriptor layouts for testing; see
 `firmware/src/usb.c`.
 
-Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds FMini-1 for the
-M-Vave SMK-37 (beta): `-DBOARD_SMK37=1` for the app and the update loader, identity `SMK-37 Pro_900` (release
-`SMK-37 Pro_9XY`), the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH) and the
-package `build/fmini-1-smk37-<version>.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware under the SMK-37
-Elite's or the MKE-P37's model name (`build/fmini-1-smk37-elite-<version>.fwsc`, `build/fmini-1-smk37-mke-<version>.fwsc`),
+Target board: `BOARD=smk37 ./build.sh` (or `./build.sh --board smk37`) builds Fmini-1 Pro for the
+M-Vave SMK-37 (beta): `-DBOARD_SMK37=1` for the app and the update loader, identity `SMK-37 Pro_900`, the SMK flash layout (PRCT 0x9D000, the stock region table with USRTRIM / USRFLASH) and the
+package `build/fmini-1-pro-smk37-<version>.fwsc`. `MODEL=elite` or `MODEL=mke` builds the same firmware under the SMK-37
+Elite's or the MKE-P37's model name (`build/fmini-1-pro-smk37-elite-<version>.fwsc`, `build/fmini-1-pro-smk37-mke-<version>.fwsc`),
 so the stock updater still takes that unit's factory package. Controls: [SMK37.md](SMK37.md). The intermediate files
 (`build/loader/ota.bin`, `build/felucca.dis`, `build/gen`) are shared: build the FM-1 again before `tests/run_tests.sh`.
 The default stays the FM-1, byte for byte.
@@ -107,7 +104,7 @@ keeps the flash's storage sectors (projects, user presets, settings) in the brow
 MIDI out, the editor, updates), TRS MIDI and the user sample slots. A build of it is on the site:
 <https://hugelton.github.io/Felucca/webapp/try/>.
 
-FMini-1's browser build (`docs/emu/`, linked from the site; firmware = `FELUCCA_FMINI_ONLY`) needs no Emscripten:
+Fmini-1 Pro's browser build (`docs/emu/`, linked from the site; firmware = `FELUCCA_FMINI_ONLY`) needs no Emscripten:
 `WASI_SDK=/path/to/wasi-sdk web/emu/build_wasi.sh` compiles the same `felucca_web.c` with wasi-sdk
 (`web/emu/wasi_shim/` stubs the few POSIX headers) into an import-free reactor module.
 
@@ -143,7 +140,7 @@ Use the web installer in Chrome or Edge:
 From the command line (needs `pip3 install mido python-rtmidi`):
 
 ```
-python3 tools/fm1_install.py build/fmini-1-fm1-<version>.fwsc
+python3 tools/fm1_install.py build/fmini-1-pro-fm1-<version>.fwsc
 python3 tools/fm1_install.py --info          # identity of the connected FM-1
 ```
 
@@ -151,10 +148,14 @@ Or, to install your own build from the web installer, make a local copy of the s
 (Web MIDI needs a secure context):
 
 ```
-python3 web/make_site.py build/fmini-1-fm1-<version>.fwsc dev /tmp/fmini-1-fm1-site
-cd /tmp/fmini-1-fm1-site && python3 -m http.server 8000
-# open http://localhost:8000/webapp/installer/
+sh web/stage_pro_site.sh /tmp/fmini-1-pro-site
+python3 -m http.server 8000 --directory /tmp/fmini-1-pro-site
+# open http://localhost:8000/
 ```
 
 Installing firmware is at your own risk. If an install fails and the FM-1 no longer
 starts, recovery needs [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter).
+
+The Pro staging command expects the FM-1, SMK-37 Pro, Elite and MKE-P37 packages, and both browser emulator builds. Regenerate the Lunar Console art and support code with `python3 tools/gen_lunar_art.py` (Pillow and qrcode), then run `python3 tools/gen_splash.py`.
+
+Before redirecting the old domain, serve `web/emulator_saves.html` at `/emulator-saves/` there so users can export their local data. The same path on the Pro website imports those files. DNS and redirects alone cannot move browser storage.

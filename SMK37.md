@@ -1,15 +1,15 @@
-# FMini-1 on the M-Vave SMK-37
+# Fmini-1 Pro on the M-Vave SMK-37
 
-FMini-1 also builds for the M-Vave SMK-37, a 37-key controller with the same chip as the FM-1. The FM-1 build is
+Fmini-1 Pro also builds for the M-Vave SMK-37, a 37-key controller with the same chip as the FM-1. The FM-1 build is
 unchanged; everything for the SMK-37 is behind `BOARD_SMK37`. The board layer comes from the
 [fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37) kit (genkigenki/Felucca, branch `smk37`). The decisions
 behind the mapping are in [smk37-port.yaml](smk37-port.yaml).
 
 ## Supported models
 
-- **SMK-37 Pro**: the default build, `fmini-1-smk37-<version>.fwsc` (identity `SMK-37 Pro_900`). Also the Starrykey 37 Play.
-- **SMK-37 Elite**: `fmini-1-smk37-elite-<version>.fwsc` (identity `SMK-37 Elite_900`).
-- **MKE-P37**: `fmini-1-smk37-mke-<version>.fwsc` (identity `MKE-P37_900`).
+- **SMK-37 Pro**: the default build, `fmini-1-pro-smk37-<version>.fwsc` (identity `SMK-37 Pro_900`). Also the Starrykey 37 Play.
+- **SMK-37 Elite**: `fmini-1-pro-smk37-elite-<version>.fwsc` (identity `SMK-37 Elite_900`).
+- **MKE-P37**: `fmini-1-pro-smk37-mke-<version>.fwsc` (identity `MKE-P37_900`).
 
 They are the same hardware. Each package carries its model's name, so the manufacturer's updater still takes that
 unit's own stock package later: install the package for your model. The installers take a package only for exactly
@@ -17,7 +17,7 @@ the connected model.
 
 ## Controls
 
-| SMK-37 | FMini-1 |
+| SMK-37 | Fmini-1 Pro |
 | --- | --- |
 | Keys F3..G5 (the middle 27) | the FM-1's 27 keys, with velocity |
 | Keys C3..E3 and G#5..C6 (the outer 10) | more notes, one each, with velocity |
@@ -63,7 +63,7 @@ What MIDI OUT sends (USB and / or TRS, as MIDI OUT says):
 - the 37 keys: their notes with velocity, on MIDI OUT CH, with the octave (OCTAVE- / OCTAVE+);
 - the 16 pads: notes 36..43 (the bottom row) and 44..51 (the top row) on channel 10, with velocity and note-off; they
   still pick presets;
-- K1..K8: CC 102..109 on MIDI OUT CH, whatever they do in FMini-1 (each encoder keeps a value 0..127 from 64; K1 is
+- K1..K8: CC 102..109 on MIDI OUT CH, whatever they do in Fmini-1 Pro (each encoder keeps a value 0..127 from 64; K1 is
   the MASTER's 0..127);
 - faders 1..4: CC 110..113 on MIDI OUT CH, whatever bank they are in;
 - the pitch wheel (pitch bend) and the mod wheel (CC1).
@@ -76,9 +76,9 @@ jack is said to be type A; if a synth does not answer, try a type B adapter.
 See [BUILDING.md](BUILDING.md) for the toolchain.
 
 ```sh
-BOARD=smk37 ./build.sh                 # build/fmini-1-smk37-<version>.fwsc (SMK-37 Pro)
-BOARD=smk37 MODEL=elite ./build.sh     # build/fmini-1-smk37-elite-<version>.fwsc
-BOARD=smk37 MODEL=mke ./build.sh       # build/fmini-1-smk37-mke-<version>.fwsc
+BOARD=smk37 ./build.sh                 # build/fmini-1-pro-smk37-<version>.fwsc (SMK-37 Pro)
+BOARD=smk37 MODEL=elite ./build.sh     # build/fmini-1-pro-smk37-elite-<version>.fwsc
+BOARD=smk37 MODEL=mke ./build.sh       # build/fmini-1-pro-smk37-mke-<version>.fwsc
 ./build.sh                             # the FM-1 build again before tests/run_tests.sh (the tests use its files)
 ```
 
@@ -89,7 +89,7 @@ manufacturer's package for your model and its updater ready. Then connect the ke
 package for your model:
 
 ```sh
-python3 tools/fm1_install.py build/fmini-1-smk37-<version>.fwsc
+python3 tools/fm1_install.py build/fmini-1-pro-smk37-<version>.fwsc
 ```
 
 `fm1_install.py` needs `mido` and `python-rtmidi` (`pip3 install mido python-rtmidi`). It checks that the package is
@@ -103,9 +103,9 @@ because the installed package keeps the keyboard's model name.
 ## Safety
 
 - The first start clears the stock firmware's settings, and any other firmware's data, in the shared data area
-  (FMini-1's store is tagged `SMK37DATAFMINI`).
-- FMini-1's 200 preset slots live in the user sample area (0xC2000..0xDBFFF). The stock firmware's key, knob and
-  fader mapping there is kept until FMini-1 first writes a preset; the stock marker is released before that, so the
+  (Fmini-1 Pro's store is tagged `SMK37DATAFMINI`).
+- Fmini-1 Pro's 200 preset slots live in the user sample area (0xC2000..0xDBFFF). The stock firmware's key, knob and
+  fader mapping there is kept until Fmini-1 Pro first writes a preset; the stock marker is released before that, so the
   stock firmware rebuilds its factory mapping after a return to stock.
 - The firmware never writes the keyboard's calibration, Bluetooth pairing or key areas; the flash map refuses them at
   compile time and again in the flash driver.

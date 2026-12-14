@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * FMini-1 manual: the language (PT / EN, the same choice as the site and the emulator: localStorage "fmini-lang") */
+ * Fmini-1 Pro manual: the language (PT / EN, the same choice as the site and the emulator: localStorage "fmini-lang") */
 (function () {
   var root = document.documentElement;
   function read() { try { var v = localStorage.getItem("fmini-lang"); if (v === "pt" || v === "en") return v; } catch (e) { /* no storage */ } return null; }

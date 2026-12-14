@@ -83,7 +83,7 @@ with sync_playwright() as pw:
 
     pg.click("#connect")
     pg.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("Connect: handshake, descriptors, names; status shows connected", "FMini-1" in pg.inner_text("#stxt") and not errs)
+    check("Connect: handshake, descriptors, names; status shows connected", "Fmini-1 Pro" in pg.inner_text("#stxt") and not errs)
     check("INFO told the page the patch commands exist", pg.evaluate("__fmini.S.canPatch") is True)
     check("the preset list has the 200 slots (all factory patches)", pg.evaluate("document.querySelectorAll('#preset option').length") >= 200)
     nm = pg.evaluate("__fmini.S.names")
@@ -145,6 +145,22 @@ with sync_playwright() as pw:
 
     # patch bytes: OSC > OSC 1 WAVE = PLS N, MOD OSC switch, GLIDE
     pg.click("#tabs button:has-text('OSC')")
+    check("Lunar Console: the connected panel and unselected wave choices use light surfaces", pg.evaluate("""() => {
+        const panel = getComputedStyle(document.querySelector("main.panel"));
+        const inactive = document.querySelector('.seg button[aria-pressed="false"]');
+        if (!inactive) return false;
+        const button = getComputedStyle(inactive);
+        const luminance = (color) => color.match(/[0-9]+/g).slice(0, 3).map((part) => {
+            const c = Number(part) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+        const label = getComputedStyle(document.querySelector(".knob .lb"));
+        const contrast = (background, foreground) =>
+            (luminance(background) + 0.05) / (luminance(foreground) + 0.05);
+        return panel.backgroundImage === "none"
+            && contrast(panel.backgroundColor, label.color) >= 4.5
+            && contrast(button.backgroundColor, button.color) >= 4.5;
+    }"""))
     pg.locator(".seg", has_text="OSC 1 WAVE").locator("button", has_text="PLS N").click()
     pg.wait_for_timeout(300)
     g = fa(82, [0, 0])
@@ -371,7 +387,7 @@ with sync_playwright() as pw:
     labels = pg2.evaluate("[...document.querySelectorAll('#port option')].map((o) => o.textContent)")
     check("two devices named FM-1 Midi, the first silent: Connect goes on to FM-1 Midi (2), and the list shows it",
           labels == ["FM-1 Midi", "FM-1 Midi (2)"] and pg2.is_visible("#port") and pg2.input_value("#port") == "FM-1 Midi (2)")
-    check("  .. the second one connects through its own output", "FMini-1" in pg2.inner_text("#stxt") and pg2.evaluate("__fmini.S.names.length") == 200 and not errs2)
+    check("  .. the second one connects through its own output", "Fmini-1 Pro" in pg2.inner_text("#stxt") and pg2.evaluate("__fmini.S.names.length") == 200 and not errs2)
     pg2.click("#connect")                                               # disconnect
     pg2.wait_for_function("document.body.classList.contains('off')", timeout=5000)
     pg2.select_option("#port", "FM-1 Midi")                             # picked by hand: that port alone
@@ -381,7 +397,7 @@ with sync_playwright() as pw:
     pg2.select_option("#port", "FM-1 Midi (2)")
     pg2.click("#connect")
     pg2.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
-    check("  .. and picking FM-1 Midi (2) connects again", "FMini-1" in pg2.inner_text("#stxt"))
+    check("  .. and picking FM-1 Midi (2) connects again", "Fmini-1 Pro" in pg2.inner_text("#stxt"))
     if errs2: print(errs2)
     pg2.close()
 
@@ -394,6 +410,22 @@ with sync_playwright() as pw:
     pg3.wait_for_function("!document.body.classList.contains('off')", timeout=15000)
     check("a port named SMK-37 connects, and the status line says SMK-37", "SMK-37" in pg3.inner_text("#stxt"))
     check("  .. and the panel's question names its keys: K4 and BT (not SAVE)", "BT" in pg3.evaluate("__fmini.waitText()") and "SAVE" not in pg3.evaluate("__fmini.waitText()"))
+    # A legacy release may have a numerically higher version than Pro 1.0.0.
+    def legacy_tx(data):
+        result = on_tx(data)
+        if data[4] == 1 and result and result[-15:-12] == [0x4A, 1, 1]:
+            del result[-15:-12]
+            result[-10:-7] = [2, 6, 11]
+        return result
+
+    legacy = br.new_page(locale="en-US")
+    legacy.expose_function("__tx", legacy_tx)
+    legacy.add_init_script(MOCK)
+    legacy.goto((ROOT / "web" / "editor_fmini.html").as_uri())
+    legacy.click("#connect")
+    legacy.wait_for_selector("#fwpop", timeout=15000)
+    check("legacy 2.6.11 offers the Pro migration message", "original FMini-1" in legacy.inner_text("#fwpop"))
+
     br.close()
 
 proc.stdin.close(); proc.wait(timeout=5)

@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
-     FMini-1 on the M-Vave SMK-37, in the browser. The panel (its drawing, layout and gestures) is the SMK-37 simulator of
+     Fmini-1 Pro on the M-Vave SMK-37, in the browser. The panel (its drawing, layout and gestures) is the SMK-37 simulator of
      Felucca SMK by Chance Roth (https://github.com/ChanceTheMaker/felucca-smk, web/smk-simulator.js, smk-studio.css,
-     panel-glide.js, keyboard-glide.js; GPL-3.0), restyled for the FMini-1 site; what runs behind it is FMini-1's own
+     panel-glide.js, keyboard-glide.js; GPL-3.0), restyled for the Fmini-1 Pro site; what runs behind it is Fmini-1 Pro's own
      firmware built for the SMK-37 (web/emu/felucca_web.c with BOARD_SMK37). The FM-1 page (../index.html) is the pattern
      for the start, the silent boot and the saved flash. -->
 <html lang="en">
@@ -10,12 +10,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>FMini-1 for SMK-37 — in your browser</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ff7a1a%22/%3E%3Crect x=%224%22 y=%224%22 width=%228%22 height=%228%22 fill=%22%230d0c10%22/%3E%3C/svg%3E">
-<meta name="description" content="FMini-1, the Minimoog emulation firmware, on the M-Vave SMK-37, running in your browser: the same code the keyboard runs.">
+<link rel="icon" href="../../favicon.png">
+<title>Fmini-1 Pro for SMK-37 — in your browser</title>
+<meta name="description" content="Fmini-1 Pro, the Minimoog emulation firmware, on the M-Vave SMK-37, running in your browser: the same code the keyboard runs.">
 <style>
-:root { --bg: #0d0c10; --surface: #15131a; --surface2: #1c1922; --line: #2a2631; --fg: #f4f0ea; --dim: #a29cab; --mute: #6f6a78;
-        --or: #ff7a1a; --or2: #ff9a4d; --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+:root { --bg: #ebe8dd; --surface: #f6f3eb; --surface2: #dfdccf; --line: #777569; --fg: #222522; --dim: #474b43; --mute: #57594e;
+        --or: #3659c9; --or2: #2547ad; --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
         --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { background: var(--bg); }
@@ -23,7 +23,7 @@ body { margin: 0; color: var(--fg); font: 14px/1.6 var(--sans); -webkit-font-smo
 a { color: var(--or2); }
 button { font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
-header.nav { position: sticky; top: 0; z-index: 30; background: rgba(13,12,16,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+header.nav { position: sticky; top: 0; z-index: 30; background: rgba(235,232,221,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 header.nav .wrap { display: flex; align-items: center; gap: 14px; height: 56px; max-width: 1240px; margin: 0 auto; padding: 0 20px; }
 .brand { font-weight: 900; font-style: italic; letter-spacing: -.04em; font-size: 22px; color: var(--fg); text-decoration: none; }
 .brand i { color: var(--or); }
@@ -31,10 +31,10 @@ header.nav .wrap { display: flex; align-items: center; gap: 14px; height: 56px; 
 header.nav nav { display: flex; gap: 6px; margin-left: auto; }
 header.nav nav a { color: var(--dim); text-decoration: none; font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); }
 header.nav nav a:hover { color: var(--fg); border-color: var(--mute); }
-header.nav nav a.keep { color: #1a0e05; background: var(--or); border-color: var(--or); }
+header.nav nav a.keep { color: #fff; background: var(--or); border-color: var(--or); }
 header.nav nav a.keep:hover { background: var(--or2); }
 header.nav nav a.donate { color: var(--or2); border-color: var(--or); }
-header.nav nav a.donate:hover { background: #2a1a0e; color: var(--or2); }
+header.nav nav a.donate:hover { background: #dfdccf; color: var(--or2); }
 @media (max-width: 560px) { header.nav nav a:not(.keep):not(.donate) { display: none; } .brand small { display: none; } }
 main { max-width: 1240px; margin: 0 auto; padding: 8px 20px 32px; }
 
@@ -117,7 +117,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 8px 20px 32px; }
 .smk-simulator-shell :is(button,input):focus-visible { outline:2px solid var(--or); outline-offset:3px; }
 @media(max-width:1050px) { .sim-top { gap:12px; } .smk-simulator-shell { padding:20px 14px; } .sim-encoder small { display:none; } .sim-pads { gap:6px; padding:8px; } .sim-piano { height:150px; } }
 @media(max-width:700px) { #smk { overflow:auto; } .smk-simulator-shell { min-width:660px; } .sim-toolbar { position:sticky; left:0; } }
-.start { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:12px; background:rgba(13,12,16,.55); border-radius:22px 22px 15px 15px; }
+.start { position:absolute; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:12px; background:rgba(235,232,221,.55); border-radius:22px 22px 15px 15px; }
 .start button { font:800 17px/1 var(--sans); padding:14px 28px; background:var(--or); color:#1a0e05; border:0; border-radius:12px; }
 .start button:disabled { opacity:.5; cursor:progress; }
 .start p { margin:0; max-width:32em; text-align:center; color:var(--fg); }
@@ -136,16 +136,20 @@ footer a { color:var(--dim); }
   header.nav nav a { white-space: nowrap; padding: 7px 8px; font-size: 12px; }
   .lang { padding: 8px 9px; }
 }
+
+.brand { font-style: normal; }
+.brand::before { content: ""; display: inline-block; width: 1.1em; height: .7em; margin-right: .38em; background: linear-gradient(to bottom, #3659c9 0 42%, transparent 42% 58%, #d84c38 58% 100%); clip-path: polygon(31% 0, 100% 0, 79% 43%, 65% 58%, 48% 100%, 0 100%, 20% 58%, 18% 44%); }
+:focus-visible { outline: 2px solid #3659c9; outline-offset: 3px; }
 </style>
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <a class="brand" href="../../"><i>FM</i>ini-<i>1</i><small>SMK-37</small></a>
-  <nav><a href="../" data-t="n_fm1">FM-1 emulator</a><a href="../../" class="keep" data-t="n_site">FMini-1 website</a><a href="https://ko-fi.com/openmentor" class="donate" target="_blank" rel="noopener" data-t="n_don">Support Us &#9749;</a></nav>
+  <a class="brand" href="../../">Fmini-1 Pro<small>SMK-37</small></a>
+  <nav><a href="../" data-t="n_fm1">FM-1 emulator</a><a href="../../" class="keep" data-t="n_site">Fmini-1 Pro website</a><a href="https://ko-fi.com/glamcoder" class="donate" target="_blank" rel="noopener" data-t="n_don">Support Us &#9749;</a></nav>
   <button class="lang" id="lang" type="button" aria-label="Language"></button>
 </div></header>
 <main>
-<section id="smk" aria-label="SMK-37 running FMini-1" data-ta="a_smk"></section>
+<section id="smk" aria-label="SMK-37 running Fmini-1 Pro" data-ta="a_smk"></section>
 <p class="keys">
   <span><kbd>A</kbd>–<kbd>;</kbd> <kbd>W</kbd>–<kbd>P</kbd> <span data-t="k_keys">keys</span></span>
   <span><kbd>Z</kbd> <kbd>X</kbd> OCTAVE</span>
@@ -154,16 +158,17 @@ footer a { color:var(--dim); }
 </p>
 <footer>
   <span class="version">@VERSION@</span><br>
-  <span data-t="f_by">FMini-1 by Guilherme Ruppert, a fork of Felucca by Leo Kuroshita, Hügelton Instruments</span> · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a><br>
-  <span data-t="f_panel1">The SMK-37 panel is the simulator of</span> <a href="https://github.com/ChanceTheMaker/felucca-smk">Felucca SMK</a> <span data-t="f_panel2">by Chance Roth (GPL-3.0), restyled; the firmware behind it is FMini-1's.</span><br>
-  <small data-t="f_tm2">M-VAVE, SMK-37 and FM-1 are trademarks of their respective owners. FMini-1 is not affiliated with or endorsed by them.</small>
+  <span data-t="f_by">Fmini-1 Pro by Georgiy Mogelashvili (@glamcoder), based on FMini-1 by Guilherme Ruppert and Felucca by Leo Kuroshita, Hügelton Instruments</span> · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a><br>
+  <span data-t="f_panel1">The SMK-37 panel is the simulator of</span> <a href="https://github.com/ChanceTheMaker/felucca-smk">Felucca SMK</a> <span data-t="f_panel2">by Chance Roth (GPL-3.0), restyled; the firmware behind it is Fmini-1 Pro's.</span><br>
+  <small data-t="f_tm2">M-VAVE, SMK-37 and FM-1 are trademarks of their respective owners. Fmini-1 Pro is not affiliated with or endorsed by them.</small>
+  <p><a href="../../emulator-saves/" data-t="saves">Move emulator saves</a></p>
 </footer>
 </main>
 <script>
 /* the language: PT / EN, the same choice as the site, the editor and the other emulator (localStorage "fmini-lang"; else the browser's) */
 const TXT = {
-  pt: { n_smk: "Emulador SMK-37", n_fm1: "Emulador FM-1", n_site: "Site do FMini-1", n_don: "Apoiar ☕", a_screen: "A tela", go_on: "Ligar", go_starting: "Ligando…", go_ok: "Ligado", nostart: "Não foi possível iniciar: ", nostart2: ". Um Chrome, Edge, Firefox ou Safari atual deve funcionar.", k_keys: "teclas", k_knobs: "Girar os knobs: arrastar, rolar ou setas", k_hold: "+clique segura um botão", k_midi: " MIDI CC 20–27 giram os knobs do painel", a_kmode: "Como o controlador envia os CC 20–26", m_abs: "absoluto", m_bin: "relativo 64±n", m_twos: "relativo, complemento de 2", m_sign: "relativo, bit de sinal", f_by: "FMini-1 por Guilherme Ruppert, um fork do Felucca de Leo Kuroshita, Hügelton Instruments", f_after: "versão para navegador baseada no", f_font: "fonte DotGothic16,", f_inst: "Instalar no FM-1", f_src: "Código-fonte", f_tm: "M-VAVE e FM-1 são marcas de seus respectivos donos. O FMini-1 não é afiliado nem endossado por eles.", a_smk: "SMK-37 rodando o FMini-1", k_knobs2: "Knobs: arrastar, rolar ou setas", k_fad: "Faders e rodas: arrastar", f_panel1: "O painel do SMK-37 é o simulador do", f_panel2: "de Chance Roth (GPL-3.0), com outro visual; o firmware por trás dele é o do FMini-1.", f_tm2: "M-VAVE, SMK-37 e FM-1 são marcas de seus respectivos donos. O FMini-1 não é afiliado nem endossado por eles.", t_full: "Tela cheia", t_finish: "Acabamento: " },
-  en: { n_smk: "SMK-37 emulator", n_fm1: "FM-1 emulator", n_site: "FMini-1 website", n_don: "Support Us ☕", a_screen: "The screen", go_on: "Switch on", go_starting: "Starting…", go_ok: "On", nostart: "Could not start: ", nostart2: ". A current Chrome, Edge, Firefox or Safari should work.", k_keys: "keys", k_knobs: "Turn the knobs: drag, scroll or arrow keys", k_hold: "-click holds a button", k_midi: " MIDI CC 20–27 turn the panel's knobs", a_kmode: "How the controller sends CC 20–26", m_abs: "absolute", m_bin: "relative 64±n", m_twos: "relative 2's complement", m_sign: "relative sign bit", f_by: "FMini-1 by Guilherme Ruppert, a fork of Felucca by Leo Kuroshita, Hügelton Instruments", f_after: "browser build after charlesvestal's", f_font: "DotGothic16 font,", f_inst: "Install on the FM-1", f_src: "Source", f_tm: "M-VAVE and FM-1 are trademarks of their respective owners. FMini-1 is not affiliated with or endorsed by them.", a_smk: "SMK-37 running FMini-1", k_knobs2: "Knobs: drag, scroll or arrow keys", k_fad: "Faders and wheels: drag", f_panel1: "The SMK-37 panel is the simulator of", f_panel2: "by Chance Roth (GPL-3.0), restyled; the firmware behind it is FMini-1's.", f_tm2: "M-VAVE, SMK-37 and FM-1 are trademarks of their respective owners. FMini-1 is not affiliated with or endorsed by them.", t_full: "Fullscreen", t_finish: "Finish: " },
+  pt: { saves: "Transferir dados do emulador", n_smk: "Emulador SMK-37", n_fm1: "Emulador FM-1", n_site: "Site do Fmini-1 Pro", n_don: "Apoiar ☕", a_screen: "A tela", go_on: "Ligar", go_starting: "Ligando…", go_ok: "Ligado", nostart: "Não foi possível iniciar: ", nostart2: ". Um Chrome, Edge, Firefox ou Safari atual deve funcionar.", k_keys: "teclas", k_knobs: "Girar os knobs: arrastar, rolar ou setas", k_hold: "+clique segura um botão", k_midi: " MIDI CC 20–27 giram os knobs do painel", a_kmode: "Como o controlador envia os CC 20–26", m_abs: "absoluto", m_bin: "relativo 64±n", m_twos: "relativo, complemento de 2", m_sign: "relativo, bit de sinal", f_by: "Fmini-1 Pro por Georgiy Mogelashvili (@glamcoder), baseado no FMini-1 de Guilherme Ruppert e no Felucca de Leo Kuroshita, Hügelton Instruments", f_after: "versão para navegador baseada no", f_font: "fonte DotGothic16,", f_inst: "Instalar no FM-1", f_src: "Código-fonte", f_tm: "M-VAVE e FM-1 são marcas de seus respectivos donos. O Fmini-1 Pro não é afiliado nem endossado por eles.", a_smk: "SMK-37 rodando o Fmini-1 Pro", k_knobs2: "Knobs: arrastar, rolar ou setas", k_fad: "Faders e rodas: arrastar", f_panel1: "O painel do SMK-37 é o simulador do", f_panel2: "de Chance Roth (GPL-3.0), com outro visual; o firmware por trás dele é o do Fmini-1 Pro.", f_tm2: "M-VAVE, SMK-37 e FM-1 são marcas de seus respectivos donos. O Fmini-1 Pro não é afiliado nem endossado por eles.", t_full: "Tela cheia", t_finish: "Acabamento: " },
+  en: { saves: "Move emulator saves", n_smk: "SMK-37 emulator", n_fm1: "FM-1 emulator", n_site: "Fmini-1 Pro website", n_don: "Support Us ☕", a_screen: "The screen", go_on: "Switch on", go_starting: "Starting…", go_ok: "On", nostart: "Could not start: ", nostart2: ". A current Chrome, Edge, Firefox or Safari should work.", k_keys: "keys", k_knobs: "Turn the knobs: drag, scroll or arrow keys", k_hold: "-click holds a button", k_midi: " MIDI CC 20–27 turn the panel's knobs", a_kmode: "How the controller sends CC 20–26", m_abs: "absolute", m_bin: "relative 64±n", m_twos: "relative 2's complement", m_sign: "relative sign bit", f_by: "Fmini-1 Pro by Georgiy Mogelashvili (@glamcoder), based on FMini-1 by Guilherme Ruppert and Felucca by Leo Kuroshita, Hügelton Instruments", f_after: "browser build after charlesvestal's", f_font: "DotGothic16 font,", f_inst: "Install on the FM-1", f_src: "Source", f_tm: "M-VAVE and FM-1 are trademarks of their respective owners. Fmini-1 Pro is not affiliated with or endorsed by them.", a_smk: "SMK-37 running Fmini-1 Pro", k_knobs2: "Knobs: drag, scroll or arrow keys", k_fad: "Faders and wheels: drag", f_panel1: "The SMK-37 panel is the simulator of", f_panel2: "by Chance Roth (GPL-3.0), restyled; the firmware behind it is Fmini-1 Pro's.", f_tm2: "M-VAVE, SMK-37 and FM-1 are trademarks of their respective owners. Fmini-1 Pro is not affiliated with or endorsed by them.", t_full: "Fullscreen", t_finish: "Finish: " },
 };
 let LANG = (() => { try { const v = localStorage.getItem("fmini-lang"); if (v === "pt" || v === "en") return v; } catch (_) { /* (no storage) */ } return /^pt/i.test(navigator.language || "") ? "pt" : "en"; })();
 window.tr = (k) => (TXT[LANG] && TXT[LANG][k] !== undefined ? TXT[LANG][k] : TXT.en[k] !== undefined ? TXT.en[k] : k);
@@ -193,7 +198,7 @@ const host = $("smk");
 
 // ------------------------------------------------------------------ the panel (after Felucca SMK's smk-simulator.js)
 const toolbar = el("div", "sim-toolbar"), title = el("strong");
-title.innerHTML = "SMK-37 · <i>FMini-1</i>";
+title.innerHTML = "SMK-37 · <i>Fmini-1 Pro</i>";
 const finishes = [["red", "Pro Red", "#b92832"], ["white", "Pro White", "#e8e7e0"], ["elite", "Elite", "linear-gradient(135deg,#687481 55%,#e76522 55%)"],
                   ["black", "Pro Black", "#16191b"], ["pink", "Pro Pink", "#e5a2b4"], ["charcoal", "Pro Charcoal", "#52575b"]];
 const picker = el("div", "sim-finish-picker"), finish = el("button", "sim-icon-button sim-finish-toggle"), menu = el("div", "sim-finish-menu");
@@ -429,7 +434,7 @@ function onNodeMessage(m, st) {
   if (m.type !== "frame") return;
   if (m.fb) drawScreen(m.fb);
   if (m.leds !== undefined) drawLights(m.leds, m.pads);
-  if (m.sectors && !saveFlash(m.sectors) && !st.warned) { st.warned = true; console.warn("FMini-1: this browser does not keep the saves."); }
+  if (m.sectors && !saveFlash(m.sectors) && !st.warned) { st.warned = true; console.warn("Fmini-1 Pro: this browser does not keep the saves."); }
 }
 function loadNode(n, wasm, st) {
   return new Promise((res, rej) => {

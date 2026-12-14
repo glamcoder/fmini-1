@@ -171,7 +171,7 @@ static int preferences(void)
     uint8_t a[4] = {0, 7, 0, 0};
     reset();
     uint32_t n = request(ED_INFO, a, 0);
-    uint32_t e = n - 17u;                                  /* (1.5.5: 4B 01 NCOND, 1.6: 45 01 5, FMini-1: 47 01 32 last, below) */
+    uint32_t e = n - 20u;                                  /* (1.5.5: 4B 01 NCOND, 1.6: 45 01 5, FMini-1: 47 01 32 last, below) */
     bad += check("INFO explicitly tags display capabilities after SONG without changing command 33",
         ED_SONG == 33 && ED_UI_STATE == 34 && ED_FAV_SET == 38 &&
         host_wire[e - 47] == CHAIN_ROWS && host_wire[e - 46] == 0x55 &&
@@ -192,9 +192,11 @@ static int preferences(void)
         host_wire[e - 7] == 0x56 && host_wire[e - 6] == 1 && host_wire[e - 5] == 32 &&   /* 1.4.1: FM6 voice bank */
         host_wire[e - 4] == 0x43 && host_wire[e - 3] == 1 && host_wire[e - 2] == ML_N);   /* 1.5: MIDI LEARN */
     bad += check("INFO 1.5.5: 4B 01 11, a step's condition after its nudge",
-        host_wire[n - 18] == 0x4B && host_wire[n - 17] == 1 && host_wire[n - 16] == NCOND);
+        host_wire[n - 21] == 0x4B && host_wire[n - 20] == 1 && host_wire[n - 19] == NCOND);
     bad += check("INFO 1.6: 45 01 5, CUSTOM's colours",
-        host_wire[n - 15] == 0x45 && host_wire[n - 14] == 1 && host_wire[n - 13] == 5);
+        host_wire[n - 18] == 0x45 && host_wire[n - 17] == 1 && host_wire[n - 16] == 5);
+    bad += check("INFO identifies Fmini-1 Pro before the legacy version and patch tail",
+        host_wire[n - 15] == 0x4A && host_wire[n - 14] == 1 && host_wire[n - 13] == 1);
     bad += check("INFO FMini-1: 47 01 32 (the FMINI patch's size), then 48 01 01 (octave, cmd 84), last",
         host_wire[n - 7] == 0x47 && host_wire[n - 6] == 1 && host_wire[n - 5] == FG_SIZE &&
         host_wire[n - 4] == 0x48 && host_wire[n - 3] == 1 && host_wire[n - 2] == 1);

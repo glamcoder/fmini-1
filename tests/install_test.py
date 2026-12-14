@@ -6,7 +6,7 @@ The fake device is the one in web/test_web.mjs: identity on the handshake,
 then "device asks, host answers" reads of the logical image. Run from the repo root:
   python3 tests/install_test.py
 Also checks logical_image/product_of against web/fm1pkg.js (needs node and
-build/fmini-1-fm1-<version>.fwsc, skipped otherwise), and (BOARD_SMK37) the SMK-37 Pro identities and port names and the
+build/fmini-1-pro-fm1-<version>.fwsc, skipped otherwise), and (BOARD_SMK37) the SMK-37 Pro identities and port names and the
 20 / 36 block deinterleave (the stock SMK-37 Pro V016 from a directory named by SMK_STOCK_DIR, skipped when unset)."""
 import io
 import queue
@@ -297,9 +297,9 @@ def errors():
 
 
 def against_js():
-    clean = next(iter(sorted((ROOT / "build").glob("fmini-1-fm1-*.fwsc"))), ROOT / "build/none.fwsc")
+    clean = next(iter(sorted((ROOT / "build").glob("fmini-1-pro-fm1-*.fwsc"))), ROOT / "build/none.fwsc")
     if not shutil.which("node") or not clean.exists():
-        print("logical image vs fm1pkg.js: skipped (needs node and build/fmini-1-fm1-*.fwsc)")
+        print("logical image vs fm1pkg.js: skipped (needs node and build/fmini-1-pro-fm1-*.fwsc)")
         return
     js = ("import { logicalImage, productOf } from %r; import { readFileSync } from 'node:fs';"
           "const p = readFileSync(process.argv[1]); process.stderr.write(productOf(p));"
@@ -322,6 +322,11 @@ def official():
     rc, out, err = cli([str(v15), "--yes"], dev)
     ok(rc == 0 and dev.bad == 0 and "FM-1_015" in out and dev.identity == "FM-1_015",
        "official V15 (FM-1.fwsc) from Felucca: installed without --force, back as FM-1_015")
+    pro = FakeFM1(I.logical_image(raw), identity="Fmini1Pro-FM1_900", name="Fmini-1 Pro (FM-1)",
+                  after_write="FM-1_015", loader=("ota-FM-1_015", "FM-1 Update"))
+    rc, out, err = cli([str(v15), "--yes"], pro)
+    ok(rc == 0 and pro.bad == 0 and pro.upgrades == 2 and pro.identity == "FM-1_015",
+       "official V15: Pro app uses the stock loader and returns to FM-1_015")
     bad = bytearray(raw)
     bad[-1] ^= 1
     dev = FakeFM1(I.logical_image(bytes(bad)), identity="FM-1_900", name="Felucca")
@@ -394,6 +399,25 @@ ok(I.same_model("SMK-37 Pro_016", "SMK-37 Pro_900") and I.same_model("ota-SMK-37
    "models: a package only for exactly its own model (Pro, Elite, MKE-P37, FM-1)")
 ok(all(I.PORT_RE.search(n) for n in ("SMK-37 Elite", "MKE-P37", "STARRYKEY-37 PLAY", "Felucca", "Felucca Update")),
    "port names: every SMK model and Felucca probed")
+
+ok(I.same_model("FM-1_015", "Fmini1Pro-FM1_900")
+   and I.same_model("ota-Fmini1Pro-S37E_900", "SMK-37 Elite_016")
+   and not I.same_model("ota-Fmini1Pro-S37E_900", "SMK-37 Pro_016")
+   and not I.same_model("Fmini1Pro-P37_900", "UNKNOWN_900"),
+   "Pro OTA aliases preserve the exact hardware model")
+
+for legacy, pro in [
+        ("FM-1_015", "Fmini1Pro-FM1_900"),
+        ("SMK-37 Pro_016", "Fmini1Pro-S37P_900"),
+        ("SMK-37 Elite_016", "Fmini1Pro-S37E_900"),
+        ("MKE-P37_016", "Fmini1Pro-P37_900")]:
+    raw = package(pro)
+    device = FakeFM1(I.logical_image(raw), identity=legacy, name=legacy.split("_", 1)[0],
+                     after_write=pro, loader=("ota-" + pro, "Fmini-1 Pro Update"))
+    rc, out, err = cli([pkgfile(pro + ".fwsc", raw), "--yes"], device)
+    ok(rc == 0 and device.bad == 0 and device.upgrades == 2 and pro in out,
+       f"Pro install: {legacy} -> Pro loader -> {pro}")
+
 against_js()
 official()
 shutil.rmtree(TMP, ignore_errors=True)

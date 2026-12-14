@@ -1,7 +1,10 @@
 
-# Felucca licensing
+# Fmini-1 Pro licensing
 
-Felucca is free software, licensed under the GNU General Public License, version 3 only
+Georgiy Mogelashvili (@glamcoder) modified FMini-1 for Fmini-1 Pro in December 2026.
+See [Credits](CREDITS.md) for the lineage and component authorship.
+
+Fmini-1 Pro is free software, licensed under the GNU General Public License, version 3 only
 (`GPL-3.0-only`, full text in `LICENSE`). That covers the code and its own assets. A few
 bundled or ported parts keep their own licences; they are listed below, and their licence
 texts are in `LICENSES/`.
@@ -32,7 +35,7 @@ Hügelton Instruments' own work and live in their own repository, Felucca-Engine
 `LICENSES/MIT-Felucca-Engines.txt`). The firmware built with them is GPL-3.0-only as a whole.
 Felucca's complete source includes that submodule: clone with `--recurse-submodules`, and
 give it along with the rest when you share the source. Each release also offers
-`felucca-X.Y.Z-source.tar.gz`, the whole source with the submodule's files in it (GitHub's
+`fmini-1-pro-X.Y.Z-source.tar.gz`, the whole source with the submodule's files in it (GitHub's
 own source archives leave the submodule empty).
 
 You may use, study, change and share Felucca under the GPL. If you distribute Felucca, or
@@ -94,13 +97,11 @@ Every distribution of a package carries the licence texts with it: the release f
 (`tools/build.py --release`) and the site (`web/make_site.py`, next to the package in
 `firmware/` and linked from the installer page).
 
-## No vendor material
+## Vendor material and stock firmware
 
-No M-VAVE material is part of Felucca. The firmware links no vendor code and contains no vendor
-data, and the packages hold only Felucca and the three SDK files above. The installer's
-"Return to official V15" holds only the official file's size and SHA-256: you select the
-official firmware file you downloaded yourself, and it is checked and installed in your browser,
-never uploaded or redistributed.
+The FM-1 BLE build includes the attributed Apache-2.0 radio tables listed above. Packages
+also include the three JieLi SDK files listed in the package section. The installer asks
+users to supply their own stock firmware for the return-to-stock flow.
 
 ## Contributions
 
@@ -117,4 +118,4 @@ by those owners.
 
 ## Radio
 
-Felucca never enables the Bluetooth / Wi-Fi radio of the hardware.
+The FM-1 build supports Bluetooth LE MIDI when enabled through its MIDI settings. SMK-37 builds leave BLE disabled.
