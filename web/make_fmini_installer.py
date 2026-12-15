@@ -20,13 +20,13 @@ def package(path, version):
     path = Path(path)
     raw = path.read_bytes()
     product = product_of(raw)
-    if product != "FM-1_900" or b"FELUCCA-LOADER-1" not in raw:
+    if product != "FM-1_977" or b"FELUCCA-LOADER-1" not in raw:
         raise SystemExit(f"{path}: not an FM-1 package with a Felucca loader (identity {product!r})")
     return {"product": product, "label": "FM-1", "file": path.name, "version": version,
             "pkg": "data:application/octet-stream;base64," + base64.b64encode(raw).decode()}
 
 
-def main(pkg, out, version="1.0.1"):
+def main(pkg, out, version="1.0.2"):
     firmware = package(pkg, version)
     html = (HERE / "site_fmini.html").read_text(encoding="utf-8")
     lib = "\n".join(strip_module((HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js", "fm1backup.js"))

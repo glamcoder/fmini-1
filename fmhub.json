@@ -1,3 +1,11 @@
 {
+  "what": "An emulation of the classic Minimoog Model D for the M-VAVE FM-1, with onboard effects, arpeggiator, step sequencer, chord mode, USB MIDI host and Bluetooth LE MIDI.",
+  "author": "Georgiy Mogelashvili",
+  "kinds": ["synth"],
+  "play": "https://fmini1-pro.glamcoder.org/emu/",
+  "editor": "https://fmini1-pro.glamcoder.org/editor/",
+  "image": "assets/fmini-splash.png",
+  "color": "#E04632",
+  "sounds": "none – all synthesised",
   "verify": "hub-53636965"
 }

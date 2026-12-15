@@ -11,7 +11,7 @@
 #include <string.h>
 #define __attribute__(x)   /* (the sources' .pool sections: no Mach-O section names) */
 
-#define FELUCCA_ID "ota-FM-1_900"
+#define FELUCCA_ID "ota-FM-1_977"
 #define T_APP_HI 0x93000u
 #define T_REC 0xE4F00u
 #define T_REC2 0xE8F00u                     /* the stock firmware's */
