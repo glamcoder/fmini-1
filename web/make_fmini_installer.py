@@ -26,7 +26,7 @@ def package(path, version):
             "pkg": "data:application/octet-stream;base64," + base64.b64encode(raw).decode()}
 
 
-def main(pkg, out, version="1.0.0"):
+def main(pkg, out, version="1.0.1"):
     firmware = package(pkg, version)
     html = (HERE / "site_fmini.html").read_text(encoding="utf-8")
     lib = "\n".join(strip_module((HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js", "fm1backup.js"))

@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v2
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      build: git submodule update --init --recursive && python3 -m pip install fonttools && ([ "${GITHUB_REF_TYPE:-}" = "tag" ] && ./build.sh --release "${GITHUB_REF_NAME#v}" || ./build.sh)
+      packages: build/fmini-1-pro-fm1-*.fwsc build/fmini-1-pro-fm1-*.bin
+      test: python3 tests/install_test.py
+      tests-block: true
+      sdk: true
