@@ -11,7 +11,7 @@
 #include <string.h>
 #define __attribute__(x)   /* (the sources' .pool sections: no Mach-O section names) */
 
-#define FELUCCA_ID "FM-1_977"
+#define FELUCCA_ID "FM-1_69770100"
 #define T_AREA 0xE0000u
 #define T_PARM_ID "ota-FM-1_015"
 #define T_FL_LEN "0x93000"

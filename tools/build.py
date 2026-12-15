@@ -42,7 +42,7 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_977"                # hardware package identity
+PRODUCT = "FM-1_69770100"           # hardware package identity
 STEM = "fmini-1-pro-fm1"                # output stem: fmini-1-pro-fm1-<version> (set by main)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (1.6.1): the second core is built in, its entry and
 # stacks (firmware/hal/fm1_cpu1.S) linked and its waiting loop (.c1_text) checked; MENU > SYSTEM > 2ND CORE starts it

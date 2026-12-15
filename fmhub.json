@@ -6,6 +6,6 @@
   "editor": "https://fmini1-pro.glamcoder.org/editor/",
   "image": "assets/fmini-splash.png",
   "color": "#E04632",
-  "sounds": "none – all synthesised",
+  "sounds": "own: ten preset demo MP3s in docs/sounds recorded from this synth; the firmware itself is all synthesised",
   "verify": "hub-53636965"
 }
