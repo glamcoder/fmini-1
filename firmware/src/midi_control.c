@@ -99,6 +99,8 @@ static void midi_release(uint32_t ch, uint32_t note)
     }
     if (id) {
         mchord_t *m = mchord_of(ch, note, id);
+        track_t *t = &trk[id - 1u];
+        uint32_t mc = trk_midi_ch(id - 1u);
         uint8_t nn[CHORD_MAX];
         uint32_t n = 1, i;
         nn[0] = (uint8_t)note;
@@ -109,24 +111,23 @@ static void midi_release(uint32_t ch, uint32_t note)
             m->id = 0;
         }
         for (i = 0; i < n; i++)
-            if (!midi_local_held(&trk[id - 1u], nn[i]))
-                input_off(&trk[id - 1u], nn[i]);  /* input_off also checks other MIDI owners */
+            if (!midi_local_held(t, nn[i])) {
+                if (nn[i] != note && !midi_note_held(t, nn[i]))
+                    midi_out_event(0x08u | (0x80u | mc) << 8 | nn[i] << 16);
+                input_off(t, nn[i]);              /* input_off also checks other MIDI owners */
+            }
     }
 }
 
 /* a MIDI note-on (ch, note) of track t: its chord (chord.c) or the note alone. A note another key or MIDI
- * note holds already sounds: not started again */
+ * note holds already sounds: not started again. The chord's other tones go to MIDI OUT (the chord the FM-1
+ * plays, as key_on sends a key's), so an external keyboard lights them; the played note itself does not
+ * echo (it came in here) */
 static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint8_t nn[CHORD_MAX];
-    uint32_t n, i, f = 0;
-#if FELUCCA_FMINI_ONLY
-    if (cm_on) {                                        /* chord mode is played from the panel keys */
-        nn[0] = (uint8_t)note;
-        n = 1;
-    } else
-#endif
-        n = chord_build(t, note, nn);
+    uint32_t n, i, f = 0, mc = trk_midi_ch(trk_index(t));
+    n = chord_build(t, note, nn);
     if (n > 1u || nn[0] != note)
         for (f = 0; f < MCHORD_N && mchord[f].id; f++)
             ;
@@ -135,8 +136,11 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
         nn[0] = (uint8_t)note;
     }
     for (i = 0; i < n; i++)
-        if (!midi_note_held(t, nn[i]) && !midi_local_held(t, nn[i]))
+        if (!midi_note_held(t, nn[i]) && !midi_local_held(t, nn[i])) {
             input_on(t, nn[i], vel);
+            if (nn[i] != note)
+                midi_out_event(0x09u | (0x90u | mc) << 8 | nn[i] << 16 | vel << 24);
+        }
     if (n > 1u || nn[0] != note) {
         mchord_t *m = &mchord[f];
         m->ch = (uint8_t)ch;
@@ -206,6 +210,16 @@ static void __attribute__((noinline)) midi_forget_track(uint32_t track)
         midi_ch[ch].owned[track] = 0;
     }
     midi_owners[track] = 0;
+    {   /* the track's chords lit their other tones on a MIDI keyboard (midi_play): their offs go, so no key
+         * stays lit through a panic, CC120 or a preset load */
+        uint32_t i, j, mc = trk_midi_ch(track);
+        for (i = 0; i < MCHORD_N; i++)
+            if (mchord[i].id == track + 1u) {
+                for (j = 0; j < mchord[i].n; j++)
+                    midi_out_event(0x08u | (0x80u | mc) << 8 | (uint32_t)mchord[i].note[j] << 16);
+                mchord[i].id = 0;
+            }
+    }
     mchord_forget(track);
 #if FELUCCA_FMINI_ONLY
     if (track == 0u)

@@ -717,7 +717,8 @@ static void test_midi(void)
     c_l2cap(5, (const uint8_t[]){0x13, r ? r[1] : 0, 2, 0, 0, 0}, 6);   /* accepted */
     c_event();
     check("accepted: done", bhs.fast == 3);
-    /* notifications: a note on, a running-status note on, a note off with real timestamps */
+    /* notifications: a note on, a second note on, a note off with real timestamps (no running status: every
+     * message carries its status byte, BLE_MIDI_RUNNING_STATUS 0) */
     app_out(0x09 | 0x90 << 8 | 60 << 16 | 100 << 24, 1000);
     app_out(0x09 | 0x90 << 8 | 64 << 16 | 90 << 24, 1003);
     app_out(0x08 | 0x80 << 8 | 60 << 16 | 0 << 24, 1130);       /* 1130 = 8 << 7 | 106: the high part steps */
@@ -725,8 +726,8 @@ static void test_midi(void)
     r = c_frame(4, &n);
     {
         static const uint8_t want[] = {0x1B, 14, 0, 0x80 | (1000 >> 7), 0x80 | (1000 & 0x7F), 0x90, 60, 100,
-                                       0x80 | (1003 & 0x7F), 64, 90, 0x80 | (1130 & 0x7F), 0x80, 60, 0};
-        check("notification: header, timestamps (1000, 1003, 1130), running status",
+                                       0x80 | (1003 & 0x7F), 0x90, 64, 90, 0x80 | (1130 & 0x7F), 0x80, 60, 0};
+        check("notification: header, timestamps (1000, 1003, 1130), a status byte on every message",
               r && n == sizeof want && !memcmp(r, want, sizeof want) && out_r == out_w);
     }
     for (i = 0; i < 300; i++)                  /* a flood: packed up to MTU - 3, two notifications an event */

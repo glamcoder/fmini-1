@@ -5,6 +5,7 @@
 
 #define C4_KEY 7u
 #define C4 60u
+static const uint8_t MNOTES[] = {60, 64, 67, 70};       /* the CM_7 chord a MIDI C4 plays in the tests below */
 
 static void fa_seq_note(track_t *t, uint32_t note) { (void)t; (void)note; }
 
@@ -205,11 +206,18 @@ static int lifecycle(track_t *t)
               (midi_out_q[i + 6] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 6] >> 16 & 127u) == NOTES[i];
     bad = check("button and voicing changes leave held notes and MIDI OUT releases intact", ok);
     t->p[P_CHRD] = CH_MIN;
-    uint32_t gen = chord_last[0].gen;
+    cm_voicing = 0;
+    mo_w = mo_r = 0;
     midi_note_event(0, C4, 100);
-    ok = gates() == 1 && chord_last[0].gen == gen;
+    ok = gates() == 4 && mo_w == 3 && chord_last[0].n == 4 && chord_last[0].root == C4;
+    for (uint32_t i = 0; i < 3; i++)
+        ok &= (midi_out_q[i] >> 8 & 0xF0u) == 0x90 && (midi_out_q[i] >> 16 & 127u) == MNOTES[i + 1u] &&
+              (midi_out_q[i] >> 24) == 100u;
     midi_note_event(0, C4, 0);
-    bad += check("MIDI IN plays the incoming note without taking over the last local chord", ok && !gates());
+    ok &= !gates() && mo_w == 6;
+    for (uint32_t i = 0; i < 3; i++)
+        ok &= (midi_out_q[i + 3] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 3] >> 16 & 127u) == MNOTES[i + 1u];
+    bad += check("MIDI IN plays the chord mode chord; its other tones reach MIDI OUT, the played note does not echo", ok);
     t->p[P_CHRD] = CH_OFF;
     cm_voicing = 0;
     return bad;
