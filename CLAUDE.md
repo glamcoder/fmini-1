@@ -10,7 +10,6 @@ toolchain setup.
 
 ## Working with the owner
 
-- The owner writes Portuguese (pt-BR): answer in Portuguese. Code, comments, commit messages and documents are English.
 - Nothing here has been tested on a real FM-1 unless the owner says so. Say it in the closing message of any firmware change.
 - When something ships, remind the owner of two things: the site is published by the "Installer" GitHub Actions workflow a few
   minutes after the push to `main`; and the GitHub Release (one per version, tag `vX.Y.Z`, the FM-1 `.fwsc`): try `gh release create` (it was refused with 403 in

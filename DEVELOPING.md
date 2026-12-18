@@ -211,7 +211,7 @@ first (a test with the number to hit), then the code.
 
 ## 9. Site, installer, emulator, release
 
-- `web/site_fmini.html` is the site (Portuguese, English, Japanese text in one script); `web/make_fmini_installer.py` embeds the
+- `web/site_fmini.html` is the site (its UI text lives in one script); `web/make_fmini_installer.py` embeds the
   firmware package, the screenshots (`assets/site/`) and the installer logic into one self-contained page: `docs/index.html`.
 - The browser emulator: `web/emu/felucca_web.c` compiles the firmware's sources against a simulated FM-1;
   `web/emu/build_wasi.sh` (wasi-sdk 25, no Emscripten) writes `docs/emu/`. The preset lab uses the same wasm.

@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      FMini-1 installer. Based on the Felucca installer (Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments) -->
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -161,44 +161,6 @@
 /*LIB*/
 const $ = (id) => document.getElementById(id);
 const TEXT = {
-  pt: {
-    intro: "Conecte o FM-1 por USB. (Funciona no Chrome ou no Edge.)",
-    warn: "Não desconecte o cabo USB durante a gravação.",
-    install: "Instalar", other: "English",
-    editor: "Editor",
-    direct: "Ligue o cabo USB direto no computador. Não precisa de Probe nem de Transporter.",
-    brick: "Se a instalação falhar e o FM-1 não ligar mais, recuperá-lo exige um Transporter:",
-    beta: "O FMini-1 é uma versão experimental, baseada no Felucca. O autor não se responsabiliza se o seu FM-1 for danificado ou se comportar de forma estranha por causa deste firmware personalizado. Use por sua conta e risco.",
-    back: "Baixe o FM-1 V15 oficial na M-VAVE e escolha o FM-1.fwsc sem modificações. O navegador valida o arquivo localmente; ele não é enviado a nenhum servidor.",
-    stockTitle: "Voltar ao V15 oficial", stockFile: "FM-1.fwsc oficial", stockGo: "Fazer backup e voltar ao V15 oficial",
-    stockBackup: "Músicas, músicas salvas, bancos de sons, samples e ajustes atuais são salvos antes. Firmware antigo precisa de uma atualização do Felucca para fazer o backup completo.",
-    stockRecovery: "Retomar uma atualização interrompida: já salvei um backup completo neste computador",
-    stockValid: "V15 oficial verificado", stockConfirm: "O arquivo de backup completo foi salvo neste computador? Continuar vai voltar ao V15 oficial, que não abre as músicas do Felucca.",
-    stockNeedBackup: "Do modo de atualização não dá para exportar backup. Só marque retomar se você já salvou um backup completo.",
-    stockUnsupported: "Este firmware não suporta backup completo. Instale primeiro a versão atual.",
-    backup: "Salvando backup completo ", stockError: "Não foi possível validar o firmware oficial: ",
-    nomidi: "Este navegador não consegue. Abra a página no Chrome ou no Edge.", loadfail: "Não foi possível carregar: ",
-    start: "Iniciando", verify: "Verificando", loader: "Entrando no modo de atualização", write: "Gravando",
-    reboot: "Reiniciando", done: "Pronto! O FM-1 agora é um FMini-1", stopped: "Interrompido. Desconecte e reconecte o USB e aperte Instalar de novo.",
-    error: "Erro: ",
-    denied: "O acesso ao MIDI (SysEx) não foi permitido. Permita o MIDI nas configurações do site (barra de endereço) e aperte Instalar de novo.",
-    notfound: "FM-1 não encontrado. Confira o cabo USB (precisa ser de dados), feche outros apps que usam MIDI e aperte Instalar de novo.",
-    model: "O aparelho conectado não é um FM-1.",
-    lost: "A conexão USB caiu. Reconecte e aperte Instalar de novo.",
-    noloader: "O FM-1 em modo de atualização não foi encontrado. Reconecte o USB e aperte Instalar de novo (ele fica em modo de atualização até terminar).",
-    noreturn: "O FM-1 não voltou. Desligue e ligue de novo.",
-    mismatch: "Gravado, mas o FM-1 informa outra versão: ",
-    badpkg: "O arquivo a instalar está danificado. Recarregue a página.",
-    leave: "Gravando. Não feche a página.",
-    license: "GPL-3.0, sem garantia. Código-fonte:",
-    ready: "Pronto. Conecte o FM-1 e aperte Instalar.",
-    step1: "Conectar", step2: "Instalar", step3: "Tocar",
-    s1: "Ligue o FM-1 ao computador com um cabo USB de dados.", s2: "Aperte Instalar e mantenha o cabo conectado até aparecer Pronto.", s3: "O FM-1 reinicia como FMini-1, com a tela de abertura.",
-    ph_verify: "Verificar", ph_loader: "Modo de atualização", ph_write: "Gravar", ph_reboot: "Reiniciar", ph_done: "Pronto",
-    tagline: "Um sintetizador monofônico estilo Minimoog para o M-VAVE FM-1",
-    feat: "3 osciladores · filtro ladder · 200 presets · arpejador · MIDI",
-    risk: "Use por sua conta e risco", logT: "Detalhes", fw: "Firmware",
-  },
   ja: {
     intro: "FM-1 を USB で接続してください。（Chrome か Edge で使えます）",
     warn: "書き込み中は USB を抜かないでください。",
@@ -277,14 +239,14 @@ const TEXT = {
   },
 };
 const nl = (navigator.language || "en").toLowerCase();
-let lang = nl.startsWith("pt") ? "pt" : nl.startsWith("ja") ? "ja" : "en";
-const LANGS = ["pt", "en", "ja"];
+let lang = nl.startsWith("ja") ? "ja" : "en";
+const LANGS = ["en", "ja"];
 const t = (k) => TEXT[lang][k];
 let lastKey = null, lastArg = "";
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
-  $("lang").textContent = lang === "pt" ? "PT" : lang === "ja" ? "日本語" : "EN";
+  $("lang").textContent = lang === "ja" ? "日本語" : "EN";
   if (lastKey) $("status").textContent = t(lastKey) + lastArg;
 }
 $("lang").addEventListener("click", () => { lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]; applyLang(); });
