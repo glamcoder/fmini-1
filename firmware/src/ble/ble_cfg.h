@@ -232,7 +232,12 @@
                                           * never changes while we run, so the indication is never due (§5) */
 #endif
 #ifndef BLE_MIDI_RUNNING_STATUS
-#define BLE_MIDI_RUNNING_STATUS 1        /* the encoder drops a repeated status byte inside a packet */
+#define BLE_MIDI_RUNNING_STATUS 0        /* the encoder drops a repeated status byte inside a packet. Off on the
+                                          * FM-1: a ROLI Piano M lights the notes it receives, but a chord's
+                                          * second and later note-ons arrived under running status and its keys
+                                          * stayed dark, while a single note (always with its status byte) lit.
+                                          * Every message carries its status byte again (the decoder still reads
+                                          * running status, so what a device sends us is unchanged) */
 #endif
 #ifndef BLE_MIDI_PER_EVENT
 #define BLE_MIDI_PER_EVENT 2u            /* notifications queued per connection event at most */

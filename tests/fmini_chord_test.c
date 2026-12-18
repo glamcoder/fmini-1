@@ -5,6 +5,7 @@
 
 #define C4_KEY 7u
 #define C4 60u
+static const uint8_t MNOTES[] = {60, 64, 67, 70};       /* the CM_7 chord a MIDI C4 plays in the tests below */
 
 static void fa_seq_note(track_t *t, uint32_t note) { (void)t; (void)note; }
 
@@ -205,11 +206,85 @@ static int lifecycle(track_t *t)
               (midi_out_q[i + 6] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 6] >> 16 & 127u) == NOTES[i];
     bad = check("button and voicing changes leave held notes and MIDI OUT releases intact", ok);
     t->p[P_CHRD] = CH_MIN;
-    uint32_t gen = chord_last[0].gen;
+    cm_voicing = 0;
+    mo_w = mo_r = 0;
     midi_note_event(0, C4, 100);
-    ok = gates() == 1 && chord_last[0].gen == gen;
+    ok = gates() == 4 && mo_w == 3 && chord_last[0].n == 4 && chord_last[0].root == C4;
+    for (uint32_t i = 0; i < 3; i++)
+        ok &= (midi_out_q[i] >> 8 & 0xF0u) == 0x90 && (midi_out_q[i] >> 16 & 127u) == MNOTES[i + 1u] &&
+              (midi_out_q[i] >> 24) == 100u;
     midi_note_event(0, C4, 0);
-    bad += check("MIDI IN plays the incoming note without taking over the last local chord", ok && !gates());
+    ok &= !gates() && mo_w == 6;
+    for (uint32_t i = 0; i < 3; i++)
+        ok &= (midi_out_q[i + 3] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 3] >> 16 & 127u) == MNOTES[i + 1u];
+    bad += check("MIDI IN plays the chord mode chord; its other tones reach MIDI OUT, the played note does not echo", ok);
+    {   /* the echoed E4 of the C4 chord becomes the next chord's input note, and outlives the C4 chord:
+         * its note-off still goes, with the last owner's release */
+        static const uint8_t ECHO[] = {64, 67, 70, 68, 71, 74, 67, 70, 64, 68, 71, 74};
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* C7: echoes 64 67 70 */
+        midi_note_event(0, 64u, 100);             /* the E4 chord: 64 is held, it echoes 68 71 74 alone */
+        midi_note_event(0, C4, 0);                /* 64 stays (the E4 chord owns it): 67 70 go */
+        midi_note_event(0, 64u, 0);               /* 64 68 71 74 go, 64 among them */
+        ok = !gates() && mo_w == 12u;
+        for (uint32_t i = 0; i < sizeof ECHO; i++)
+            ok &= (midi_out_q[i] >> 8 & 0xF0u) == (i < 6u ? 0x90u : 0x80u) &&
+                  (midi_out_q[i] >> 16 & 127u) == ECHO[i];
+        bad += check("an echoed tone another MIDI chord's note plays is released when its last owner goes", ok);
+    }
+    {   /* the overflow recovery (a BLE link lost, a broken stream) clears mchord before the panic: the
+         * echoed tones still get their offs */
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* echoes 64 67 70 (mo 0..2) */
+        midi_in_overflow = 1;
+        events_block(CTL);
+        ok = !gates() && mo_w == 6u && !kb_chn[C4_KEY];
+        for (uint32_t i = 0; i < 3; i++) {
+            ok &= (midi_out_q[i] >> 8 & 0xF0u) == 0x90 && (midi_out_q[i] >> 16 & 127u) == MNOTES[i + 1u];
+            ok &= (midi_out_q[i + 3] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 3] >> 16 & 127u) == MNOTES[i + 1u];
+        }
+        midi_note_event(0, C4, 0);                /* nothing left to release, nothing echoed again */
+        bad += check("the overflow recovery releases the echoed chord tones on MIDI OUT", ok && mo_w == 6u && !gates());
+    }
+    {   /* a panic owing more note-offs than the MIDI OUT ring holds: they go a few blocks at a time, none lost */
+        uint8_t on[128] = {0}, off[128] = {0};
+        uint32_t n_on = 0, n_off = 0, b;
+        mo_w = mo_r = 0;
+        for (uint32_t r = 0; r < 24u; r++) {
+            midi_note_event(0, 20u + r * 4u, 100);
+            for (; mo_r < mo_w; mo_r++) {                 /* the output drains between presses */
+                uint32_t nt = midi_out_q[mo_r % 64u] >> 16 & 127u;
+                if (!on[nt])
+                    n_on++;
+                on[nt] = 1;
+            }
+        }
+        midi_in_overflow = 1;
+        for (b = 0; b < 40u && n_off < n_on; b++) {
+            events_block(CTL);
+            for (; mo_r < mo_w; mo_r++) {
+                uint32_t nt = midi_out_q[mo_r % 64u] >> 16 & 127u;
+                ok = (midi_out_q[mo_r % 64u] >> 8 & 0xF0u) == 0x80 && on[nt] && !off[nt];
+                n_off += ok;
+                off[nt] = 1;
+            }
+        }
+        bad += check("a panic with more echoed tones than the output ring holds still releases every one", n_on > 64u && n_off == n_on && b > 1u && !gates());
+    }
+    {   /* a panel key sharing the echoed tones: no second note-on, and its release leaves their note-offs to the MIDI chord */
+        static const uint8_t SH[] = {64, 67, 70, 60, 60, 64, 67, 70};
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* echoes 64 67 70 */
+        key_down(C4_KEY);                         /* the same chord: only 60 is new to MIDI OUT */
+        key_up(C4_KEY);                           /* 60 off; 64 67 70 stay with the MIDI chord */
+        ok = gates() == 4 && mo_w == 5u;
+        midi_note_event(0, C4, 0);                /* 64 67 70 off */
+        ok &= !gates() && mo_w == 8u;
+        for (uint32_t i = 0; i < sizeof SH; i++)
+            ok &= (midi_out_q[i] >> 16 & 127u) == SH[i] && (midi_out_q[i] >> 8 & 0xF0u) == (i < 4u ? 0x90u : 0x80u);
+        ok &= (midi_out_q[4] >> 8 & 0xF0u) == 0x80;
+        bad += check("a panel key and a MIDI chord sharing echoed tones: one note-on and one note-off each", ok);
+    }
     t->p[P_CHRD] = CH_OFF;
     cm_voicing = 0;
     return bad;
