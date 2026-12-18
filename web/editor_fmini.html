@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,8 +35,6 @@
   header.nav nav a.keep:hover { background: var(--or2); }
   header.nav nav a.donate { color: var(--or2); border-color: var(--or); }
   header.nav nav a.donate:hover { background: #dfdccf; color: var(--or2); }
-  .lang { font: 600 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; flex: none; }
-  .lang:hover { color: var(--fg); border-color: var(--mute); }
   @media (max-width: 560px) { .brand small { display: none; } header.nav nav a { padding: 7px 9px; font-size: 12.5px; } }
   /* the connection: status, port, CONNECT, USB */
   .connbar { background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -137,12 +135,11 @@
   footer .wrap > * { margin: 4px 0; }
   .off main.panel, .off .bar, .off nav.tabs { opacity: .35; pointer-events: none; }
   @media (max-width: 560px) { .knob, .sw { width: 72px; } .row { gap: 16px 14px; } main.panel { padding: 18px 12px; } }
-@media (max-width: 560px) {   /* the bar on a phone: the language button fits beside the links */
+@media (max-width: 560px) {   /* the bar on a phone */
   header.nav .wrap { gap: 8px; padding: 0 12px; }
   .brand { white-space: nowrap; font-size: 19px; }
   header.nav nav { gap: 5px; }
   header.nav nav a { white-space: nowrap; padding: 7px 8px; font-size: 12px; }
-  .lang { padding: 8px 9px; }
 }
 
 .brand { font-style: normal; }
@@ -158,7 +155,6 @@
 <header class="nav"><div class="wrap">
   <a class="brand" href="../">FMini-1 Pro<small data-t="editor">Editor</small></a>
   <nav><a href="../" class="keep" data-t="n_site">FMini-1 Pro website</a><a href="https://ko-fi.com/glamcoder" class="donate" target="_blank" rel="noopener" data-t="n_don">Support Us &#9749;</a></nav>
-  <button class="lang" id="lang" type="button" aria-label="Language"></button>
 </div></header>
 <div class="connbar"><div class="wrap">
   <span id="status"><span class="dot" id="dot"></span><span id="stxt"></span></span>
@@ -199,36 +195,6 @@
 "use strict";
 /* ------------------------------------------------------------------ texts --- */
 const TX = {
-  pt: { editor: "Editor", connect: "Conectar", disconnect: "Desconectar", connecting: "Conectando…", disc: "Desconectado",
-    conn: "Conectado — FMini-1 Pro", save: "Salvar som", open: "Abrir som", home: "Site do FMini-1 Pro", donate: "Apoie o projeto (Ko-fi)",
-    foot1: "Funciona no Chrome, Edge e Android (Web MIDI com SysEx). Os ajustes valem para o som que está tocando; para guardar, use o SAVE do próprio aparelho.",
-    nomidi: "Este navegador não tem Web MIDI com SysEx. Use o Chrome ou o Edge (computador) ou o Chrome no Android.",
-    denied: "O navegador negou o acesso MIDI. Libere “MIDI” nas permissões do site e tente de novo.",
-    none: "Nenhum FM-1 encontrado. Conecte o cabo USB, feche outros programas que usam a porta MIDI e toque em Conectar.",
-    pick: "Escolha a porta MIDI do seu FM-1 na lista ao lado e toque em Conectar.",
-    noedit: "Este firmware não parece ser o FMini-1 Pro. O editor é só para o FM-1.",
-    oldfw: "Este FMini-1 Pro tem um firmware antigo. Atualize pelo instalador atual e conecte de novo.",
-    getlink: "Abrir o instalador atual",
-    fwnew: "Há uma versão nova do firmware do FMini-1 Pro (v%l). Seu aparelho tem %c. Atualize pelo instalador do site.", fwold: "uma versão anterior", fwok: "Abrir o instalador", fwclose: "Fechar", noext: "Atualização disponível: instale o FMini-1 Pro v1.6.1 ou mais novo para editar a oitava e guardar tempo, oitava e efeitos na biblioteca.",
-    noenv: "Atualização necessária: este firmware não tem o editor de osciladores e chaves. Instale a versão mais nova pelo site para editar tudo.",
-    fwlegacy: "Seu dispositivo usa o FMini-1 original. Você pode instalar o FMini-1 Pro pelo site.",
-    nonames: "Atualização disponível: este firmware envia só os nomes dos %n primeiros presets. Instale o FMini-1 Pro v1.7.2 ou mais novo para ver todos.",
-    noeng: "A trilha 1 não está com o motor FMINI.", lost: "A conexão com o aparelho foi perdida.", timeout: "O aparelho não respondeu.",
-    badfile: "Arquivo de som inválido.", rnd: "Aleatorizar", amt: "Variação", abcopy: "Copiar A → B", abcopyb: "Copiar B → A", abtip: "Alterna entre dois ajustes para comparar",
-    lib: "PRESETS", libload: "Carregar", libempty: "— vazio —", libtitle: "Backup", indiv: "Restaurar Presets individuais:",
-    order: "Ordem dos presets", ordhint: "Arraste um preset para a nova posição. Para mover uma sequência, clique no primeiro e Shift+clique no último, e arraste. Salvar no dispositivo grava os 200 nessa ordem (confirme no painel). A categoria de cada um (o filtro do aparelho) continua a da posição antiga.",
-    n_site: "Site do FMini-1 Pro", n_don: "Apoiar ☕",
-    mng: "Gerenciar Presets", ordbtn: "Alterar ordem", ordclose: "Fechar", orddiscard: "Descartar a nova ordem?",
-    ordsave: "Salvar no dispositivo", ordundo: "Desfazer ordem", askorder: "Gravar os 200 presets nesta ordem no aparelho? Os presets atuais serão substituídos.",
-    busyorder: "Gravando os 200 presets na nova ordem… não desconecte o USB.", orderdone: "Ordem gravada no aparelho.", ordnochange: "A ordem não mudou.",
-    ordnone: "Para reordenar é preciso ler os 200 presets do aparelho (firmware mais novo).",
-    resetall: "Restaurar todos os presets de fábrica", resetone: "Restaurar", askreset: "Restaurar o preset %n para o de fábrica? O que está gravado nele será substituído.",
-    askresetall: "Restaurar os 200 presets de fábrica (000–199)? O que está gravado neles será substituído.", busyreset: "Restaurando os presets de fábrica… não desconecte o USB.",
-    resetdone: "Presets de fábrica restaurados.", resetfail: "O aparelho não conseguiu restaurar o preset.",
-    bakexp: "Fazer backup (.bkp)", bakimp: "Restaurar backup (.bkp)", busybak: "Lendo os 200 presets…", bakdone: "Backup salvo.",
-    busyrest: "Gravando os 200 presets… não desconecte o USB.", waitdev: "Confirme no aparelho: ALGORITHM = YES, depois SAVE. Qualquer botão de página cancela.",
-    restdone: "Presets restaurados.", refused: "Restauração recusada no aparelho (ou sem resposta).", restfail: "Falhou ao gravar no aparelho. Os presets gravados até aqui ficaram; refaça a restauração.",
-    badbkp: "Arquivo de backup inválido.", recfail: "O aparelho não devolveu um preset.", busyread: "Lendo…", loaded: "Som carregado no aparelho.", saved: "Som salvo em arquivo." },
   en: { editor: "Editor", connect: "Connect", disconnect: "Disconnect", connecting: "Connecting…", disc: "Disconnected",
     conn: "Connected — FMini-1 Pro", save: "Save sound", open: "Open sound", home: "FMini-1 Pro site", donate: "Support the project (Ko-fi)",
     foot1: "Works in Chrome, Edge and Android (Web MIDI with SysEx). Edits change the sound that is playing; to keep it, use the device's own SAVE.",
@@ -260,9 +226,7 @@ const TX = {
     restdone: "Presets restored.", refused: "Restore refused on the device (or no answer).", restfail: "The device refused a write. The presets written so far stay; run the restore again.",
     badbkp: "Invalid backup file.", recfail: "The device did not return a preset.", busyread: "Reading…", loaded: "Sound loaded into the device.", saved: "Sound saved to a file." },
 };
-/* the language: PT / EN, the same choice as the site and the emulators (localStorage "fmini-lang"; else the browser's) */
-let LANG = (() => { try { const v = localStorage.getItem("fmini-lang"); if (v === "pt" || v === "en") return v; } catch (_) { /* (no storage) */ } return /^pt/i.test(navigator.language || "") ? "pt" : "en"; })();
-const T = (k, o) => { let t = TX[LANG][k] || k; for (const x in o || {}) t = t.replace("%" + x, o[x]); return t; };
+const T = (k, o) => { let t = TX.en[k] || k; for (const x in o || {}) t = t.replace("%" + x, o[x]); return t; };
 
 /* ---------------------------------------------------------------- protocol --- */
 const CMD = { INFO: 1, GET: 2, SET: 3, DUMP: 4, DESC: 5, PRESET: 8, NAMES: 10, TRACK: 27, FMINI_GET: 82, FMINI_PUT: 83, FMINI_PRESET: 84, FMINI_REC: 85, FMINI_RPUT: 86, FMINI_RESTORE: 87, FMINI_RESET: 88 };
@@ -1071,21 +1035,14 @@ async function writeAll(recs, busyText) {
   }
   await req(CMD.FMINI_RESTORE, [2], 1500);
 }
-/* every text of the page in LANG: at the start and when PT / EN is pressed (the connection stays) */
+/* every text of the page: at the start and when the connection state changes */
 function applyLang() {
-  document.documentElement.lang = LANG === "pt" ? "pt-BR" : "en";
   for (const el of document.querySelectorAll("[data-t]")) el.textContent = T(el.dataset.t);
-  $("lang").textContent = LANG === "pt" ? "PT" : "EN";
   if (!$("connect").disabled) $("connect").textContent = T(dev.open ? "disconnect" : "connect");
   if (dev.open) setStatus(true, T("conn")); else if (!$("connect").disabled) setStatus(false, T("disc"));
   $("rnd").textContent = T("rnd"); abShow();
   tabs(); build();
 }
-$("lang").addEventListener("click", () => {
-  LANG = LANG === "pt" ? "en" : "pt";
-  try { localStorage.setItem("fmini-lang", LANG); } catch (_) { /* (no storage) */ }
-  applyLang();
-});
 applyLang();
 window.__fmini = { S, req, connect, commit, PAGES, pull, ab, waitText: () => T("waitdev") };   /* (the tests drive the page through this) */
 </script>

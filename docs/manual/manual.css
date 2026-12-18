@@ -14,10 +14,6 @@ img, svg { max-width: 100%; }
 code, kbd { font-family: var(--mono); font-size: .92em; }
 kbd { background: var(--surface2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--fg); white-space: nowrap; }
 
-/* the language: only the chosen one shows (data-l="pt" / data-l="en") */
-html.lang-pt [data-l="en"] { display: none !important; }
-html.lang-en [data-l="pt"] { display: none !important; }
-
 /* top bar (the emulator's) */
 header.nav { position: sticky; top: 0; z-index: 30; background: rgba(235,232,221,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 header.nav .wrap { display: flex; align-items: center; gap: 14px; height: 60px; }
@@ -31,14 +27,11 @@ header.nav nav a.cur { color: var(--fg); background: var(--surface2); }
 header.nav nav a.keep { color: #fff; background: var(--or); font-weight: 700; }
 header.nav nav a.keep:hover { background: var(--or2); }
 header.nav nav a.donate { color: var(--or2); }
-.lang { font: 600 12px/1 var(--mono); color: var(--dim); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; margin-left: 4px; }
-.lang:hover { color: var(--fg); border-color: var(--mute); }
 @media (max-width: 760px) {
   header.nav .wrap { gap: 8px; }
   .brand small { display: none; }
   header.nav nav a { padding: 7px 8px; font-size: 13px; }
   header.nav nav a.hide-s { display: none; }
-  .lang { padding: 8px 9px; }
 }
 
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
