@@ -18,6 +18,10 @@ static midi_channel_t midi_ch[16];
 static uint8_t midi_sel_on[16][128];
 #define midi_notes midi_sel_on
 static uint16_t midi_owners[NTRK];           /* avoids rescanning all 2048 entries for CC123 */
+static uint8_t midi_echoed[NTRK][16];        /* chord tones echoed to MIDI OUT (midi_play) still sounding: bit
+                                              * per pitch, so their note-offs go exactly once, whoever releases
+                                              * them (it survives the overflow's resets: seq.c's recovery clears
+                                              * mchord before midi_forget_track runs) */
 #define MIDI_PEDAL_NOTE 0x80u
 
 static midi_channel_t *midi_channel(uint32_t ch)
@@ -112,8 +116,11 @@ static void midi_release(uint32_t ch, uint32_t note)
         }
         for (i = 0; i < n; i++)
             if (!midi_local_held(t, nn[i])) {
-                if (nn[i] != note && !midi_note_held(t, nn[i]))
+                uint8_t bit = (uint8_t)(1u << (nn[i] & 7u));
+                if ((midi_echoed[id - 1u][nn[i] >> 3] & bit) && !midi_note_held(t, nn[i])) {
+                    midi_echoed[id - 1u][nn[i] >> 3] &= (uint8_t)~bit;
                     midi_out_event(0x08u | (0x80u | mc) << 8 | nn[i] << 16);
+                }
                 input_off(t, nn[i]);              /* input_off also checks other MIDI owners */
             }
     }
@@ -122,11 +129,13 @@ static void midi_release(uint32_t ch, uint32_t note)
 /* a MIDI note-on (ch, note) of track t: its chord (chord.c) or the note alone. A note another key or MIDI
  * note holds already sounds: not started again. The chord's other tones go to MIDI OUT (the chord the FM-1
  * plays, as key_on sends a key's), so an external keyboard lights them; the played note itself does not
- * echo (it came in here) */
+ * echo (it came in here). Each echoed pitch is marked in midi_echoed and its note-off goes when the pitch
+ * stops sounding, whoever released it: a tone of this chord that another chord's note plays later, or keeps
+ * sounding past this chord's release, is still taken care of there */
 static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint8_t nn[CHORD_MAX];
-    uint32_t n, i, f = 0, mc = trk_midi_ch(trk_index(t));
+    uint32_t n, i, f = 0, mc = trk_midi_ch(trk_index(t)), ti = trk_index(t);
     n = chord_build(t, note, nn);
     if (n > 1u || nn[0] != note)
         for (f = 0; f < MCHORD_N && mchord[f].id; f++)
@@ -138,8 +147,10 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
     for (i = 0; i < n; i++)
         if (!midi_note_held(t, nn[i]) && !midi_local_held(t, nn[i])) {
             input_on(t, nn[i], vel);
-            if (nn[i] != note)
+            if (nn[i] != note) {
                 midi_out_event(0x09u | (0x90u | mc) << 8 | nn[i] << 16 | vel << 24);
+                midi_echoed[ti][nn[i] >> 3] |= (uint8_t)(1u << (nn[i] & 7u));
+            }
         }
     if (n > 1u || nn[0] != note) {
         mchord_t *m = &mchord[f];
@@ -210,15 +221,14 @@ static void __attribute__((noinline)) midi_forget_track(uint32_t track)
         midi_ch[ch].owned[track] = 0;
     }
     midi_owners[track] = 0;
-    {   /* the track's chords lit their other tones on a MIDI keyboard (midi_play): their offs go, so no key
-         * stays lit through a panic, CC120 or a preset load */
-        uint32_t i, j, mc = trk_midi_ch(track);
-        for (i = 0; i < MCHORD_N; i++)
-            if (mchord[i].id == track + 1u) {
-                for (j = 0; j < mchord[i].n; j++)
-                    midi_out_event(0x08u | (0x80u | mc) << 8 | (uint32_t)mchord[i].note[j] << 16);
-                mchord[i].id = 0;
-            }
+    {   /* the echoed chord tones (midi_play) get their offs, so no key stays lit through a panic, CC120, a
+         * preset load or the overflow recovery (which clears mchord before this runs: only midi_echoed
+         * still knows what was echoed) */
+        uint32_t note, mc = trk_midi_ch(track);
+        for (note = 0; note < 128u; note++)
+            if ((midi_echoed[track][note >> 3] >> (note & 7u)) & 1u)
+                midi_out_event(0x08u | (0x80u | mc) << 8 | note << 16);
+        memset(midi_echoed[track], 0, sizeof midi_echoed[track]);
     }
     mchord_forget(track);
 #if FELUCCA_FMINI_ONLY

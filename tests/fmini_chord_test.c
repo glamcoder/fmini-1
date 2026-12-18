@@ -218,6 +218,34 @@ static int lifecycle(track_t *t)
     for (uint32_t i = 0; i < 3; i++)
         ok &= (midi_out_q[i + 3] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 3] >> 16 & 127u) == MNOTES[i + 1u];
     bad += check("MIDI IN plays the chord mode chord; its other tones reach MIDI OUT, the played note does not echo", ok);
+    {   /* the echoed E4 of the C4 chord becomes the next chord's input note, and outlives the C4 chord:
+         * its note-off still goes, with the last owner's release */
+        static const uint8_t ECHO[] = {64, 67, 70, 68, 71, 74, 67, 70, 64, 68, 71, 74};
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* C7: echoes 64 67 70 */
+        midi_note_event(0, 64u, 100);             /* the E4 chord: 64 is held, it echoes 68 71 74 alone */
+        midi_note_event(0, C4, 0);                /* 64 stays (the E4 chord owns it): 67 70 go */
+        midi_note_event(0, 64u, 0);               /* 64 68 71 74 go, 64 among them */
+        ok = !gates() && mo_w == 12u;
+        for (uint32_t i = 0; i < sizeof ECHO; i++)
+            ok &= (midi_out_q[i] >> 8 & 0xF0u) == (i < 6u ? 0x90u : 0x80u) &&
+                  (midi_out_q[i] >> 16 & 127u) == ECHO[i];
+        bad += check("an echoed tone another MIDI chord's note plays is released when its last owner goes", ok);
+    }
+    {   /* the overflow recovery (a BLE link lost, a broken stream) clears mchord before the panic: the
+         * echoed tones still get their offs */
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* echoes 64 67 70 (mo 0..2) */
+        midi_in_overflow = 1;
+        events_block(CTL);
+        ok = !gates() && mo_w == 6u && !kb_chn[C4_KEY];
+        for (uint32_t i = 0; i < 3; i++) {
+            ok &= (midi_out_q[i] >> 8 & 0xF0u) == 0x90 && (midi_out_q[i] >> 16 & 127u) == MNOTES[i + 1u];
+            ok &= (midi_out_q[i + 3] >> 8 & 0xF0u) == 0x80 && (midi_out_q[i + 3] >> 16 & 127u) == MNOTES[i + 1u];
+        }
+        midi_note_event(0, C4, 0);                /* nothing left to release, nothing echoed again */
+        bad += check("the overflow recovery releases the echoed chord tones on MIDI OUT", ok && mo_w == 6u && !gates());
+    }
     t->p[P_CHRD] = CH_OFF;
     cm_voicing = 0;
     return bad;
