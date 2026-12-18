@@ -1518,6 +1518,7 @@ static void events_block(uint32_t n)
         t->armp = t->p[P_AMODE];
         t->aholdp = t->p[P_AHOLD];
     }
+    midi_echo_flush();                                /* the note-offs a panic owed and the MIDI OUT ring could not take */
 #if FELUCCA_FMINI_ONLY
     cm_strum_clock += (uint16_t)n;
     if (!cm_on)

@@ -246,6 +246,31 @@ static int lifecycle(track_t *t)
         midi_note_event(0, C4, 0);                /* nothing left to release, nothing echoed again */
         bad += check("the overflow recovery releases the echoed chord tones on MIDI OUT", ok && mo_w == 6u && !gates());
     }
+    {   /* a panic owing more note-offs than the MIDI OUT ring holds: they go a few blocks at a time, none lost */
+        uint8_t on[128] = {0}, off[128] = {0};
+        uint32_t n_on = 0, n_off = 0, b;
+        mo_w = mo_r = 0;
+        for (uint32_t r = 0; r < 24u; r++) {
+            midi_note_event(0, 20u + r * 4u, 100);
+            for (; mo_r < mo_w; mo_r++) {                 /* the output drains between presses */
+                uint32_t nt = midi_out_q[mo_r % 64u] >> 16 & 127u;
+                if (!on[nt])
+                    n_on++;
+                on[nt] = 1;
+            }
+        }
+        midi_in_overflow = 1;
+        for (b = 0; b < 40u && n_off < n_on; b++) {
+            events_block(CTL);
+            for (; mo_r < mo_w; mo_r++) {
+                uint32_t nt = midi_out_q[mo_r % 64u] >> 16 & 127u;
+                ok = (midi_out_q[mo_r % 64u] >> 8 & 0xF0u) == 0x80 && on[nt] && !off[nt];
+                n_off += ok;
+                off[nt] = 1;
+            }
+        }
+        bad += check("a panic with more echoed tones than the output ring holds still releases every one", n_on > 64u && n_off == n_on && b > 1u && !gates());
+    }
     {   /* a panel key sharing the echoed tones: no second note-on, and its release leaves their note-offs to the MIDI chord */
         static const uint8_t SH[] = {64, 67, 70, 60, 60, 64, 67, 70};
         mo_w = mo_r = 0;
