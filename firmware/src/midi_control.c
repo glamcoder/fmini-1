@@ -23,6 +23,8 @@ static uint8_t midi_echoed[NTRK][16];        /* chord tones echoed to MIDI OUT (
                                               * them (it survives the overflow's resets: seq.c's recovery clears
                                               * mchord before midi_forget_track runs) */
 #define MIDI_PEDAL_NOTE 0x80u
+static int midi_is_echoed(const track_t *t, uint32_t note) { return (midi_echoed[trk_index(t)][note >> 3] >> (note & 7u)) & 1u; }
+static void midi_unecho(const track_t *t, uint32_t note) { midi_echoed[trk_index(t)][note >> 3] &= (uint8_t)~(1u << (note & 7u)); }
 
 static midi_channel_t *midi_channel(uint32_t ch)
 {

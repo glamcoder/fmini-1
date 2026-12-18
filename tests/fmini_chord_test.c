@@ -246,6 +246,20 @@ static int lifecycle(track_t *t)
         midi_note_event(0, C4, 0);                /* nothing left to release, nothing echoed again */
         bad += check("the overflow recovery releases the echoed chord tones on MIDI OUT", ok && mo_w == 6u && !gates());
     }
+    {   /* a panel key sharing the echoed tones: no second note-on, and its release leaves their note-offs to the MIDI chord */
+        static const uint8_t SH[] = {64, 67, 70, 60, 60, 64, 67, 70};
+        mo_w = mo_r = 0;
+        midi_note_event(0, C4, 100);              /* echoes 64 67 70 */
+        key_down(C4_KEY);                         /* the same chord: only 60 is new to MIDI OUT */
+        key_up(C4_KEY);                           /* 60 off; 64 67 70 stay with the MIDI chord */
+        ok = gates() == 4 && mo_w == 5u;
+        midi_note_event(0, C4, 0);                /* 64 67 70 off */
+        ok &= !gates() && mo_w == 8u;
+        for (uint32_t i = 0; i < sizeof SH; i++)
+            ok &= (midi_out_q[i] >> 16 & 127u) == SH[i] && (midi_out_q[i] >> 8 & 0xF0u) == (i < 4u ? 0x90u : 0x80u);
+        ok &= (midi_out_q[4] >> 8 & 0xF0u) == 0x80;
+        bad += check("a panel key and a MIDI chord sharing echoed tones: one note-on and one note-off each", ok);
+    }
     t->p[P_CHRD] = CH_OFF;
     cm_voicing = 0;
     return bad;
